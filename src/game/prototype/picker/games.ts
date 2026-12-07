@@ -38,3 +38,7 @@ export const GAMES: GameEntry[] = [
     { no: '✓', key: 'StroopPrototype', name: 'Stroop (seçildi)', scene: StroopPrototype },
     { no: '✓', key: 'TypingPrototype', name: 'Hızlı Yazma (seçildi)', scene: TypingPrototype }
 ];
+
+// Maçta kullanılan Mini Oyun havuzu. Stroop ve Hızlı Yazma ortak iskeleti (MiniGame) kullanmadığı için
+// henüz Maça bağlanamıyor; ikisi de iskelete taşınınca havuza girecek.
+export const MATCH_GAMES = GAMES.filter(game => game.no !== '✓');

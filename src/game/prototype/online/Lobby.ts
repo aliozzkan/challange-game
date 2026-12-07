@@ -5,9 +5,10 @@
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room';
 import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState';
+import { MATCH_GAMES } from '../picker/games';
 
 const FONT = 'Arial Black';
-const TEAM_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xf9a825];   // Takım id'si bu listedeki sırasıdır
+export const TEAM_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xf9a825];   // Takım id'si bu listedeki sırasıdır
 const SPECTATOR_COLOR = 0x5c6478;
 const COLUMN_WIDTH = 190;
 const COLUMN_TOP = 220;
@@ -49,6 +50,7 @@ export class Lobby extends Scene {
             : 'Takımları Oda Sahibi kuruyor.',
             { fontFamily: 'Arial', fontSize: 18, color: '#aabbcc' }).setOrigin(0.5);
 
+        this.registry.set('inMatch', false);
         this.statusText = this.add.text(512, 690, '', { fontFamily: FONT, fontSize: 22, color: '#ffffff' }).setOrigin(0.5);
         this.add.text(512, 740, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl',
             { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5);
@@ -71,6 +73,8 @@ export class Lobby extends Scene {
     // Ekranı olayın içinde değil, bir sonraki karede yeniliyoruz. Tıklanan nesneyi kendi tıklama
     // olayı sürerken silmek Phaser'ın bir sonraki tıklamayı kaçırmasına yol açıyordu.
     update () {
+        // Oda Sahibi Maçı başlattıysa herkes Maç ekranına geçer.
+        if (this.session.room.match) return void this.scene.start('Match', { session: this.session });
         if (!this.dirty) return;
         this.dirty = false;
         this.render();
@@ -113,17 +117,43 @@ export class Lobby extends Scene {
             button.on('pointerdown', () => this.session.addTeam());
         }
 
+        this.drawMatchSettings();
+
         const count = `Oyuncular ${players.length}/${MAX_PLAYERS}`;
         this.statusText
             .setColor(startProblem ? '#ffb86b' : '#6bd36b')
             .setText(`${count}   ·   ${startProblem ?? 'Takımlar hazır, Maç başlayabilir.'}`);
     }
 
+    // Hedef Sayı ve Oda Sahibi için "Maçı Başlat" düğmesi.
+    private drawMatchSettings () {
+        const { targetScore, startProblem } = this.session.room;
+        const isOwner = this.session.isOwner;
+        const style = { fontFamily: FONT, fontSize: 22, color: '#ffffff' };
+
+        this.keep(this.add.text(isOwner ? 300 : 512, 640, `Hedef Sayı: ${targetScore}`, style).setOrigin(0.5));
+        if (!isOwner) return;
+
+        [['−', -1, 180], ['+', 1, 420]].forEach(([label, delta, x]) => {
+            const button = this.keep(this.add.text(x as number, 640, label as string, { ...style, fontSize: 30, backgroundColor: '#3a4152', padding: { x: 12, y: 2 } })
+                .setOrigin(0.5).setInteractive({ useHandCursor: true }));
+            button.on('pointerdown', () => this.session.setTargetScore(targetScore + (delta as number)));
+        });
+
+        const ready = !startProblem;
+        const start = this.keep(this.add.rectangle(720, 640, 280, 54, ready ? 0x2e7d4f : 0x3a4152));
+        this.keep(this.add.text(720, 640, 'MAÇI BAŞLAT', { ...style, color: ready ? '#ffffff' : '#778899' }).setOrigin(0.5));
+        if (!ready) return;
+        start.setInteractive({ useHandCursor: true });
+        // Oda Sahibi Maça hangi Mini Oyunların gireceğini de yollar.
+        start.on('pointerdown', () => this.session.startMatch(MATCH_GAMES.map(game => game.key)));
+    }
+
     private drawColumn (x: number, teamId: number | null, title: string, color: number, members: Player[]) {
         const isOwner = this.session.isOwner;
 
         // Sütunun gövdesi: Oda Sahibi seçili Oyuncuyu buraya tıklayarak taşır.
-        const body = this.keep(this.add.rectangle(x, COLUMN_TOP + 44, COLUMN_WIDTH, 400, 0x242938).setOrigin(0.5, 0));
+        const body = this.keep(this.add.rectangle(x, COLUMN_TOP + 44, COLUMN_WIDTH, 340, 0x242938).setOrigin(0.5, 0));
         const header = this.keep(this.add.rectangle(x, COLUMN_TOP + 22, COLUMN_WIDTH, 44, color));
         this.keep(this.add.text(x - COLUMN_WIDTH / 2 + 10, COLUMN_TOP + 22, `${title} (${members.length})`,
             { fontFamily: FONT, fontSize: 18, color: '#ffffff' }).setOrigin(0, 0.5));
@@ -148,10 +178,10 @@ export class Lobby extends Scene {
         }
 
         members.forEach((player, row) => {
-            const y = COLUMN_TOP + 70 + row * 32;
+            const y = COLUMN_TOP + 66 + row * 27;
             const isMe = player.id === this.session.myId;
             const selected = player.id === this.selectedId;
-            const chip = this.keep(this.add.rectangle(x, y, COLUMN_WIDTH - 12, 28, selected ? 0xffd166 : 0x3a4152));
+            const chip = this.keep(this.add.rectangle(x, y, COLUMN_WIDTH - 12, 24, selected ? 0xffd166 : 0x3a4152));
             const label = `${player.name}${player.isOwner ? ' ★' : ''}${isMe ? ' (sen)' : ''}`;
             this.keep(this.add.text(x - COLUMN_WIDTH / 2 + 14, y, label,
                 { fontFamily: 'Arial', fontSize: 17, color: selected ? '#1b1f2a' : isMe ? '#ffd166' : '#ffffff' }).setOrigin(0, 0.5));

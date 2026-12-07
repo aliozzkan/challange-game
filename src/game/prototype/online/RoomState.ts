@@ -1,6 +1,8 @@
 // PROTOTİP: Odanın "beyni". İçinde ağ ya da ekran kodu yok; Odada kimlerin olduğunu ve Takımları bilir.
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
+import { MatchSnapshot, MatchState } from './MatchState';
+
 // teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir.
 export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null };
 export type Team = { id: number; name: string };
@@ -10,6 +12,8 @@ export type RoomSnapshot = {
     players: Player[];
     teams: Team[];
     startProblem: string | null;   // Maç neden başlayamıyor; null ise başlayabilir
+    targetScore: number;           // Lobide seçilen Hedef Sayı
+    match: MatchSnapshot | null;   // null ise Oda Lobi durumundadır
 };
 
 export const MAX_PLAYERS = 12;
@@ -20,6 +24,8 @@ export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];   // Takım
 export class RoomState {
     readonly players: Player[] = [];
     readonly teams: Team[] = [];
+    targetScore = 5;
+    match: MatchState | null = null;
 
     constructor (ownerId: string, ownerName: string) {
         this.players.push({ id: ownerId, name: ownerName, isOwner: true, teamId: null });
@@ -43,11 +49,34 @@ export class RoomState {
     remove (id: string) {
         const index = this.players.findIndex(p => p.id === id);
         if (index >= 0) this.players.splice(index, 1);
+        this.match?.playerLeft(id);
     }
 
+    setTargetScore (value: number) {
+        if (this.match) return;
+        this.targetScore = Math.max(1, Math.min(20, value));
+    }
+
+    // Maçı başlatır. Takımlar hazır değilse başlatmaz ve false döner.
+    startMatch (gamePool: string[]): boolean {
+        if (this.match || this.startProblem) return false;
+        const teams = this.teams.map(team => ({
+            id: team.id,
+            members: this.players.filter(p => p.teamId === team.id).map(p => p.id)
+        }));
+        this.match = new MatchState(teams, gamePool, this.targetScore, id => this.players.some(p => p.id === id));
+        return true;
+    }
+
+    // Maçı bitirip Odayı Lobi durumuna döndürür.
+    endMatch () {
+        this.match = null;
+    }
+
+    // Maç sürerken Takımlar değiştirilemez.
     // Boştaki ilk renkle yeni bir Takım açar. En fazla 4 Takım olur.
     addTeam () {
-        if (this.teams.length >= MAX_TEAMS) return;
+        if (this.match || this.teams.length >= MAX_TEAMS) return;
         const id = TEAM_NAMES.findIndex((_, i) => !this.teams.some(t => t.id === i));
         this.teams.push({ id, name: TEAM_NAMES[id] });
         this.teams.sort((a, b) => a.id - b.id);
@@ -56,7 +85,7 @@ export class RoomState {
     // Takımı siler; içindeki Oyuncular İzleyici olur.
     removeTeam (teamId: number) {
         const index = this.teams.findIndex(t => t.id === teamId);
-        if (index < 0) return;
+        if (this.match || index < 0) return;
         this.teams.splice(index, 1);
         this.players.forEach(p => { if (p.teamId === teamId) p.teamId = null; });
     }
@@ -64,7 +93,7 @@ export class RoomState {
     // Oyuncuyu bir Takıma atar; teamId null ise İzleyici yapar.
     assign (playerId: string, teamId: number | null) {
         const player = this.players.find(p => p.id === playerId);
-        if (!player) return;
+        if (this.match || !player) return;
         if (teamId !== null && !this.teams.some(t => t.id === teamId)) return;
         player.teamId = teamId;
     }
@@ -83,7 +112,9 @@ export class RoomState {
         return {
             players: this.players.map(p => ({ ...p })),
             teams: this.teams.map(t => ({ ...t })),
-            startProblem: this.startProblem
+            startProblem: this.startProblem,
+            targetScore: this.targetScore,
+            match: this.match?.snapshot() ?? null
         };
     }
 }

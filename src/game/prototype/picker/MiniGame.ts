@@ -27,6 +27,15 @@ export const YELLOW = 0xffd166; // vurgu
 
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
+// Mini Oyun bir Maçın Etabı olarak açıldıysa Maç ekranı ona bunu verir.
+// Mini Oyun Maç hakkında başka hiçbir şey bilmez: bitince done(), her karede exit() sorar.
+type NextScene = { key: string; data: object };
+export type MatchRun = {
+    done (): NextScene;          // Etap bitti: haber ver, sonra hangi sahneye gidileceğini söyle
+    exit (): NextScene | null;   // null değilse oyun hemen bırakılır (ör. Turu başka Takım kazandı)
+};
+const COUNTDOWN_SECONDS = 3;   // Maçta Mini Oyun başlamadan önce kuralı okuma süresi
+
 export abstract class MiniGame extends Scene {
     protected phase: Phase = 'ready';
     protected mistakes = 0;
@@ -35,6 +44,8 @@ export abstract class MiniGame extends Scene {
     private startedAt = 0;
     private finishedAt = 0;
     private items: GameObjects.GameObject[] = [];   // oyunun ekrana koyduğu, temizlenecek nesneler
+    private matchRun: MatchRun | null = null;       // null ise oyun menüden, tek başına açılmıştır
+    private countdownEndsAt = 0;
 
     private timerText!: GameObjects.Text;
     private progressText!: GameObjects.Text;
@@ -51,6 +62,11 @@ export abstract class MiniGame extends Scene {
     protected onKey (_key: string, _event: KeyboardEvent): void {} // oyun sırasında basılan her tuş
     protected tick (): void {}                                 // oyun sırasında her kare
 
+    // init(): create()'ten önce çalışır; sahne açılırken yollanan veri buraya gelir.
+    init (data: { match?: MatchRun }) {
+        this.matchRun = data.match ?? null;
+    }
+
     create () {
         // Aynı sahne menüden tekrar açılabildiği için durumu her seferinde sıfırlıyoruz.
         this.phase = 'ready';
@@ -63,12 +79,13 @@ export abstract class MiniGame extends Scene {
         this.titleText = this.add.text(512, 100, this.gameTitle, { ...style, fontSize: 34 }).setOrigin(0.5);
         this.messageText = this.add.text(512, 400, '', { ...style, fontSize: 26, align: 'center', lineSpacing: 8 })
             .setOrigin(0.5).setDepth(10);
-        this.add.text(512, 752, 'ESC: menü', { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5, 1);
+        if (!this.matchRun) this.add.text(512, 752, 'ESC: menü', { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5, 1);
 
         // Klavyeyi doğrudan tarayıcıdan dinliyoruz (Hızlı Yazma'da bulduğumuz kural).
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === ' ') event.preventDefault();   // BOŞLUK sayfayı kaydırmasın
             if (this.phase === 'ready' || this.phase === 'finished') {
+                if (this.matchRun) return;   // Maçta oyun geri sayımla kendiliğinden başlar
                 // Bitişten hemen sonraki BOŞLUK'u yok say: tuşa abanırken oyun kendiliğinden yeniden başlamasın.
                 if (event.key === ' ' && !event.repeat && this.time.now - this.finishedAt > 800) this.startRun();
                 return;
@@ -80,10 +97,26 @@ export abstract class MiniGame extends Scene {
 
         this.finishedAt = -1000;
         this.setup();
+        if (this.matchRun) {
+            this.countdownEndsAt = Date.now() + COUNTDOWN_SECONDS * 1000;
+            return;
+        }
         this.messageText.setText(`${this.gameHelp}\n\nBaşlamak için BOŞLUK`);
     }
 
+    // Maçta: kural ekranda dururken 3'ten geriye sayar, sonra oyunu başlatır. Her kare çağrılır.
+    private countdown () {
+        const secondsLeft = Math.ceil((this.countdownEndsAt - Date.now()) / 1000);
+        if (secondsLeft <= 0) return this.startRun();
+        this.messageText.setText(`${this.gameHelp}\n\n${secondsLeft}`);
+    }
+
     update () {
+        // Maçta her kare sor: bu Etabı hâlâ oynamalı mıyım?
+        const exit = this.matchRun?.exit();
+        if (exit) return void this.scene.start(exit.key, exit.data);
+        if (this.matchRun && this.phase === 'ready') this.countdown();
+
         if (this.phase === 'playing' || this.phase === 'locked') {
             this.timerText.setText(`${((this.time.now - this.startedAt) / 1000).toFixed(1)} sn`);
             this.tick();
@@ -153,6 +186,10 @@ export abstract class MiniGame extends Scene {
     protected win () {
         this.phase = 'finished';
         this.finishedAt = this.time.now;
+        if (this.matchRun) {
+            const next = this.matchRun.done();
+            return void this.scene.start(next.key, next.data);
+        }
         const seconds = ((this.finishedAt - this.startedAt) / 1000).toFixed(2);
         this.clear();
         this.timerText.setText(`${seconds} sn`);

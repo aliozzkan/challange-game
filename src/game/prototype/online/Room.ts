@@ -12,7 +12,7 @@ import { RoomSnapshot, RoomState } from './RoomState';
 const ID_PREFIX = 'challange-race-';
 
 // Ağ üzerinden giden mesajlar.
-type ToOwner = { type: 'join'; name: string };
+type ToOwner = { type: 'join'; name: string } | { type: 'legDone' };
 type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'rejected' };
 
 export interface RoomSession {
@@ -28,7 +28,15 @@ export interface RoomSession {
     addTeam (): void;
     removeTeam (teamId: number): void;
     assign (playerId: string, teamId: number | null): void;
+    setTargetScore (value: number): void;
+    startMatch (gamePool: string[]): void;
+    endMatch (): void;
+
+    // Etabını bitiren Oyuncu bunu çağırır; haber Oda Sahibine gider.
+    completeLeg (): void;
 }
+
+const ROUND_PAUSE_MS = 4000;   // Tur bitince sonraki Tur başlamadan önceki bekleme
 
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
 function randomCode () {
@@ -62,8 +70,26 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
         // Her işlem önce gerçek durumu değiştirir, sonra yeni hâli herkese duyurur.
         addTeam: () => { state.addTeam(); broadcast(); },
         removeTeam: teamId => { state.removeTeam(teamId); broadcast(); },
-        assign: (playerId, teamId) => { state.assign(playerId, teamId); broadcast(); }
+        assign: (playerId, teamId) => { state.assign(playerId, teamId); broadcast(); },
+        setTargetScore: value => { state.setTargetScore(value); broadcast(); },
+        startMatch: gamePool => { if (state.startMatch(gamePool)) broadcast(); },
+        endMatch: () => { state.endMatch(); broadcast(); },
+        completeLeg: () => legDone(peer.id)   // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
     };
+
+    // Bir Oyuncu Etabını bitirdiğini bildirdi. Karar burada, Oda Sahibinin cihazında verilir.
+    function legDone (playerId: string) {
+        const match = state.match;
+        if (!match || !match.completeLeg(playerId)) return;
+        broadcast();
+        if (match.phase !== 'roundOver') return;
+        // Tur bitti: birkaç saniye sonra yeni Tur. setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
+        setTimeout(() => {
+            if (state.match !== match || match.phase !== 'roundOver') return;
+            match.startRound();
+            broadcast();
+        }, ROUND_PAUSE_MS);
+    }
 
     // Durum her değiştiğinde Odanın güncel hâlini bütün Oyunculara yolla ve kendi ekranını da yenile.
     function broadcast () {
@@ -76,6 +102,7 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
     peer.on('connection', connection => {
         connection.on('data', raw => {
             const message = raw as ToOwner;
+            if (message.type === 'legDone') return legDone(connection.peer);
             if (message.type !== 'join') return;
             if (!state.add(connection.peer, message.name)) {
                 connection.send({ type: 'rejected' } satisfies ToPlayer);
@@ -106,13 +133,17 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
             code,
             myId: peer.id,
             isOwner: false,
-            room: { players: [], teams: [], startProblem: null },
+            room: { players: [], teams: [], startProblem: null, targetScore: 0, match: null },
             onChange: () => {},
             onClosed: () => {},
             leave: () => peer.destroy(),
             addTeam: () => {},
             removeTeam: () => {},
-            assign: () => {}
+            assign: () => {},
+            setTargetScore: () => {},
+            startMatch: () => {},
+            endMatch: () => {},
+            completeLeg: () => connection.send({ type: 'legDone' } satisfies ToOwner)
         };
         const fail = (reason: string) => {
             peer.destroy();
