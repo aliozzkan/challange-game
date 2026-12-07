@@ -12,8 +12,8 @@ import { RoomSnapshot, RoomState } from './RoomState';
 const ID_PREFIX = 'challange-race-';
 
 // Ağ üzerinden giden mesajlar.
-type ToOwner = { type: 'join'; name: string } | { type: 'legDone' };
-type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'rejected' };
+type ToOwner = { type: 'join'; name: string } | { type: 'legDone' } | { type: 'ping' };
+type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'rejected' } | { type: 'ping' };
 
 export interface RoomSession {
     readonly code: string;       // Odanın kısa kodu; linkte bu geçer
@@ -37,6 +37,11 @@ export interface RoomSession {
 }
 
 const ROUND_PAUSE_MS = 4000;   // Tur bitince sonraki Tur başlamadan önceki bekleme
+
+// Nabız: iki taraf da birbirine düzenli olarak "buradayım" der. Sekmesi kapanan ya da interneti kesilen
+// bir Oyuncu veda edemez; ondan bir süre nabız gelmezse kopmuş sayılır.
+const PING_EVERY_MS = 2000;
+const SILENT_AFTER_MS = 8000;
 
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
 function randomCode () {
@@ -66,7 +71,7 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
         room: state.snapshot(),
         onChange: () => {},
         onClosed: () => {},
-        leave: () => peer.destroy(),   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
+        leave: () => { clearInterval(pulse); peer.destroy(); },   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
         // Her işlem önce gerçek durumu değiştirir, sonra yeni hâli herkese duyurur.
         addTeam: () => { state.addTeam(); broadcast(); },
         removeTeam: teamId => { state.removeTeam(teamId); broadcast(); },
@@ -99,9 +104,31 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
         session.onChange();
     }
 
+    // Oyuncuyu Odadan düşürür. İki kez çağrılsa da sorun olmaz.
+    function drop (playerId: string) {
+        const connection = connections.get(playerId);
+        if (!connection) return;
+        connections.delete(playerId);
+        lastHeard.delete(playerId);
+        connection.close();
+        state.remove(playerId);
+        broadcast();
+    }
+
+    // Her 2 saniyede herkese nabız yolla ve uzun süredir sesi çıkmayanları düşür.
+    const lastHeard = new Map<string, number>();
+    const pulse = setInterval(() => {
+        connections.forEach(connection => connection.send({ type: 'ping' } satisfies ToPlayer));
+        lastHeard.forEach((time, playerId) => {
+            if (Date.now() - time > SILENT_AFTER_MS) drop(playerId);
+        });
+    }, PING_EVERY_MS);
+
     peer.on('connection', connection => {
         connection.on('data', raw => {
             const message = raw as ToOwner;
+            if (connections.has(connection.peer)) lastHeard.set(connection.peer, Date.now());
+            if (message.type === 'ping') return;
             if (message.type === 'legDone') return legDone(connection.peer);
             if (message.type !== 'join') return;
             if (!state.add(connection.peer, message.name)) {
@@ -109,13 +136,10 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
                 return;
             }
             connections.set(connection.peer, connection);
+            lastHeard.set(connection.peer, Date.now());
             broadcast();
         });
-        connection.on('close', () => {
-            connections.delete(connection.peer);
-            state.remove(connection.peer);
-            broadcast();
-        });
+        connection.on('close', () => drop(connection.peer));
     });
 
     window.addEventListener('pagehide', () => peer.destroy());   // sekme kapanırken bağlantıları düzgün kapat
@@ -136,7 +160,7 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
             room: { players: [], teams: [], startProblem: null, targetScore: 0, match: null },
             onChange: () => {},
             onClosed: () => {},
-            leave: () => peer.destroy(),
+            leave: () => { clearInterval(pulse); peer.destroy(); },
             addTeam: () => {},
             removeTeam: () => {},
             assign: () => {},
@@ -145,7 +169,24 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
             endMatch: () => {},
             completeLeg: () => connection.send({ type: 'legDone' } satisfies ToOwner)
         };
+        // Oda Sahibine nabız yolla; ondan uzun süre ses gelmezse Oda kapanmış say.
+        let lastHeard = Date.now();
+        let closed = false;
+        const close = (reason: string) => {
+            if (closed) return;
+            closed = true;
+            clearInterval(pulse);
+            peer.destroy();
+            if (joined) session.onClosed(reason);
+        };
+        const pulse = setInterval(() => {
+            if (!joined) return;
+            if (Date.now() - lastHeard > SILENT_AFTER_MS) return close('Oda Sahibiyle bağlantı koptu.');
+            connection.send({ type: 'ping' } satisfies ToOwner);
+        }, PING_EVERY_MS);
+
         const fail = (reason: string) => {
+            clearInterval(pulse);
             peer.destroy();
             reject(new Error(reason));
         };
@@ -156,15 +197,15 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
         connection.on('open', () => connection.send({ type: 'join', name } satisfies ToOwner));
         connection.on('data', raw => {
             const message = raw as ToPlayer;
+            lastHeard = Date.now();
+            if (message.type === 'ping') return;
             if (message.type === 'rejected') return fail('Oda dolu.');
             session.room = message.room;
             if (joined) return session.onChange();
             joined = true;
             resolve(session);
         });
-        connection.on('close', () => {
-            if (joined) session.onClosed('Oda Sahibi ayrıldı, Oda kapandı.');
-        });
+        connection.on('close', () => close('Oda Sahibi ayrıldı, Oda kapandı.'));
 
         window.addEventListener('pagehide', () => peer.destroy());
     });
