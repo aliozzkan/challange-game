@@ -1,31 +1,89 @@
-// PROTOTİP: Odanın "beyni". İçinde ağ ya da ekran kodu yok; yalnızca Odada kimlerin olduğunu bilir.
+// PROTOTİP: Odanın "beyni". İçinde ağ ya da ekran kodu yok; Odada kimlerin olduğunu ve Takımları bilir.
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
-export type Player = { id: string; name: string; isOwner: boolean };
+// teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir.
+export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null };
+export type Team = { id: number; name: string };
+
+// Odanın o anki hâlinin tamamı. Oda Sahibi bunu her değişiklikte bütün Oyunculara yollar.
+export type RoomSnapshot = {
+    players: Player[];
+    teams: Team[];
+    startProblem: string | null;   // Maç neden başlayamıyor; null ise başlayabilir
+};
 
 export const MAX_PLAYERS = 12;
+export const MIN_TEAMS = 2;
+export const MAX_TEAMS = 4;
+export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];   // Takımın id'si bu listedeki sırasıdır
 
 export class RoomState {
     readonly players: Player[] = [];
+    readonly teams: Team[] = [];
 
     constructor (ownerId: string, ownerName: string) {
-        this.players.push({ id: ownerId, name: ownerName, isOwner: true });
+        this.players.push({ id: ownerId, name: ownerName, isOwner: true, teamId: null });
+        // Bir Maç en az 2 Takımla oynanır; Oda iki Takımla açılır.
+        this.addTeam();
+        this.addTeam();
     }
 
     get isFull () {
         return this.players.length >= MAX_PLAYERS;
     }
 
-    // Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner.
+    // Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner. Yeni gelen Oyuncu İzleyici olarak başlar.
     add (id: string, name: string): boolean {
         if (this.isFull) return false;
         if (this.players.some(p => p.id === id)) return true;   // aynı Oyuncu iki kez eklenmez
-        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false });
+        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null });
         return true;
     }
 
     remove (id: string) {
         const index = this.players.findIndex(p => p.id === id);
         if (index >= 0) this.players.splice(index, 1);
+    }
+
+    // Boştaki ilk renkle yeni bir Takım açar. En fazla 4 Takım olur.
+    addTeam () {
+        if (this.teams.length >= MAX_TEAMS) return;
+        const id = TEAM_NAMES.findIndex((_, i) => !this.teams.some(t => t.id === i));
+        this.teams.push({ id, name: TEAM_NAMES[id] });
+        this.teams.sort((a, b) => a.id - b.id);
+    }
+
+    // Takımı siler; içindeki Oyuncular İzleyici olur.
+    removeTeam (teamId: number) {
+        const index = this.teams.findIndex(t => t.id === teamId);
+        if (index < 0) return;
+        this.teams.splice(index, 1);
+        this.players.forEach(p => { if (p.teamId === teamId) p.teamId = null; });
+    }
+
+    // Oyuncuyu bir Takıma atar; teamId null ise İzleyici yapar.
+    assign (playerId: string, teamId: number | null) {
+        const player = this.players.find(p => p.id === playerId);
+        if (!player) return;
+        if (teamId !== null && !this.teams.some(t => t.id === teamId)) return;
+        player.teamId = teamId;
+    }
+
+    // Maçın başlamasına engel olan ilk sorunu söyler; sorun yoksa null döner.
+    get startProblem (): string | null {
+        if (this.teams.length < MIN_TEAMS) return `En az ${MIN_TEAMS} Takım gerekli.`;
+        const sizes = this.teams.map(team => this.players.filter(p => p.teamId === team.id).length);
+        if (sizes.some(size => size === 0)) return 'Her Takımda en az bir Oyuncu olmalı.';
+        if (sizes.some(size => size !== sizes[0])) return 'Takımların Oyuncu sayısı eşit olmalı.';
+        return null;
+    }
+
+    snapshot (): RoomSnapshot {
+        // Kopyasını veriyoruz; ekran bu veriyi yanlışlıkla değiştirse bile gerçek durum bozulmaz.
+        return {
+            players: this.players.map(p => ({ ...p })),
+            teams: this.teams.map(t => ({ ...t })),
+            startProblem: this.startProblem
+        };
     }
 }

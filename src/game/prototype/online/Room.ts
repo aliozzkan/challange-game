@@ -6,23 +6,28 @@
 // Ekranlar hangi rolde olduklarını bilmek zorunda değil: ikisi de aynı RoomSession'ı alır.
 
 import { DataConnection, Peer } from 'peerjs';
-import { Player, RoomState } from './RoomState';
+import { RoomSnapshot, RoomState } from './RoomState';
 
 // PeerJS'in ortak sunucusunda herkesin kimliği aynı havuzda; başkalarıyla çakışmasın diye önek koyuyoruz.
 const ID_PREFIX = 'challange-race-';
 
 // Ağ üzerinden giden mesajlar.
 type ToOwner = { type: 'join'; name: string };
-type ToPlayer = { type: 'state'; players: Player[] } | { type: 'rejected' };
+type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'rejected' };
 
 export interface RoomSession {
     readonly code: string;       // Odanın kısa kodu; linkte bu geçer
     readonly myId: string;
     readonly isOwner: boolean;
-    players: Player[];
-    onChange: () => void;                  // Oyuncu listesi değişince çağrılır
+    room: RoomSnapshot;                    // Odanın o anki hâli: Oyuncular ve Takımlar
+    onChange: () => void;                  // Oda değişince çağrılır
     onClosed: (reason: string) => void;    // Oda kapanınca çağrılır
     leave (): void;
+
+    // Yalnızca Oda Sahibinde işe yarar; diğer Oyuncularda hiçbir şey yapmaz.
+    addTeam (): void;
+    removeTeam (teamId: number): void;
+    assign (playerId: string, teamId: number | null): void;
 }
 
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
@@ -50,19 +55,23 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
         code,
         myId: peer.id,
         isOwner: true,
-        players: [...state.players],
+        room: state.snapshot(),
         onChange: () => {},
         onClosed: () => {},
-        leave: () => peer.destroy()   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
+        leave: () => peer.destroy(),   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
+        // Her işlem önce gerçek durumu değiştirir, sonra yeni hâli herkese duyurur.
+        addTeam: () => { state.addTeam(); broadcast(); },
+        removeTeam: teamId => { state.removeTeam(teamId); broadcast(); },
+        assign: (playerId, teamId) => { state.assign(playerId, teamId); broadcast(); }
     };
 
-    // Durum her değiştiğinde güncel listeyi bütün Oyunculara yolla ve kendi ekranını da yenile.
-    const broadcast = () => {
-        const message: ToPlayer = { type: 'state', players: state.players };
-        connections.forEach(connection => connection.send(message));
-        session.players = [...state.players];
+    // Durum her değiştiğinde Odanın güncel hâlini bütün Oyunculara yolla ve kendi ekranını da yenile.
+    function broadcast () {
+        const room = state.snapshot();
+        connections.forEach(connection => connection.send({ type: 'state', room } satisfies ToPlayer));
+        session.room = room;
         session.onChange();
-    };
+    }
 
     peer.on('connection', connection => {
         connection.on('data', raw => {
@@ -97,10 +106,13 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
             code,
             myId: peer.id,
             isOwner: false,
-            players: [],
+            room: { players: [], teams: [], startProblem: null },
             onChange: () => {},
             onClosed: () => {},
-            leave: () => peer.destroy()
+            leave: () => peer.destroy(),
+            addTeam: () => {},
+            removeTeam: () => {},
+            assign: () => {}
         };
         const fail = (reason: string) => {
             peer.destroy();
@@ -114,7 +126,7 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
         connection.on('data', raw => {
             const message = raw as ToPlayer;
             if (message.type === 'rejected') return fail('Oda dolu.');
-            session.players = message.players;
+            session.room = message.room;
             if (joined) return session.onChange();
             joined = true;
             resolve(session);
