@@ -1,0 +1,31 @@
+// PROTOTİP: Denenecek Mini Oyunların listelendiği menü. Bir satıra tıklayınca o oyunun sahnesi açılır.
+
+import { Scene } from 'phaser';
+import { GAMES } from './games';
+
+const ROWS = 13;   // bir sütundaki satır sayısı
+
+export class Menu extends Scene {
+    constructor () {
+        super('Menu');
+    }
+
+    create () {
+        this.cameras.main.setBackgroundColor('#1b1f2a');
+        this.add.text(512, 50, 'MİNİ OYUN SEÇİMİ', { fontFamily: 'Arial Black', fontSize: 34, color: '#ffffff' }).setOrigin(0.5);
+
+        GAMES.forEach((game, i) => {
+            const x = 272 + Math.floor(i / ROWS) * 480;
+            const y = 118 + (i % ROWS) * 47;
+            const row = this.add.rectangle(x, y, 450, 40, 0x3a4152).setInteractive({ useHandCursor: true });
+            this.add.text(x - 205, y, `${game.no}.  ${game.name}`, { fontFamily: 'Arial', fontSize: 22, color: '#ffffff' }).setOrigin(0, 0.5);
+
+            row.on('pointerover', () => row.setFillStyle(0x4d566b));
+            row.on('pointerout', () => row.setFillStyle(0x3a4152));
+            // scene.start: bu sahneyi kapatır, adı verilen sahneyi açar.
+            row.on('pointerdown', () => this.scene.start(game.key));
+        });
+
+        this.add.text(512, 745, 'Bir oyuna tıkla. Oyundan menüye dönmek için ESC.', { fontFamily: 'Arial', fontSize: 18, color: '#aabbcc' }).setOrigin(0.5);
+    }
+}
