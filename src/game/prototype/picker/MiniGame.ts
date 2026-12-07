@@ -40,6 +40,7 @@ export abstract class MiniGame extends Scene {
     protected phase: Phase = 'ready';
     protected mistakes = 0;
     protected buffer = '';   // sayı yazılan oyunlarda o ana kadar yazılan rakamlar
+    protected held = new Set<string>();   // şu an basılı tutulan tuşlar (sürekli hareket eden oyunlar için)
 
     private startedAt = 0;
     private finishedAt = 0;
@@ -83,7 +84,8 @@ export abstract class MiniGame extends Scene {
 
         // Klavyeyi doğrudan tarayıcıdan dinliyoruz (Hızlı Yazma'da bulduğumuz kural).
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === ' ') event.preventDefault();   // BOŞLUK sayfayı kaydırmasın
+            if (event.key === ' ' || event.key.startsWith('Arrow')) event.preventDefault();   // sayfa kaymasın
+            this.held.add(event.key);
             if (this.phase === 'ready' || this.phase === 'finished') {
                 if (this.matchRun) return;   // Maçta oyun geri sayımla kendiliğinden başlar
                 // Bitişten hemen sonraki BOŞLUK'u yok say: tuşa abanırken oyun kendiliğinden yeniden başlamasın.
@@ -92,8 +94,17 @@ export abstract class MiniGame extends Scene {
             }
             if (this.phase === 'playing') this.onKey(event.key, event);
         };
+        const onKeyUp = (event: KeyboardEvent) => this.held.delete(event.key);
+        const onBlur = () => this.held.clear();   // pencere odağı kaybederse tuş "basılı" kalmasın
+        this.held.clear();
         window.addEventListener('keydown', onKeyDown);
-        this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
+        window.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', onBlur);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', onBlur);
+        });
 
         this.finishedAt = -1000;
         this.setup();
@@ -137,6 +148,11 @@ export abstract class MiniGame extends Scene {
     // ---- Oyunların kullandığı yardımcılar ----
 
     protected get playing () { return this.phase === 'playing'; }
+
+    // Son kareden bu yana geçen süre (saniye). Hareketi kare hızından bağımsız yapmak için: konum += hız * dt.
+    // rawDelta: Phaser'ın yumuşatmadığı gerçek süre; kare hızı düşen bilgisayarda oyun ağır çekime girmesin.
+    // Sekme arka planda kalınca dev bir sıçrama olmasın diye üstten sınırlı.
+    protected get dt () { return Math.min(this.game.loop.rawDelta, 50) / 1000; }
 
     // Oyunun eklediği nesneyi kaydeder; clear() çağrılınca hepsi silinir.
     protected track<T extends GameObjects.GameObject> (obj: T): T {

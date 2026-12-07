@@ -1,7 +1,6 @@
 // PROTOTİP: Dikkat ve göz oyunları (1–5).
 
-import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, rnd, shuffle } from './MiniGame';
+import { BOX, MiniGame, YELLOW, pick, rnd, shuffle } from './MiniGame';
 
 // 1. Farklı Olanı Bul: 30 karakterden biri farklı.
 const PAIRS = [['O', 'Q'], ['E', 'F'], ['b', 'd'], ['6', '9'], ['p', 'q'], ['M', 'N'], ['C', 'G'], ['8', 'B']];
@@ -27,68 +26,6 @@ export class OddOne extends MiniGame {
                 if (++this.round >= 6) this.win(); else this.next();
             });
         }
-    }
-}
-
-// 2. Sırayla Tıkla: 1'den 16'ya.
-export class SeqClick extends MiniGame {
-    private nextNumber = 1;
-
-    constructor () {
-        super('SeqClick', 'SIRAYLA TIKLA', 'Sayıları 1\'den 16\'ya kadar sırayla tıkla.');
-    }
-
-    protected begin () {
-        this.nextNumber = 1;
-        this.progress(0, 16);
-        const numbers = shuffle(Array.from({ length: 16 }, (_, i) => i + 1));
-        numbers.forEach((n, i) => {
-            const x = 317 + (i % 4) * 130;
-            const y = 215 + Math.floor(i / 4) * 130;
-            const box = this.rect(x, y, 115, 115, BOX);
-            this.text(x, y, String(n), 44);
-            this.click(box, () => {
-                if (n !== this.nextNumber) return this.miss(400);
-                box.setFillStyle(GREEN).disableInteractive();
-                this.progress(n, 16);
-                if (++this.nextNumber > 16) this.win();
-            });
-        });
-    }
-}
-
-// 3. Kaç Tane?: topları say, sayıyı yaz.
-export class CountDots extends MiniGame {
-    private round = 0;
-    private answer = 0;
-    private typed!: GameObjects.Text;
-
-    constructor () {
-        super('CountDots', 'KAÇ TANE?', 'Ekrandaki topları say ve sayısını yaz.\n4 kez.');
-    }
-
-    protected begin () { this.round = 0; this.next(); }
-
-    private next () {
-        this.clear();
-        this.progress(this.round, 4);
-        this.buffer = '';
-        this.answer = 10 + rnd(7);   // 10–16: cevap hep iki haneli
-
-        // Toplar üst üste binmesin diye yeni topu öncekilere yeterince uzaksa kabul ediyoruz.
-        const dots: { x: number; y: number }[] = [];
-        while (dots.length < this.answer) {
-            const p = { x: 150 + rnd(724), y: 180 + rnd(380) };
-            if (dots.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 52)) dots.push(p);
-        }
-        dots.forEach(p => this.circle(p.x, p.y, 20, YELLOW));
-        this.typed = this.text(512, 660, '_', 56);
-    }
-
-    protected onKey (key: string) {
-        this.typeDigits(key, String(this.answer), this.typed, () => {
-            if (++this.round >= 4) this.win(); else this.next();
-        });
     }
 }
 

@@ -1,7 +1,7 @@
 // PROTOTİP: El becerisi ve zamanlama oyunları (18–24).
 
 import { GameObjects, Input } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, rnd, shuffle } from './MiniGame';
+import { BOX, GREEN, MiniGame, YELLOW, pick, rnd } from './MiniGame';
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
 export class Mash extends MiniGame {
@@ -171,128 +171,6 @@ export class NarrowPath extends MiniGame {
             this.progress(this.reached, 5);
             if (this.reached >= 5) return this.win();
             this.paintMarks();
-        }
-    }
-}
-
-// 22. Yerine Sürükle: her şekli kendi gölgesine bırak.
-type ShapeMaker = (scene: MiniGame, x: number, y: number, color: number) => GameObjects.Shape;
-const SHAPE_MAKERS: ShapeMaker[] = [
-    (s, x, y, c) => s.add.circle(x, y, 36, c),
-    (s, x, y, c) => s.add.rectangle(x, y, 66, 66, c),
-    (s, x, y, c) => s.add.rectangle(x, y, 100, 40, c),
-    (s, x, y, c) => s.add.rectangle(x, y, 40, 100, c),
-    (s, x, y, c) => s.add.triangle(x, y, 0, 72, 40, 0, 80, 72, c),
-    (s, x, y, c) => s.add.star(x, y, 5, 18, 40, c)
-];
-const SHAPE_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xfdd835, 0xab47bc, 0xff8a65];
-
-export class DragToShadow extends MiniGame {
-    private placed = 0;
-
-    constructor () {
-        super('DragToShadow', 'YERİNE SÜRÜKLE', 'Alttaki her şekli fareyle tutup\nüstteki kendi gölgesine bırak. 6 şekil.');
-    }
-
-    protected begin () {
-        this.placed = 0;
-        this.progress(0, 6);
-        const slotOrder = shuffle([0, 1, 2, 3, 4, 5]);
-        const homeOrder = shuffle([0, 1, 2, 3, 4, 5]);
-
-        SHAPE_MAKERS.forEach((make, i) => {
-            const slot = { x: 137 + slotOrder[i] * 150, y: 260 };
-            const home = { x: 137 + homeOrder[i] * 150, y: 580 };
-            this.track(make(this, slot.x, slot.y, 0x2a3040).setStrokeStyle(2, 0xffffff, 0.4));
-
-            const piece = this.track(make(this, home.x, home.y, SHAPE_COLORS[i])).setDepth(1);
-            // draggable: Phaser bu nesne için 'drag' ve 'dragend' olaylarını üretir.
-            piece.setInteractive({ draggable: true, useHandCursor: true });
-            piece.on('drag', (_pointer: Input.Pointer, x: number, y: number) => {
-                if (this.playing) piece.setPosition(x, y);
-            });
-            piece.on('dragend', () => {
-                if (Math.hypot(piece.x - slot.x, piece.y - slot.y) > 45) {
-                    piece.setPosition(home.x, home.y);   // yanlış yere bırakıldı: yerine dön
-                    return;
-                }
-                piece.setPosition(slot.x, slot.y).disableInteractive();
-                this.progress(++this.placed, 6);
-                if (this.placed >= 6) this.win();
-            });
-        });
-    }
-}
-
-// 23. Noktaları Birleştir: fareyi bırakmadan 1'den 10'a.
-export class ConnectDots extends MiniGame {
-    private points: { x: number; y: number }[] = [];
-    private dots: GameObjects.Arc[] = [];
-    private line!: GameObjects.Graphics;
-    private reached = 0;      // birleştirilen nokta sayısı
-    private drawing = false;
-
-    constructor () {
-        super('ConnectDots', 'NOKTALARI BİRLEŞTİR', '1 numaraya basılı tut ve fareyi bırakmadan\nnoktaları sırayla 10\'a kadar birleştir.\nBırakırsan baştan başlarsın.');
-    }
-
-    protected setup () {
-        this.input.on('pointerdown', (p: Input.Pointer) => {
-            if (!this.playing || !this.hit(p, 0)) return;
-            this.drawing = true;
-            this.reached = 1;
-            this.paint(p);
-        });
-        this.input.on('pointermove', (p: Input.Pointer) => {
-            if (!this.playing || !this.drawing) return;
-            if (this.hit(p, this.reached)) {
-                this.reached++;
-                this.progress(this.reached, 10);
-                if (this.reached >= 10) return this.win();
-            }
-            this.paint(p);
-        });
-        this.input.on('pointerup', () => {
-            if (!this.playing || !this.drawing) return;
-            this.drawing = false;
-            this.reached = 0;
-            this.mistakes++;
-            this.progress(0, 10);
-            this.paint();
-        });
-    }
-
-    protected begin () {
-        this.reached = 0;
-        this.drawing = false;
-        this.progress(0, 10);
-        this.points = [];
-        while (this.points.length < 10) {
-            const p = { x: 120 + rnd(784), y: 190 + rnd(480) };
-            if (this.points.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 110)) this.points.push(p);
-        }
-        // Graphics: üstüne çizgi çizebildiğimiz boş bir katman. Noktalardan önce eklenince altlarında kalır.
-        this.line = this.track(this.add.graphics());
-        this.dots = this.points.map((p, i) => {
-            const dot = this.circle(p.x, p.y, 24, BOX);
-            this.text(p.x, p.y, String(i + 1), 22);
-            return dot;
-        });
-    }
-
-    private hit (p: Input.Pointer, i: number) {
-        return Math.hypot(p.x - this.points[i].x, p.y - this.points[i].y) < 26;
-    }
-
-    private paint (pointer?: Input.Pointer) {
-        this.dots.forEach((dot, i) => dot.setFillStyle(i < this.reached ? GREEN : BOX));
-        this.line.clear().lineStyle(6, YELLOW);
-        for (let i = 1; i < this.reached; i++) {
-            this.line.lineBetween(this.points[i - 1].x, this.points[i - 1].y, this.points[i].x, this.points[i].y);
-        }
-        if (pointer && this.reached > 0) {
-            const last = this.points[this.reached - 1];
-            this.line.lineBetween(last.x, last.y, pointer.x, pointer.y);
         }
     }
 }

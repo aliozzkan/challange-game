@@ -3,7 +3,7 @@
 import { Scene } from 'phaser';
 import { GAMES } from './games';
 
-const ROWS = 13;   // bir sütundaki satır sayısı
+const ROWS = 15;   // bir sütundaki satır sayısı
 
 export class Menu extends Scene {
     constructor () {
@@ -15,10 +15,10 @@ export class Menu extends Scene {
         this.add.text(512, 50, 'MİNİ OYUN SEÇİMİ', { fontFamily: 'Arial Black', fontSize: 34, color: '#ffffff' }).setOrigin(0.5);
 
         GAMES.forEach((game, i) => {
-            const x = 272 + Math.floor(i / ROWS) * 480;
-            const y = 118 + (i % ROWS) * 47;
-            const row = this.add.rectangle(x, y, 450, 40, 0x3a4152).setInteractive({ useHandCursor: true });
-            this.add.text(x - 205, y, `${game.no}.  ${game.name}`, { fontFamily: 'Arial', fontSize: 22, color: '#ffffff' }).setOrigin(0, 0.5);
+            const x = 176 + Math.floor(i / ROWS) * 336;   // üç sütun: 45 oyuna kadar sığar
+            const y = 108 + (i % ROWS) * 41;
+            const row = this.add.rectangle(x, y, 320, 35, 0x3a4152).setInteractive({ useHandCursor: true });
+            this.add.text(x - 148, y, `${game.no}.  ${game.name}`, { fontFamily: 'Arial', fontSize: 20, color: '#ffffff' }).setOrigin(0, 0.5);
 
             row.on('pointerover', () => row.setFillStyle(0x4d566b));
             row.on('pointerout', () => row.setFillStyle(0x3a4152));

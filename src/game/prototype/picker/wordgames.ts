@@ -1,16 +1,11 @@
 // PROTOTİP: Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
-import { BOX, MiniGame, rnd, shuffle } from './MiniGame';
+import { MiniGame, rnd, shuffle } from './MiniGame';
 
 const WORDS = [
     'elma', 'kitap', 'deniz', 'bulut', 'kalem', 'araba', 'masa', 'güneş', 'kapı', 'ağaç', 'çiçek', 'köprü',
     'kedi', 'yıldız', 'şehir', 'orman', 'nehir', 'bahçe', 'pencere', 'ışık', 'bardak'
-];
-// Gerçek kelimeye benzeyen uydurma kelimeler.
-const FAKES = [
-    'kipat', 'dezin', 'butul', 'abara', 'güşen', 'çikeç', 'körpü', 'yızdıl', 'şihir', 'omran',
-    'nihar', 'baçhe', 'bardap', 'pencire', 'elmo', 'kedu', 'ışak'
 ];
 
 // Türkçe kurallarıyla küçük/büyük harf: I → ı, i → İ.
@@ -144,46 +139,5 @@ export class Reverse extends MiniGame {
         this.typed.setText(upper(this.target.slice(0, this.position)));
         if (this.position < this.target.length) return;
         if (++this.round >= 5) this.win(); else this.next();
-    }
-}
-
-// 17. Kelime mi, Değil mi?: gerçek kelime mi, uydurma mı?
-export class RealOrFake extends MiniGame {
-    private deck: { word: string; real: boolean }[] = [];
-    private round = 0;
-
-    constructor () {
-        super('RealOrFake', 'KELİME Mİ, DEĞİL Mİ?', 'Kelime gerçekse ←, uydurmaysa → tuşuna bas\nya da tıkla. 10 kelime.');
-    }
-
-    protected begin () {
-        this.deck = shuffle([
-            ...shuffle(WORDS).slice(0, 5).map(word => ({ word, real: true })),
-            ...shuffle(FAKES).slice(0, 5).map(word => ({ word, real: false }))
-        ]);
-        this.round = 0;
-        this.next();
-    }
-
-    private next () {
-        this.clear();
-        this.progress(this.round, 10);
-        this.text(512, 300, upper(this.deck[this.round].word), 96, '#ffd166');
-        ['GERÇEK  [←]', 'UYDURMA  [→]'].forEach((label, i) => {
-            const x = 322 + i * 380;
-            const box = this.rect(x, 540, 340, 110, BOX);
-            this.text(x, 540, label, 30);
-            this.click(box, () => this.choose(i === 0));
-        });
-    }
-
-    private choose (real: boolean) {
-        if (real !== this.deck[this.round].real) return this.miss();
-        if (++this.round >= 10) this.win(); else this.next();
-    }
-
-    protected onKey (key: string) {
-        if (key === 'ArrowLeft') this.choose(true);
-        if (key === 'ArrowRight') this.choose(false);
     }
 }
