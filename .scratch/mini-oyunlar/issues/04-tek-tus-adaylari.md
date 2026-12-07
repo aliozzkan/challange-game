@@ -2,7 +2,7 @@
 
 Status: needs-triage
 
-2013–2018 arasında mobilde tutan tek dokunuşluk oyunlardan esinlenen altı yeni Mini Oyun adayı. Hiçbiri henüz prototiplenmedi; havuza girip girmeyecekleri, öncekiler gibi oynanarak karara bağlanacak.
+2013–2018 arasında mobilde tutan tek dokunuşluk oyunlardan esinlenen altı yeni Mini Oyun adayı. Altısı da seçim menüsünde oynanabilir prototip olarak duruyor (25–30); havuza girip girmeyecekleri, öncekiler gibi oynanarak karara bağlanacak.
 
 Adaylar esin kaynağının kopyası değildir: yalnızca mekanik alınır, ad ve görünüm bize aittir. Aşağıdaki adlar öneridir.
 
@@ -28,7 +28,9 @@ Mini Oyunda başarısız olunmaz, yalnızca daha yavaş tamamlanır. Esin kaynak
 - **Altısı da "El becerisi ve zamanlama" grubunda.** Bu grupta zaten 7 oyun var; hepsi girerse 30 oyunun 13'ü aynı gruptan olur.
 - **Kule'de daralma dengesi.** Başarısızlık olmadığı için kötü oynayan Oyuncunun bloğu çok daralır ve oyun onun için giderek zorlaşır. Bir alt genişlik sınırı gerekebilir.
 - **Renk Kapısı prototiplemesi en zor olan.** Yer çekimi ve zıplama hissi ayar ister; diğer beşi mevcut Mini Oyun iskeletine doğrudan oturur.
-- **Köprü Kur tuşu basılı tutmayı gerektiriyor.** İskelet şu an yalnızca tuşa basılmasını dinliyor, bırakılmasını dinlemiyor.
+- **Köprü Kur tuşu basılı tutmayı gerektiriyor.** İskelet yalnızca tuşa basılmasını dinliyor; prototip tuşun bırakılmasını kendi içinde dinliyor. Oyun seçilirse bu iskelete taşınmalı.
 - Aynı Etapta bütün Takımlara aynı Mini Oyun geldiği için dönüş hızı, nokta yerleri, dal dizisi ve platform aralıkları Takımlar arasında aynı olmalı mı, yoksa rastgele mi kalmalı?
 
 ## Comments
+
+Prototip kodu: `src/game/prototype/picker/onetap.ts`. Adaylar `games.ts` içinde `candidate` olarak işaretli: menüde görünürler ama Maçın Mini Oyun havuzuna girmezler. Kule'de blok 50 pikselden dar olmuyor. Hızlar ve hedef sayıları ilk tahmin; isabet, yanlış ve bitiş kuralları sınandı ama oyun hissi henüz oynanarak denenmedi.

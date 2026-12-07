@@ -119,7 +119,8 @@ export class NarrowPath extends MiniGame {
     }
 
     protected setup () {
-        this.input.on('pointermove', (pointer: Input.Pointer) => this.move(pointer.x, pointer.y));
+        // worldX/worldY: farenin oyun dünyasındaki yeri. Maçta kamera küçüldüğü için ekrandaki yerinden farklıdır.
+        this.input.on('pointermove', (pointer: Input.Pointer) => this.move(pointer.worldX, pointer.worldY));
     }
 
     protected begin () {

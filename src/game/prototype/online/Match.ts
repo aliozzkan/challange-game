@@ -7,6 +7,7 @@ import { RoomSession } from './Room';
 import { TEAM_COLORS } from './Lobby';
 import { GAMES } from '../picker/games';
 import { MatchRun } from '../picker/MiniGame';
+import { STRIP_HEIGHT } from './RaceStrip';
 
 const FONT = 'Arial Black';
 
@@ -30,6 +31,7 @@ export class Match extends Scene {
 
     create () {
         this.registry.set('inMatch', false);
+        this.scene.stop('RaceStrip');   // şerit yalnızca Mini Oyun oynanırken görünür
         this.cameras.main.setBackgroundColor('#1b1f2a');
         this.add.text(512, 740, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl',
             { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5);
@@ -79,6 +81,7 @@ export class Match extends Scene {
         session.onClosed = reason => { closedReason = reason; };
 
         const run: MatchRun = {
+            topInset: STRIP_HEIGHT,
             done: () => {
                 finishedLeg = token;
                 session.completeLeg();
@@ -93,6 +96,7 @@ export class Match extends Scene {
             }
         };
         this.registry.set('inMatch', true);
+        this.scene.launch('RaceStrip', { session });   // launch: bu sahneyi kapatmadan yanında bir sahne daha açar
         this.scene.start(gameKey, { match: run });
     }
 

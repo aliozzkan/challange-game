@@ -31,6 +31,7 @@ type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 // Mini Oyun Maç hakkında başka hiçbir şey bilmez: bitince done(), her karede exit() sorar.
 type NextScene = { key: string; data: object };
 export type MatchRun = {
+    topInset: number;            // ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi)
     done (): NextScene;          // Etap bitti: haber ver, sonra hangi sahneye gidileceğini söyle
     exit (): NextScene | null;   // null değilse oyun hemen bırakılır (ör. Turu başka Takım kazandı)
 };
@@ -74,6 +75,7 @@ export abstract class MiniGame extends Scene {
         this.items = [];
 
         this.cameras.main.setBackgroundColor('#1b1f2a');
+        if (this.matchRun) this.fitBelow(this.matchRun.topInset);
         const style = { fontFamily: FONT, color: '#ffffff' };
         this.timerText = this.add.text(40, 24, '0.0 sn', { ...style, fontSize: 28 });
         this.progressText = this.add.text(984, 24, '', { ...style, fontSize: 28 }).setOrigin(1, 0);
@@ -120,6 +122,17 @@ export abstract class MiniGame extends Scene {
         const secondsLeft = Math.ceil((this.countdownEndsAt - Date.now()) / 1000);
         if (secondsLeft <= 0) return this.startRun();
         this.messageText.setText(`${this.gameHelp}\n\n${secondsLeft}`);
+    }
+
+    // Maçta ekranın üstünde yarış şeridi durur. Oyunu yeniden yazmak yerine sahnenin "kamerasını" küçültüp
+    // şeridin altına yerleştiriyoruz: oyun kendini hâlâ 1024×768 sanır, kamera onu daha küçük gösterir.
+    private fitBelow (topInset: number) {
+        const zoom = (768 - topInset) / 768;
+        const width = 1024 * zoom;
+        this.cameras.main
+            .setViewport((1024 - width) / 2, topInset, width, 768 - topInset)
+            .setZoom(zoom)
+            .centerOn(512, 384);
     }
 
     update () {

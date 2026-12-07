@@ -4,6 +4,7 @@ import { GAMES } from './prototype/picker/games';
 import { Home } from './prototype/online/Home';
 import { Lobby } from './prototype/online/Lobby';
 import { Match } from './prototype/online/Match';
+import { RaceStrip } from './prototype/online/RaceStrip';
 import { AUTO, Game, Scale,Types } from 'phaser';
 
 // Find out more information about the Game Config at:
@@ -25,7 +26,8 @@ const config: Types.Core.GameConfig = {
         Match,
         Menu,
         ...GAMES.map(game => game.scene),
-        MainGame
+        MainGame,
+        RaceStrip   // listede en sonda: diğer sahnelerin üstüne çizilir
     ]
 };
 

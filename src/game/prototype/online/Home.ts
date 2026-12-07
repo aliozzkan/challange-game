@@ -26,6 +26,7 @@ export class Home extends Scene {
         // Linkteki "?oda=abc123" kısmını okur. Yoksa null döner.
         const roomCode = new URLSearchParams(window.location.search).get('oda');
 
+        this.scene.stop('RaceStrip');   // Maçtan buraya düşüldüyse yarış şeridi kapansın
         this.cameras.main.setBackgroundColor('#1b1f2a');
         this.add.text(512, 140, 'CHALLANGE RACE', { fontFamily: FONT, fontSize: 56, color: '#ffffff' }).setOrigin(0.5);
         this.add.text(512, 250, roomCode ? `"${roomCode}" Odasına katılıyorsun` : 'Yeni bir Oda kur',

@@ -18,8 +18,7 @@ import { RunnerPrototype } from '../runner/RunnerPrototype';
 import { JumperPrototype } from '../jumper/JumperPrototype';
 import { Bridge, ColorGate, LockDot, Lumberjack, Pins, Tower } from './onetap';
 
-// candidate: henüz oynanıp havuza alınmamış aday; menüde görünür ama Maça girmez.
-export type GameEntry = { no: string; key: string; name: string; scene: new () => Scene; candidate?: true };
+export type GameEntry = { no: string; key: string; name: string; scene: new () => Scene };
 
 export const GAMES: GameEntry[] = [
     { no: '1', key: 'OddOne', name: 'Farklı Olanı Bul', scene: OddOne },
@@ -36,12 +35,12 @@ export const GAMES: GameEntry[] = [
     { no: '20', key: 'Timing', name: 'Tam Zamanında', scene: Timing },
     { no: '21', key: 'NarrowPath', name: 'Dar Yol', scene: NarrowPath },
     { no: '24', key: 'Pipes', name: 'Boruları Çevir', scene: Pipes },
-    { no: '25', key: 'Pins', name: 'İğne Sapla', scene: Pins, candidate: true },
-    { no: '26', key: 'LockDot', name: 'Kilit Noktası', scene: LockDot, candidate: true },
-    { no: '27', key: 'Tower', name: 'Kule', scene: Tower, candidate: true },
-    { no: '28', key: 'Bridge', name: 'Köprü Kur', scene: Bridge, candidate: true },
-    { no: '29', key: 'Lumberjack', name: 'Oduncu', scene: Lumberjack, candidate: true },
-    { no: '30', key: 'ColorGate', name: 'Renk Kapısı', scene: ColorGate, candidate: true },
+    { no: '25', key: 'Pins', name: 'İğne Sapla', scene: Pins },
+    { no: '26', key: 'LockDot', name: 'Kilit Noktası', scene: LockDot },
+    { no: '27', key: 'Tower', name: 'Kule', scene: Tower },
+    { no: '28', key: 'Bridge', name: 'Köprü Kur', scene: Bridge },
+    { no: '29', key: 'Lumberjack', name: 'Oduncu', scene: Lumberjack },
+    { no: '30', key: 'ColorGate', name: 'Renk Kapısı', scene: ColorGate },
     { no: '31', key: 'ShooterPrototype', name: 'Uzay Nişancısı', scene: ShooterPrototype },
     { no: '32', key: 'BreakoutPrototype', name: 'Tuğla Kırma', scene: BreakoutPrototype },
     { no: '33', key: 'CrossingPrototype', name: 'Karşıya Geç', scene: CrossingPrototype },
@@ -49,11 +48,10 @@ export const GAMES: GameEntry[] = [
     { no: '35', key: 'FlappyPrototype', name: 'Kanat Çırp', scene: FlappyPrototype },
     { no: '36', key: 'RunnerPrototype', name: 'Engelli Koşu', scene: RunnerPrototype },
     { no: '37', key: 'JumperPrototype', name: 'Yukarı Zıpla', scene: JumperPrototype },
-    // Daha önce seçilmiş iki oyun; karşılaştırmak için burada.
-    { no: '✓', key: 'StroopPrototype', name: 'Stroop (seçildi)', scene: StroopPrototype },
-    { no: '✓', key: 'TypingPrototype', name: 'Hızlı Yazma (seçildi)', scene: TypingPrototype }
+    // İlk iki prototip. Kuralları kendi dosyalarında (StroopRules, TypingRules) duruyor.
+    { no: '38', key: 'StroopPrototype', name: 'Stroop', scene: StroopPrototype },
+    { no: '39', key: 'TypingPrototype', name: 'Hızlı Yazma', scene: TypingPrototype }
 ];
 
-// Maçta kullanılan Mini Oyun havuzu. Stroop ve Hızlı Yazma ortak iskeleti (MiniGame) kullanmadığı için
-// henüz Maça bağlanamıyor; ikisi de iskelete taşınınca havuza girecek.
-export const MATCH_GAMES = GAMES.filter(game => game.no !== '✓' && !game.candidate);
+// Maçta kullanılan Mini Oyun havuzu: menüde görünen her oyun Maça da girer.
+export const MATCH_GAMES = GAMES;
