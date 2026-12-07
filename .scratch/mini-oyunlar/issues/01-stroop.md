@@ -18,3 +18,5 @@ Cevap: Evet, şu ayarlarla tam kıvamında:
 Prototip kodu: `prototype/stroop-mini-oyun` dalı, `src/game/prototype/stroop/`.
 
 ## Comments
+
+- Hızlı Yazma prototipinde bulundu: Stroop prototipi 1–4 tuşlarını Phaser'ın klavye sistemiyle dinliyor. Gerçek uygulamada klavye doğrudan tarayıcıdan dinlenmeli (bkz. 02-hizli-yazma.md).
