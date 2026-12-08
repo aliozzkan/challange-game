@@ -69,7 +69,6 @@ export class JumperPrototype extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return;
         const dt = this.dt;
 
         const direction = (this.held.has('ArrowRight') ? 1 : 0) - (this.held.has('ArrowLeft') ? 1 : 0);

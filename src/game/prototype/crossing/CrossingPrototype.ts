@@ -75,7 +75,6 @@ export class CrossingPrototype extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return;
         this.elapsed += this.dt;
         this.render();
 

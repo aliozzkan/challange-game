@@ -88,7 +88,7 @@ export class Anagram extends MiniGame {
     }
 
     protected tick() {
-        if (this.playing && this.time.now - this.lastAdvance > HINT_AFTER_MS) this.advance();
+        if (this.time.now - this.lastAdvance > HINT_AFTER_MS) this.advance();
     }
 }
 

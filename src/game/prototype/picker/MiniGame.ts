@@ -42,6 +42,23 @@ export const YELLOW = 0xffd166;
 
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
+/** Bir koşunun durumu: başlangıçtan (BOŞLUK ya da geri sayım) bitişe. Her koşu yeni bir Run ile başlar. */
+class Run {
+    private objects: GameObjects.GameObject[] = [];
+
+    constructor(readonly startedAt: number) {}
+
+    track<T extends GameObjects.GameObject>(obj: T): T {
+        this.objects.push(obj);
+        return obj;
+    }
+
+    destroyObjects() {
+        this.objects.forEach(obj => obj.destroy());
+        this.objects = [];
+    }
+}
+
 export abstract class MiniGame extends Scene {
     protected phase: Phase = 'ready';
     protected mistakes = 0;
@@ -50,10 +67,9 @@ export abstract class MiniGame extends Scene {
     /** Şu an basılı tutulan tuşlar (sürekli hareket eden oyunlar için). */
     protected held = new Set<string>();
 
-    private startedAt = 0;
+    private run: Run | null = null;
     private lastFrameAt = 0;
     private frameMs = 0;
-    private items: GameObjects.GameObject[] = []; // oyunun ekrana koyduğu, temizlenecek nesneler
     private host!: LegHost;
 
     private timerText!: GameObjects.Text;
@@ -70,7 +86,11 @@ export abstract class MiniGame extends Scene {
     }
 
     // ---- Her oyunun dolduracağı yerler ----
-    /** Oyun başlarken: ekranı kur. */
+    /**
+     * Koşu başlarken: oyunun kendi alanlarını sıfırla ve ekranı kur. Sahne yeniden kullanılır (tek başına oynarken
+     * yeniden başlatma, Maçta sonraki Etap), yani önceki koşudan kalan her alan burada sıfırlanmalı. Ekrana konan her
+     * nesne track() ya da text/rect/circle ile eklenmeli; yoksa koşu bitince ekranda kalır.
+     */
     protected abstract begin(): void;
     /** Sahne açılırken bir kez (fare dinleme vb.). */
     protected setup(): void {}
@@ -78,8 +98,10 @@ export abstract class MiniGame extends Scene {
     protected onKey(_key: string, _event: KeyboardEvent): void {}
     /** Oyun sırasında bırakılan her tuş. */
     protected onKeyUp(_key: string): void {}
-    /** Oyun sırasında her kare. */
+    /** Oyun sırasında her kare; yanlıştan sonraki kilitte çalışmaz, oyun durur. */
     protected tick(): void {}
+    /** Koşu sürerken her kare, kilitliyken de (ör. kilitte de dönmeye devam eden çark); tick'ten önce. */
+    protected animate(): void {}
 
     /** @param data.match verilirse Mini Oyun bir Maçın Etabıdır; yoksa menüden tek başına açılmıştır. */
     init(data: { match?: MatchRun }) {
@@ -98,7 +120,7 @@ export abstract class MiniGame extends Scene {
     create() {
         // Aynı sahne menüden tekrar açılabildiği için durumu her seferinde sıfırlıyoruz.
         this.phase = 'ready';
-        this.items = [];
+        this.run = null;
 
         // Oyun alanı koyu kalır (her Mini Oyunun kendi çizimi koyu zemine göre); çerçeve ve yazılar Kartuş Kutusu
         // dilinde.
@@ -140,20 +162,24 @@ export abstract class MiniGame extends Scene {
         this.frameMs = frameStepMs(this.time.now, this.lastFrameAt);
         this.lastFrameAt = this.time.now;
         this.host.onUpdate();
-        if (this.phase === 'playing' || this.phase === 'locked') {
-            this.timerText.setText(seconds(this.time.now - this.startedAt));
-            this.tick();
-        }
+        if (!this.run || this.phase === 'ready' || this.phase === 'finished') return;
+        this.timerText.setText(seconds(this.elapsedMs(this.run)));
+        this.animate();
+        if (this.playing) this.tick();
     }
 
     private startRun() {
         this.clear();
+        this.run = new Run(this.time.now);
         this.mistakes = 0;
         this.buffer = '';
         this.titleText.setText(up(this.gameTitle));
-        this.startedAt = this.time.now;
         this.phase = 'playing';
         this.begin();
+    }
+
+    private elapsedMs(run: Run) {
+        return this.time.now - run.startedAt;
     }
 
     // ---- Oyunların kullandığı yardımcılar ----
@@ -170,15 +196,18 @@ export abstract class MiniGame extends Scene {
         return this.frameMs / 1000;
     }
 
-    /** Oyunun eklediği nesneyi kaydeder; clear() çağrılınca hepsi silinir. */
+    /**
+     * Oyunun eklediği nesneyi koşuya kaydeder; clear() çağrılınca, host kartı göstermeden önce ya da yeni koşu
+     * başlayınca silinir. Koşu begin()'den hemen önce kurulur; setup()'ta nesne eklenemez.
+     */
     protected track<T extends GameObjects.GameObject>(obj: T): T {
-        this.items.push(obj);
-        return obj;
+        if (!this.run) throw new Error("Mini Oyun nesnesi koşu başlamadan eklenemez (begin()'den önce).");
+        return this.run.track(obj);
     }
 
+    /** Koşunun ekrana koyduğu nesneleri siler. */
     protected clear() {
-        this.items.forEach(obj => obj.destroy());
-        this.items = [];
+        this.run?.destroyObjects();
     }
 
     protected text(x: number, y: number, value: string, size: number, color = '#ffffff') {
@@ -229,9 +258,9 @@ export abstract class MiniGame extends Scene {
      * Oyun aşamasında değilse yok sayılır: Etap elden gittikten sonra gelen bitiş Etabı bitirmez.
      */
     protected win() {
-        if (!this.playing) return;
+        if (!this.run || !this.playing) return;
         this.phase = 'finished';
-        const ms = this.time.now - this.startedAt;
+        const ms = this.elapsedMs(this.run);
         this.timerText.setText(seconds(ms));
         this.host.onFinish({ ms, mistakes: this.mistakes });
     }

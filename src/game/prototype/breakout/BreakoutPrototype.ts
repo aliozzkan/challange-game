@@ -71,7 +71,6 @@ export class BreakoutPrototype extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return;
         const dt = this.dt;
         const ball = this.ball;
 

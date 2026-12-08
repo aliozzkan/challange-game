@@ -46,7 +46,7 @@ export class Pins extends MiniGame {
         this.progress(0, PIN_TOTAL);
     }
 
-    protected tick() {
+    protected animate() {
         this.rotation += this.spin * this.dt;
         this.draw();
     }
@@ -127,7 +127,7 @@ export class LockDot extends MiniGame {
         this.left.setText(String(LOCK_HITS - this.hits));
     }
 
-    protected tick() {
+    protected animate() {
         this.angle += this.spin * this.dt;
         this.marker.setPosition(LOCK.x + Math.cos(this.angle) * LOCK.r, LOCK.y + Math.sin(this.angle) * LOCK.r);
         this.marker.rotation = this.angle;
@@ -173,7 +173,6 @@ export class Tower extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return; // yanlıştan sonraki kilitte blok da durur
         const speed = 420 + this.count * 35;
         this.mover.x += this.direction * speed * this.dt;
         if (this.mover.x > 874) this.direction = -1;
@@ -251,7 +250,7 @@ export class Bridge extends MiniGame {
         this.rect(EDGE - 26, GROUND - 20, 24, 40, YELLOW);
     }
 
-    protected tick() {
+    protected animate() {
         if (this.growing) this.stickLength = Math.min(560, ((this.time.now - this.growStart) / 1000) * GROW_SPEED);
         const g = this.stick.clear().lineStyle(6, 0xffffff);
         if (this.stickLaid) g.lineBetween(EDGE, GROUND, EDGE + this.stickLength, GROUND);
@@ -422,7 +421,8 @@ export class ColorGate extends MiniGame {
         return this.order[Math.floor(normalizeAngle(angle - this.rotation) / (TAU / 4))];
     }
 
-    protected tick() {
+    // Yanlıştan sonraki kilitte de halka döner ve top zemine düşer.
+    protected animate() {
         const dt = this.dt;
         this.rotation += this.spin * dt;
         this.ring.rotation = this.rotation;
@@ -431,8 +431,9 @@ export class ColorGate extends MiniGame {
         this.y = Math.min(FLOOR, this.y + this.speed * dt);
         if (this.y === FLOOR) this.speed = 0;
         this.ball.y = this.y;
-        if (!this.playing) return;
+    }
 
+    protected tick() {
         if (this.y < EXIT) {
             if (++this.passed >= GATES) this.win();
             else this.next();

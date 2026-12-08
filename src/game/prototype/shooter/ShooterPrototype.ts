@@ -57,7 +57,6 @@ export class ShooterPrototype extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return;
         const dt = this.dt;
         this.elapsed += dt;
         this.placeTargets();

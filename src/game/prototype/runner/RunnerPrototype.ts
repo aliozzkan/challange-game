@@ -97,7 +97,6 @@ export class RunnerPrototype extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return;
         const dt = this.dt;
         this.scroll += SPEED * dt;
         this.vy += GRAVITY * dt;

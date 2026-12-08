@@ -71,7 +71,6 @@ export class FlappyPrototype extends MiniGame {
     }
 
     protected tick() {
-        if (!this.playing) return;
         const dt = this.dt;
         this.vy += GRAVITY * dt;
         this.y += this.vy * dt;

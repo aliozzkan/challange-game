@@ -93,7 +93,7 @@ export class Timing extends MiniGame {
         this.progress(this.hits, 5);
     }
 
-    protected tick() {
+    protected animate() {
         const t = (this.time.now - this.sweepStart) / SWEEP_MS;
         this.needle.x = 162 + pingPong(t) * 700;
     }
