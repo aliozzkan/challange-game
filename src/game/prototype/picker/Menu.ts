@@ -22,7 +22,6 @@ export class Menu extends Scene {
 
             row.on('pointerover', () => row.setFillStyle(0x4d566b));
             row.on('pointerout', () => row.setFillStyle(0x3a4152));
-            // scene.start: bu sahneyi kapatır, adı verilen sahneyi açar.
             row.on('pointerdown', () => this.scene.start(game.key));
         });
 

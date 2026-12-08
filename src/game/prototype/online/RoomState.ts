@@ -46,7 +46,7 @@ export class RoomState {
     // Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
     add (id: string, name: string, avatar: unknown = 0, bot = false): boolean {
         if (this.isFull) return false;
-        if (this.players.some(p => p.id === id)) return true;   // aynı Oyuncu iki kez eklenmez
+        if (this.players.some(p => p.id === id)) return true;
         this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null, avatar: isAvatar(avatar) ? avatar : 0, ...(bot ? { bot: true } : {}) });
         return true;
     }
@@ -86,7 +86,7 @@ export class RoomState {
     }
 
     // Maç sürerken Takımlar değiştirilemez.
-    // Boştaki ilk renkle yeni bir Takım açar. En fazla 4 Takım olur.
+    // Boştaki ilk renkle yeni bir Takım açar.
     addTeam () {
         if (this.match || this.teams.length >= MAX_TEAMS) return;
         const id = TEAM_NAMES.findIndex((_, i) => !this.teams.some(t => t.id === i));

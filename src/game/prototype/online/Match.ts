@@ -218,7 +218,7 @@ export class Match extends Scene {
     }
 
     update () {
-        if (isLeaving(this)) return;   // başka sahneye geçiliyor
+        if (isLeaving(this)) return;
         const match = this.session.room.match;
         if (!match) return void leaveScene(this, 'Lobby', { session: this.session });   // Maç bitti, Lobiye dönüldü
 
@@ -278,7 +278,7 @@ export class Match extends Scene {
             once(`match:${match.id}`, () => play(myTeam === match.winner ? 'victory' : 'defeat'));
         }
         const leg = myLeg(this.session);
-        // Sıran geldi. Turun ilk Etabında BAŞLA sesi yeterli.
+        // Turun ilk Etabında BAŞLA sesi yeterli.
         if (leg) once(`turn:${leg.token}`, () => {
             alertTurn();
             if (leg.race.leg > 0) play('turn');
@@ -293,7 +293,6 @@ export class Match extends Scene {
         const spot = this.spots.get(from) ?? this.boardSpots.get(from);
         if (spot) floatReaction(this, spot.x, spot.y - 8, reaction, 3);
         else floatReaction(this, 760 + Math.random() * 160, 680, reaction, 4);   // ekranda Avatarı olmayan (ör. İzleyici)
-        // Canlı Yayın açıksa Tepki pencerenin üstünde de uçuşur.
         const feed = this.feedWindow.reactionSpot();
         if (feed) floatReaction(this, feed.x, feed.y, reaction, 4);
     }
@@ -343,7 +342,6 @@ export class Match extends Scene {
             }
         };
         this.registry.set('inMatch', true);
-        // launch: bu sahneyi kapatmadan yanında bir sahne daha açar (yarış şeridi).
         // Canlı Yayın Mini Oyun açılırken başlar; Etap bitip sıra başkasına geçince LiveFeed onu (Etap Sonucu kartından sonra) kendisi kapatır.
         leaveScene(this, gameKey, { match: run }, () => {
             this.scene.launch('RaceStrip', { session });
@@ -443,7 +441,6 @@ export class Match extends Scene {
         this.breakLeft.setText(up(`${Math.ceil(left / 1000)} sn`));
     }
 
-    // Sağ üstteki bant: aşamanın tek cümlelik özeti.
     private band (text: string, fill: number, options: { head?: boolean; size?: number } = {}) {
         this.keep(box(this, AREA_X, BAND_Y, AREA_W, BAND_H, { fill }));
         return this.keep(label(this, AREA_MID, BAND_Y + BAND_H / 2, text, options.size ?? 28,
@@ -462,7 +459,6 @@ export class Match extends Scene {
         return this.player(this.session.myId)?.teamId ?? null;
     }
 
-    // Mini Oyunun kuralları (Mini Oyun sahnesinden okunur).
     private rules (gameKey: string | undefined) {
         if (!gameKey) return '';
         return (this.scene.get(gameKey) as MiniGame | null)?.gameHelp.replace(/\n/g, ' ') ?? '';

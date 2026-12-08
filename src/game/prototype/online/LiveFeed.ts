@@ -83,7 +83,7 @@ export class LiveFeed {
         return this.prefs.off;
     }
 
-    // Canlı Yayını kapat ya da aç. Tercih cihazda hatırlanır.
+    // Tercih cihazda hatırlanır.
     setOff (off: boolean) {
         this.prefs.off = off;
         try { localStorage.setItem(OFF_KEY, off ? '1' : '0'); } catch { /* gizli sekme: yalnızca bu oturumda */ }
@@ -306,7 +306,6 @@ export class LiveFeed {
         this.onViewers();
     }
 
-    // Odadan çıkarken her şeyi kapat.
     close () {
         if (this.closed) return;
         this.closed = true;

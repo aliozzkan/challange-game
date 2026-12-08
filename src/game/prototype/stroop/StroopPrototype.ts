@@ -28,7 +28,7 @@ export class StroopPrototype extends MiniGame {
         this.rules = new StroopRules();
         this.wordText = this.text(512, 330, '', 120);
 
-        // 4 buton: her biri bir renk adı. Butonlar bilerek renksiz; renkli olsalar cevabı ele verirlerdi.
+        // Butonlar bilerek renksiz; renkli olsalar cevabı ele verirlerdi.
         STROOP_COLORS.forEach((color, i) => {
             const x = 182 + i * 220;
             const box = this.rect(x, 620, 200, 90, BOX);

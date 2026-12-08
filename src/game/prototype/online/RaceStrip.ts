@@ -69,7 +69,6 @@ export class RaceStrip extends Scene {
     update () {
         const match = this.session.room.match;
         if (!match) return;
-        // Durumu kısa bir yazıya çevirip öncekiyle karşılaştırıyoruz: yalnızca değiştiyse yeniden çiz.
         const seen = JSON.stringify([match.round, match.phase, match.scores, match.races.map(r => [r.leg, r.runner, r.out, Math.round(r.progress * 100)])]);
         if (seen === this.lastSeen) return;
         this.lastSeen = seen;

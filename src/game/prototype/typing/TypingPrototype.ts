@@ -7,12 +7,12 @@ import { MiniGame } from '../picker/MiniGame';
 import { TypingRules } from './TypingRules';
 
 const FONT = { fontFamily: 'Courier New, monospace', fontSize: 44, fontStyle: 'bold' };
-const MAX_LINE_CHARS = 26;   // bir satıra sığacak en fazla harf
+const MAX_LINE_CHARS = 26;
 const LINE_HEIGHT = 70;
 
-const COLOR_DONE = '#6bd36b';     // yazılmış harfler
-const COLOR_PENDING = '#8a93a6';  // henüz yazılmamış harfler
-const COLOR_CURRENT = '#ffffff';  // sıradaki harf
+const COLOR_DONE = '#6bd36b';
+const COLOR_PENDING = '#8a93a6';
+const COLOR_CURRENT = '#ffffff';
 const COLOR_WRONG = '#ff6b6b';    // yanlış basınca kısa süre
 
 export class TypingPrototype extends MiniGame {

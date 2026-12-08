@@ -21,7 +21,6 @@ export class Mash extends MiniGame {
     }
 
     protected onKey (key: string, event: KeyboardEvent) {
-        // event.repeat: tuş basılı tutulunca tarayıcının kendiliğinden ürettiği tekrarlar.
         if (key !== ' ' || event.repeat) return;
         this.count++;
         this.bar.setSize(this.count * 15, 56);
@@ -88,7 +87,7 @@ export class Timing extends MiniGame {
         this.progress(this.hits, 5);
     }
 
-    // Her kare: ibreyi zamana göre bir uçtan diğerine götürüp getir (0.8 saniyede bir geçiş).
+    // İbreyi zamana göre bir uçtan diğerine götürüp getir (0.8 saniyede bir geçiş).
     protected tick () {
         const t = (this.time.now - this.sweepStart) / 800;
         const p = Math.abs((t % 2) - 1);   // 1 → 0 → 1 arasında gidip gelen değer

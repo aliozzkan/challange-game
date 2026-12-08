@@ -85,7 +85,6 @@ export class Lobby extends Scene {
     // Ekranı olayın içinde değil, bir sonraki karede yeniliyoruz. Tıklanan nesneyi kendi tıklama
     // olayı sürerken silmek Phaser'ın bir sonraki tıklamayı kaçırmasına yol açıyordu.
     update () {
-        // Oda Sahibi Maçı başlattıysa herkes Maç ekranına geçer.
         if (isLeaving(this)) return;
         if (this.session.room.match) return void leaveScene(this, 'Match', { session: this.session });
         if (!this.dirty) return;
@@ -103,7 +102,6 @@ export class Lobby extends Scene {
         floatReaction(this, spot?.x ?? 841, spot ? spot.y - 6 : 680, reaction, spot ? 3 : 4);
     }
 
-    // Bütün sütunları silip Odanın güncel hâline göre baştan çizer.
     private render () {
         this.dynamic.forEach(obj => obj.destroy());
         this.dynamic = [];
@@ -115,7 +113,7 @@ export class Lobby extends Scene {
 
         this.drawAvatarPicker();
 
-        // İlk sütun İzleyiciler, ardından Takımlar. Sütunlar ekranda ortalanır.
+        // Sütunlar ekranda ortalanır.
         const columns = [
             { teamId: null as number | null, title: 'İzleyiciler' },
             ...teams.map(team => ({ teamId: team.id as number | null, title: team.name }))
@@ -160,7 +158,6 @@ export class Lobby extends Scene {
         this.keep(button(this, 194, 96, 40, 40, '>', () => change(1), { size: 20 }));
     }
 
-    // Hedef Sayı ve Oda Sahibi için "Maçı Başlat" düğmesi.
     private drawMatchSettings () {
         const { targetScore, startProblem } = this.session.room;
         const isOwner = this.session.isOwner;
@@ -170,7 +167,6 @@ export class Lobby extends Scene {
         if (!isOwner) return;
         this.keep(button(this, 180, y, 44, 40, '-', () => this.session.setTargetScore(targetScore - 1), { size: 24 }));
         this.keep(button(this, 480, y, 44, 40, '+', () => this.session.setTargetScore(targetScore + 1), { size: 24 }));
-        // Oda Sahibi Maça hangi Mini Oyunların gireceğini de yollar.
         this.keep(button(this, 730, y, 280, 50, 'Maçı başlat', () => this.session.startMatch(MATCH_GAMES.map(game => game.key)),
             { enabled: !startProblem, fill: GOOD, color: hex(PANEL), size: 24 }));
     }

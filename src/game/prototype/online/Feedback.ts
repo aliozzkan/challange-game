@@ -49,7 +49,6 @@ const STYLE = `
 .fb-status.ok { color: #1e9e4a; }
 `;
 
-// Küçük bir yardımcı: etiket, özellikler (className, textContent…) ve çocuklarla HTML öğesi kurar.
 function element<K extends keyof HTMLElementTagNameMap> (tag: K, props: Record<string, unknown> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
     const node = Object.assign(document.createElement(tag), props);
     node.append(...children);

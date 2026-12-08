@@ -24,7 +24,7 @@ export class Bot {
     private stopped = false;
     // Ölçümde bot olarak işaretlensin; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
     private readonly device = `bot-${randomId()}`;
-    private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);   // her bot rastgele bir Avatarla gelir
+    private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);
     private cheeredRound = '';   // Tepki gönderilen son Tur Sonu (her Tur Sonunda en fazla bir kez)
 
     // Şu an "oynadığı" Etabın kimliği ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
@@ -99,7 +99,7 @@ export class Bot {
         }
 
         const token = `${match.round}:${race.teamId}:${race.leg}`;
-        if (token === this.currentLeg || token === this.finishedLeg) return;   // aynı Etap için ikinci kez başlama
+        if (token === this.currentLeg || token === this.finishedLeg) return;
         this.cancelLeg();
         this.playLeg(token, race.leg, match.games[race.leg]);
     }

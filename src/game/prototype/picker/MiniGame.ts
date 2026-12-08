@@ -83,7 +83,6 @@ export abstract class MiniGame extends Scene {
     protected onKey (_key: string, _event: KeyboardEvent): void {} // oyun sırasında basılan her tuş
     protected tick (): void {}                                 // oyun sırasında her kare
 
-    // init(): create()'ten önce çalışır; sahne açılırken yollanan veri buraya gelir.
     init (data: { match?: MatchRun }) {
         this.matchRun = data.match ?? null;
     }
@@ -205,7 +204,6 @@ export abstract class MiniGame extends Scene {
 
     update () {
         if (this.leaving) return;
-        // Maçta her kare sor: bu Etabı hâlâ oynamalı mıyım?
         const exit = this.matchRun?.exit();
         if (exit) return this.leave(exit);
         if (this.matchRun && this.phase === 'ready') this.countdown();
@@ -274,7 +272,7 @@ export abstract class MiniGame extends Scene {
 
     protected progress (done: number, total: number) {
         this.progressText.setText(`${done}/${total}`);
-        if (total > 0) this.matchRun?.progress(done / total);   // Maçta ilerlemeyi yarış şeridine de bildir
+        if (total > 0) this.matchRun?.progress(done / total);
     }
 
     protected hint (value: string) {

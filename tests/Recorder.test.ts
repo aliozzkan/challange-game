@@ -32,7 +32,7 @@ function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as
         online,
         tick: (ms: number) => { now += ms; return now; },
         get now () { return now; },
-        // Maçı başlatır. Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar.
+        // Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar.
         start ({ race = true } = {}) {
             // Etap sırası karıştırılmasın diye random hep 0,999 döner: sıra olduğu gibi kalır.
             match = new MatchState(teams.map((members, id) => ({ id, members })), ['Stroop', 'Typing', 'Mash'], target,

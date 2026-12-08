@@ -4,7 +4,7 @@
 import { GameObjects } from 'phaser';
 import { BOX, GREEN, MiniGame, YELLOW, pick, rnd, shuffle } from './MiniGame';
 
-const TAU = Math.PI * 2;                                    // tam tur (360°)
+const TAU = Math.PI * 2;
 const wrap = (angle: number) => ((angle % TAU) + TAU) % TAU; // açıyı 0 ile tam tur arasına indir
 // İki açı arasındaki en kısa uzaklık (350° ile 10° arası 20°'dir, 340° değil).
 const angleGap = (a: number, b: number) => {

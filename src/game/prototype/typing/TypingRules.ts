@@ -48,7 +48,7 @@ export class TypingRules {
     // Havuzu karıştırıp baştan `count` kelime alıyoruz; böylece bir oyunda hiçbir kelime tekrar etmez.
     private pickWords (count: number): string[] {
         const pool = [...WORDS];
-        // Fisher–Yates karıştırma: sondan başa doğru her elemanı rastgele bir önceki elemanla yer değiştirir.
+        // Fisher–Yates karıştırma.
         for (let i = pool.length - 1; i > 0; i--) {
             const j = Math.floor(this.random() * (i + 1));
             [pool[i], pool[j]] = [pool[j], pool[i]];

@@ -61,7 +61,6 @@ export class ShooterPrototype extends MiniGame {
         const direction = (this.held.has('ArrowRight') ? 1 : 0) - (this.held.has('ArrowLeft') ? 1 : 0);
         this.ship.x = Math.max(LEFT + 35, Math.min(RIGHT - 35, this.ship.x + direction * SHIP_SPEED * dt));
 
-        // Ateş: BOŞLUK basılıyken ve ekranda mermi yokken.
         if (!this.bullet && this.held.has(' ')) {
             this.bullet = this.rect(this.ship.x, SHIP_Y - 24, 6, 22, 0xffffff);
         }

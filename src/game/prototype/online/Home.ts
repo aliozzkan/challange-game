@@ -20,14 +20,12 @@ export class Home extends Scene {
         super('Home');
     }
 
-    // init(): sahne açılırken create()'ten önce çalışır; scene.start ile yollanan veri buraya gelir.
     init (data: { message?: string }) {
         this.busy = false;
         this.message = data.message ?? '';
     }
 
     create () {
-        // Linkteki "?oda=abc123" kısmını okur. Yoksa null döner.
         const roomCode = new URLSearchParams(window.location.search).get('oda');
 
         enterScene(this);
@@ -94,7 +92,6 @@ export class Home extends Scene {
         this.nameText.setText(`${up(this.playerName)}_`);
     }
 
-    // async/await: ağ işi zaman alır; await o iş bitene kadar bu fonksiyonu bekletir ama oyunu dondurmaz.
     private async enter (roomCode: string | null) {
         if (this.busy) return;
         if (!this.playerName.trim()) return void this.statusText.setText('ÖNCE ADINI YAZ.');

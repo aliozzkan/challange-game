@@ -89,7 +89,7 @@ function randomCode () {
     return Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
 }
 
-// Tanıştırıcı sunucuya bağlanır. Promise: "sonucu sonra gelecek iş"; await ile beklenir.
+// Tanıştırıcı sunucuya bağlanır.
 function openPeer (id?: string): Promise<Peer> {
     return new Promise((resolve, reject) => {
         const peer = id ? new Peer(id) : new Peer();
@@ -139,7 +139,6 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         feed,
         setAvatar: value => { state.setAvatar(peer.id, value); broadcast(); },
         react: reaction => react(peer.id, reaction),
-        // Her işlem önce gerçek durumu değiştirir, sonra yeni hâli herkese duyurur.
         addTeam: () => { state.addTeam(); broadcast(); },
         removeTeam: teamId => { state.removeTeam(teamId); broadcast(); },
         assign: (playerId, teamId) => { state.assign(playerId, teamId); broadcast(); },
@@ -193,7 +192,6 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         }, ROUND_END_MS);
     }
 
-    // Durum her değiştiğinde Odanın güncel hâlini bütün Oyunculara yolla ve kendi ekranını da yenile.
     function broadcast () {
         const room = state.snapshot();
         connections.forEach(connection => connection.send({ type: 'state', room } satisfies ToPlayer));
@@ -203,7 +201,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         send(recorder.observe(room, Date.now()));
     }
 
-    // Oyuncuyu Odadan düşürür. İki kez çağrılsa da sorun olmaz.
+    // İki kez çağrılsa da sorun olmaz.
     function drop (playerId: string) {
         const connection = connections.get(playerId);
         if (!connection) return;

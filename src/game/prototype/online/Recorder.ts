@@ -32,7 +32,6 @@ export class Recorder {
         this.reported.set(peerId, ms);
     }
 
-    // Oda kuruldu.
     opened (ownerId: string, room: RoomSnapshot, now: number): MeasureRecord[] {
         this.last = room;
         this.maxPlayers = room.players.length;

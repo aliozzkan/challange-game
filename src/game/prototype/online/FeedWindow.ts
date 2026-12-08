@@ -137,7 +137,6 @@ export class FeedWindow {
             zone.on('pointerdown', () => this.session.feed.chooseTeam(teamId));
             bx += 30;
         });
-        // Kapatma düğmesi.
         const close = add(label(scene, x + w - 22, y + 2 + FEED_HEAD / 2, '✕', 24, { head: true, color: hex(PANEL) }));
         const closeZone = add(scene.add.zone(x + w - 38, y + 6, 32, FEED_HEAD - 8).setOrigin(0).setInteractive({ useHandCursor: true }));
         closeZone.on('pointerover', () => close.setColor(hex(TRACK)));
