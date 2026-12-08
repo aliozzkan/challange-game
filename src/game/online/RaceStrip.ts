@@ -13,7 +13,7 @@ import { prepareArt } from '../ui/art.ts';
 import { ACCENT, hex, INK, MUTED, PANEL, teamColor, TRACK } from '../ui/palette.ts';
 import { enterScene } from '../ui/transitions.ts';
 import { avatar, floatReaction, label, soundButton, MIDDLE, ORIGIN } from '../ui/widgets.ts';
-import { HEIGHT, WIDTH } from '../display.ts';
+import { HEIGHT, WIDTH } from '../screen.ts';
 
 /** Mini Oyun bunun altına sığdırılır. */
 export const STRIP_HEIGHT = 88;

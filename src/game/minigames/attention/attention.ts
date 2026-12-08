@@ -1,6 +1,6 @@
 // Dikkat ve göz oyunları (1–5). Kurallar AttentionRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { randomBelow } from '../../random.ts';
 import { oddOneRound, ODD_ONE_CELLS, sameShapeRound, type Cell } from './AttentionRules.ts';

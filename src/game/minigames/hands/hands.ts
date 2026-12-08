@@ -1,7 +1,7 @@
 // El becerisi ve zamanlama oyunları (18–24). Boruları Çevir'in kuralları HandsRules'ta.
 
 import { GameObjects, Input } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { pick, randomBelow } from '../../random.ts';
 import { BOX, DONE, GREEN, PENDING, WHITE, YELLOW } from '../colors.ts';

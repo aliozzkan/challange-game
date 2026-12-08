@@ -8,7 +8,7 @@ import { canReact, REACTIONS } from './reactions.ts';
 import { hex, MUTED } from '../ui/palette.ts';
 import { leaveScene } from '../ui/transitions.ts';
 import { label, ORIGIN, REACTION_BAR_WIDTH, reactionBar, soundButton } from '../ui/widgets.ts';
-import { HEIGHT, MARGIN, MARGIN_BOTTOM, WIDTH } from '../display.ts';
+import { HEIGHT, MARGIN, MARGIN_BOTTOM, WIDTH } from '../screen.ts';
 
 const BOTTOM = HEIGHT - MARGIN_BOTTOM;
 const REACTION_BAR_Y = 718;

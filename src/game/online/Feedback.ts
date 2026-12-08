@@ -20,7 +20,7 @@ import { feedbackRecord, type FeedbackPlace, type FeedbackSender } from './feedb
 import { deviceId, sendNow, VERSION } from './Measure.ts';
 import { ACCENT, ALERT, BODY, GOLD, GOOD, HEAD, hex, INK, MUTED, PANEL } from '../ui/palette.ts';
 import { CORNER_DEPTH, button as uiButton } from '../ui/widgets.ts';
-import { MARGIN, WIDTH } from '../display.ts';
+import { MARGIN, WIDTH } from '../screen.ts';
 
 const THANKS_LINGER_MS = 1200;
 const FEEDBACK_BUTTON = { y: 34, w: 180, h: 40, textSize: 17 };

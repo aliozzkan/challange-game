@@ -1,7 +1,7 @@
 // Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { randomBelow, shuffle } from '../../random.ts';
 import { DONE, YELLOW } from '../colors.ts';

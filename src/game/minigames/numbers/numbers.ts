@@ -1,6 +1,6 @@
 // Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { BOX, GREEN, HINT, PENDING } from '../colors.ts';
 import { LOCK_MS } from '../MiniGame.ts';

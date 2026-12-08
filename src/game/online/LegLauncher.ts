@@ -4,7 +4,7 @@
 import type { Scene } from 'phaser';
 import type { RoomSession } from './Room.ts';
 import type { MatchSnapshot } from './MatchState.ts';
-import type { MatchRun } from '../minigames/MiniGame.ts';
+import type { MatchRun } from '../minigames/LegHost.ts';
 import { STRIP_HEIGHT } from './RaceStrip.ts';
 import { currentLeg, type LegToPlay } from './legs.ts';
 import { legResultCard, roundEndCard } from './matchCards.ts';

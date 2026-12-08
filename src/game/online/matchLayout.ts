@@ -1,7 +1,10 @@
-// Maç ekranının sabit düzeni ve yarış panosunun ölçüleri. Çizimi Match.ts yapar. Ağ ya da ekran kodu yok (ADR 0001).
+// Maç ekranının sabit düzeni ve yarış panosunun ölçüleri. Çizimi aşama görünümleri yapar. Ağ ya da ekran kodu yok
+// (ADR 0001).
+
+import { MARGIN, WIDTH } from '../screen.ts';
 
 export const AREA_X = 320; // sağ alan: aşamaya göre değişen içerik
-export const AREA_W = 684;
+export const AREA_W = WIDTH - AREA_X - MARGIN;
 export const AREA_MID = AREA_X + AREA_W / 2;
 export const BAND_Y = 16; // sağ üstteki bant
 export const BAND_H = 64;

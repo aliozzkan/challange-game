@@ -14,7 +14,7 @@ import { ALERT, hex, MUTED } from '../ui/palette.ts';
 import { enterScene, leaveScene } from '../ui/transitions.ts';
 import { box, button, label, ORIGIN, soundButton } from '../ui/widgets.ts';
 import { loadOrCreateAvatar, saveAvatar } from './deviceAvatar.ts';
-import { HEIGHT, MARGIN, MARGIN_BOTTOM, WIDTH } from '../display.ts';
+import { HEIGHT, MARGIN, MARGIN_BOTTOM, WIDTH } from '../screen.ts';
 
 const MID_X = WIDTH / 2;
 const BOTTOM = HEIGHT - MARGIN_BOTTOM;

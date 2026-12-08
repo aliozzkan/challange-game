@@ -1,8 +1,11 @@
 // Arcade Mini Oyunlarının (Tuğla Kırma, Uzay Nişancısı, Kanat Çırp, Engelli Koşu, Yukarı Zıpla,
 // Karşıya Geç) ortak geometrisi. Saf: Phaser'sız, sahne koordinatlarıyla (piksel) çalışır.
 
+import { WIDTH } from '../../screen.ts';
+
+const FIELD_INSET = 62;
 /** Oyun alanının kenarları; üstünde süre, ilerleme ve başlık durur. */
-export const FIELD = { left: 62, right: 962, top: 150 } as const;
+export const FIELD = { left: FIELD_INSET, right: WIDTH - FIELD_INSET, top: 150 } as const;
 
 /** Merkezi ve yarı boyutlarıyla eksene hizalı bir kutu. Daire, yarıçapı iki yarı boyut olan kutu sayılır. */
 export type Box = { x: number; y: number; halfW: number; halfH: number };

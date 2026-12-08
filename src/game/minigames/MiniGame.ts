@@ -4,7 +4,7 @@
 // Tek tek oyunlar yalnızca begin() içinde kendi ekranını kurar ve bitince win() çağırır.
 
 import { GameObjects, Scene } from 'phaser';
-import { WIDTH } from '../display.ts';
+import { WIDTH } from '../screen.ts';
 import { frameStepMs } from './frameStep.ts';
 import { MS_PER_SECOND } from '../time.ts';
 import { seconds, up } from '../ui/format.ts';
@@ -15,9 +15,6 @@ import type { LegControls, LegHost, MatchRun } from './LegHost.ts';
 import { MatchLegHost } from './MatchLegHost.ts';
 import { StandaloneHost } from './StandaloneHost.ts';
 import { SCREEN_BG, WHITE } from './colors.ts';
-
-// Maç ekranı bu tipleri buradan okur.
-export type { Card, MatchRun } from './LegHost.ts';
 
 const FONT = 'Arial Black';
 const OUTLINE = { width: 2, alpha: 0.5 } as const;

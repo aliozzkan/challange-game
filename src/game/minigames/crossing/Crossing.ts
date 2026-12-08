@@ -3,7 +3,7 @@
 // Trafik CrossingRules'ta; oyuncunun yürümesi ve çarpışma burada.
 
 import { GameObjects } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { overlaps, type Box } from '../arcade/geometry.ts';
 import { BOX, GREEN, RED, YELLOW } from '../colors.ts';
 import { LOCK_MS, MiniGame } from '../MiniGame.ts';

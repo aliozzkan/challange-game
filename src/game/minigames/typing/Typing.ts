@@ -3,7 +3,7 @@
 // Süre, geri sayım ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 
 import { GameObjects } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { DONE, PENDING, WHITE, YELLOW } from '../colors.ts';
 import { MiniGame } from '../MiniGame.ts';

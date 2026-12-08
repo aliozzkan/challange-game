@@ -1,7 +1,7 @@
 // Mini Oyunun üstündeki kartlar: kurallar, geri sayım, sonuç ve geri sayımın altındaki not.
 
 import { GameObjects, Scene } from 'phaser';
-import { WIDTH } from '../display.ts';
+import { WIDTH } from '../screen.ts';
 import { up } from '../ui/format.ts';
 import { ACCENT, ALERT, hex, HOVER, INK, PANEL } from '../ui/palette.ts';
 import { box, label, timeBar } from '../ui/widgets.ts';

@@ -15,7 +15,7 @@ import { AREA_MID, racingLayout, type RacingLayout } from './matchLayout.ts';
 import { playerById, teamName } from './roomLookup.ts';
 import { GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../ui/palette.ts';
 import { avatar, drawBox, label, medal, ORIGIN } from '../ui/widgets.ts';
-import { HEIGHT } from '../display.ts';
+import { HEIGHT } from '../screen.ts';
 
 const GO_DEPTH = 50; // görünümün üstünde; pano yenilense de yarıda kalmaz
 const GO_SIZE = 130;

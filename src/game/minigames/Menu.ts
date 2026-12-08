@@ -2,7 +2,7 @@
 // tıklayınca o oyunun sahnesi açılır.
 
 import { Scene } from 'phaser';
-import { WIDTH } from '../display.ts';
+import { WIDTH } from '../screen.ts';
 import { hex } from '../ui/palette.ts';
 import { BOX, HINT, SCREEN_BG, WHITE } from './colors.ts';
 import { GAMES } from './games.ts';

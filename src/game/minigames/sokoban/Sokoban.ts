@@ -2,7 +2,7 @@
 // Başarısız olmak yok: kutuyu köşeye sıkıştıran R ile bölümü baştan alır; bedeli kaybettiği zaman.
 // Kurallar SokobanRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { BOX, GREEN, YELLOW } from '../colors.ts';
 import { MiniGame } from '../MiniGame.ts';
 import { SOKOBAN_LEVELS, SokobanBoard, type Cell } from './SokobanRules.ts';

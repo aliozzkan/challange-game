@@ -3,7 +3,7 @@
 // Kurallar OneTapRules'ta; bu dosya çizer ve girdiyi iletir.
 
 import { GameObjects } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { pick, randomBelow, shuffle } from '../../random.ts';
 import { BOX, GREEN, PAINTS, WHITE, YELLOW } from '../colors.ts';
 import { MS_PER_SECOND } from '../../time.ts';

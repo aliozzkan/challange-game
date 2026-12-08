@@ -1,7 +1,7 @@
 // Hafıza oyunları (7–9).
 
 import { GameObjects } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { DigitInput } from '../DigitInput.ts';
 import { randomBelow } from '../../random.ts';

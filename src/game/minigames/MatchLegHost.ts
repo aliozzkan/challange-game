@@ -2,7 +2,8 @@
 // Maça "bırakayım mı?" diye sorar ve bitince Maçın söylediği sahneye (gerekirse önce bir kart göstererek) geçer.
 
 import { Scene } from 'phaser';
-import { HEIGHT, RESOLUTION, WIDTH } from '../display.ts';
+import { RESOLUTION } from '../display.ts';
+import { HEIGHT, WIDTH } from '../screen.ts';
 import { GOOD, hex } from '../ui/palette.ts';
 import { FADE_MS, leaveScene } from '../ui/transitions.ts';
 import { label } from '../ui/widgets.ts';

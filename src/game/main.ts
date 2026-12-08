@@ -4,7 +4,8 @@ import { Home } from './online/Home.ts';
 import { Lobby } from './online/Lobby.ts';
 import { Match } from './online/Match.ts';
 import { RaceStrip } from './online/RaceStrip.ts';
-import { HEIGHT, RESOLUTION, Sharpness, WIDTH } from './display.ts';
+import { RESOLUTION, Sharpness } from './display.ts';
+import { HEIGHT, WIDTH } from './screen.ts';
 import { AUTO, Game, Scale, Types } from 'phaser';
 
 // Find out more information about the Game Config at:

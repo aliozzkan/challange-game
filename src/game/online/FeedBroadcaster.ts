@@ -7,7 +7,7 @@
 
 import type { DataConnection, MediaConnection } from 'peerjs';
 import type { Game } from 'phaser';
-import { HEIGHT, WIDTH } from '../display.ts';
+import { HEIGHT, WIDTH } from '../screen.ts';
 import { mayAsk, mayWatch } from './feed.ts';
 import { FEED_MARK, isFeedConnection, LINGER_MS, WATCH, type FeedLink } from './feedLink.ts';
 import { isRunning } from './legs.ts';

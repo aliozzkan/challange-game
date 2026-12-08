@@ -18,7 +18,7 @@ import { enterScene, isLeaving, leaveScene } from '../ui/transitions.ts';
 import { avatar, box, BOX_LINE, button, drawBox, floatReaction, label, ORIGIN, type Spot } from '../ui/widgets.ts';
 import { saveAvatar } from './deviceAvatar.ts';
 import { playerById } from './roomLookup.ts';
-import { MARGIN, WIDTH } from '../display.ts';
+import { MARGIN, WIDTH } from '../screen.ts';
 
 const MID_X = WIDTH / 2;
 const TITLE = { y: 40, size: 44 };

@@ -1,7 +1,7 @@
 // Menüden tek başına açılan Mini Oyun: hazır kartı, BOŞLUK ile (yeniden) başlatma, ESC ile menü.
 
 import { Scene } from 'phaser';
-import { HEIGHT, MARGIN_BOTTOM, WIDTH } from '../display.ts';
+import { HEIGHT, MARGIN_BOTTOM, WIDTH } from '../screen.ts';
 import { seconds } from '../ui/format.ts';
 import { hex, MUTED } from '../ui/palette.ts';
 import { label, MIDDLE } from '../ui/widgets.ts';

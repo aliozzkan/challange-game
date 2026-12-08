@@ -4,7 +4,7 @@
 // Kural ve çizim aynı dosyada: durum alanlarda tutulur, render() çizer; ortak geometri arcade/geometry.ts'te.
 
 import { GameObjects } from 'phaser';
-import { WIDTH } from '../../display.ts';
+import { WIDTH } from '../../screen.ts';
 import { FIELD, overlaps, passedObstacle, retryScroll, type Box } from '../arcade/geometry.ts';
 import { BOX, GREEN, YELLOW } from '../colors.ts';
 import { LOCK_MS, MiniGame } from '../MiniGame.ts';
