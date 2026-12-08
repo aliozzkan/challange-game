@@ -6,6 +6,7 @@
 // hızlıca deneyip eleyeceğimiz için kural ve ekran aynı dosyada. Seçilen oyunlar sonra o düzene ayrılır.
 
 import { GameObjects, Scene } from 'phaser';
+import { RESOLUTION } from '../../display';
 import { COUNTDOWN_MS } from '../online/MatchState';
 import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui';
 
@@ -193,11 +194,12 @@ export abstract class MiniGame extends Scene {
     // Maçta ekranın üstünde yarış şeridi durur. Oyunu yeniden yazmak yerine sahnenin "kamerasını" küçültüp
     // şeridin altına yerleştiriyoruz: oyun kendini hâlâ 1024×768 sanır, kamera onu daha küçük gösterir.
     private fitBelow (topInset: number) {
+        // Görüntü alanı tuval pikseliyle verilir; tuval 1024×768'in RESOLUTION katı olduğu için çarpıyoruz.
         const zoom = (768 - topInset) / 768;
         const width = 1024 * zoom;
         this.cameras.main
-            .setViewport((1024 - width) / 2, topInset, width, 768 - topInset)
-            .setZoom(zoom)
+            .setViewport((1024 - width) / 2 * RESOLUTION, topInset * RESOLUTION, width * RESOLUTION, (768 - topInset) * RESOLUTION)
+            .setZoom(zoom * RESOLUTION)
             .centerOn(512, 384);
     }
 

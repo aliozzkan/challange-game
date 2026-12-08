@@ -5,16 +5,23 @@ import { Home } from './prototype/online/Home';
 import { Lobby } from './prototype/online/Lobby';
 import { Match } from './prototype/online/Match';
 import { RaceStrip } from './prototype/online/RaceStrip';
+import { HEIGHT, RESOLUTION, Sharpness, WIDTH } from './display';
 import { AUTO, Game, Scale,Types } from 'phaser';
 
 // Find out more information about the Game Config at:
 // https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
 const config: Types.Core.GameConfig = {
     type: AUTO,
-    width: 1024,
-    height: 768,
+    // Tuval ekranın piksel yoğunluğunda açılır; sahneler yine 1024×768 dünyada çalışır (display.ts).
+    width: WIDTH * RESOLUTION,
+    height: HEIGHT * RESOLUTION,
     parent: 'game-container',
     backgroundColor: '#f2ead3',
+    // Nesneleri tam piksele oturtur: yarım piksele düşen yazı ve kenarlar bulanıklaşmasın.
+    roundPixels: true,
+    plugins: {
+        scene: [{ key: 'Sharpness', plugin: Sharpness, mapping: 'sharpness' }]
+    },
     scale: {
         mode: Scale.FIT,
         autoCenter: Scale.CENTER_BOTH
