@@ -2,6 +2,8 @@
 //  - Sol üstte Tur ve Hedef Sayı, solda Skor Tablosu. Bunlar yerinde kalır; Skor Tablosu yalnızca Sayılar değişince yenilenir.
 //  - Sağ üstte bant: o aşamanın tek cümlelik özeti (sıra kimde, kaçıncı Etaptasın, Turu kim aldı, Maçı kim aldı).
 //  - Sağda aşamanın içeriği; aşama değişince yandan kayarak gelir.
+//  - Yarışta, oynamayan Oyuncuya bandın altında Canlı Yayın penceresi (FeedWindow); kapatılınca yerinde küçük bir
+//    "Canlı Yayını aç" düğmesi kalır.
 // Aşamalar:
 //  - Tur arası: Tur Sonu (Turu alan Takım, son Etabı bitiren, Skor Tablosuna eklenen Sayı) ve hemen ardından
 //    Tur Açılışı (Etap sırası, sonunda 3-2-1) aynı ekranda akar. Altta yarışın başlamasına kalan süre çubuğu.
@@ -14,13 +16,14 @@ import { GameObjects, Scene, Time } from 'phaser';
 import { RoomSession } from './Room';
 import type { RoomSnapshot } from './RoomState';
 import { legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState';
-import { GAMES } from '../picker/games';
+import { gameName } from '../picker/games';
 import type { Card, MatchRun, MiniGame } from '../picker/MiniGame';
 import { STRIP_HEIGHT } from './RaceStrip';
 import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback';
 import { canReact, REACTIONS } from './reactions';
 import { alertTurn, play } from './sound';
 import { scoreboard, type ScoreboardOptions } from './Scoreboard';
+import { FEED_MIN_H, FEED_OPEN_H, FeedWindow, fitFeed } from './FeedWindow';
 import {
     ACCENT, ALERT, avatar, box, button, drawBox, enterScene, floatReaction, GOOD, hex, HOVER, INK, isLeaving, label, leaveScene, medal,
     MUTED, PANEL, prepareArt, reactionBar, seconds, slideIn, soundButton, type Spot, teamColor, TRACK, up
@@ -39,6 +42,8 @@ const BAND_Y = 16;                  // sağ üstteki bant
 const BAND_H = 64;
 const BOARD = { x: 20, y: 100, w: 270, rowHeight: 78 };   // Skor Tablosu, bütün aşamalarda burada
 const BAR_Y = 664;                  // Tur arasında yarışa kalan süre çubuğu
+const FEED_TOP = BAND_Y + BAND_H + 16;   // Canlı Yayın penceresinin üstü (yarış sırasında, bandın altında)
+const FEED_GAP = 14;                // pencere ile Takım sütunları arası
 
 // Bu cihazda en son bitirilen Etap. Oda Sahibinden onay gelene kadar aynı Etabı ikinci kez açmamak için.
 let finishedLeg = '';
@@ -62,7 +67,6 @@ const askedFeedback = new Set<string>();
 
 type Stage = MatchSnapshot['phase'] | 'finalRound';
 
-const gameName = (key: string | undefined) => key === undefined ? '?' : GAMES.find(g => g.key === key)?.name ?? key;
 const legToken = (match: MatchSnapshot, race: TeamRace) => `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
 const short = (value: string, max: number) => value.length > max ? `${value.slice(0, Math.max(1, max - 1))}…` : value;
 const once = (key: string, action: () => void) => {
@@ -134,6 +138,7 @@ export class Match extends Scene {
     private dirty = true;
     private feedback!: GameObjects.Container;
     private reactions!: GameObjects.Container;
+    private feedWindow!: FeedWindow;                   // Canlı Yayın: aşamalar arasında yerinde kalır, video baştan açılmasın
     private roundText!: GameObjects.Text;
     private targetText!: GameObjects.Text;
     // Tur arası: yarışın başlamasına kalan süre. Tur Sonu ve Tur Açılışı boyunca tek çubuk olarak akar.
@@ -174,6 +179,7 @@ export class Match extends Scene {
         this.feedback = feedbackButton(this, () => ({ room: this.session.room.id, match: this.session.room.match?.id }))
             .setPosition(110, 700).setVisible(false);
         this.reactions = reactionBar(this, 1004 - 163, 718, reaction => this.react(reaction)).setDepth(20);
+        this.feedWindow = new FeedWindow(this, this.session, { x: AREA_X + AREA_W / 2, y: FEED_TOP + FEED_OPEN_H / 2, w: 300 });
 
         this.roundText = label(this, 24, 34, '', 40, { title: true, origin: [0, 0.5] });
         this.targetText = label(this, 26, 70, '', 22, { color: hex(MUTED), origin: [0, 0.5] });
@@ -191,6 +197,8 @@ export class Match extends Scene {
         };
         this.session.onClosed = reason => leaveScene(this, 'Home', { message: reason });
         this.session.onReaction = (from, reaction) => { if (this.sys.isActive()) this.showReaction(from, reaction); };
+        // Canlı Yayın başlayınca ya da kapanınca yarış panosu pencereye yer açar ya da kapatır.
+        this.session.feed.onChange = () => { this.dirty = true; };
 
         const onKeyDown = (event: KeyboardEvent) => {
             const reaction = Number(event.key) - 1;
@@ -201,7 +209,11 @@ export class Match extends Scene {
             leaveScene(this, 'Home', {});
         };
         window.addEventListener('keydown', onKeyDown);
-        this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
+        this.events.once('shutdown', () => {
+            window.removeEventListener('keydown', onKeyDown);
+            this.session.feed.onChange = () => {};
+            this.feedWindow.destroy();
+        });
         this.cue();
     }
 
@@ -227,6 +239,7 @@ export class Match extends Scene {
             if (stage === 'racing') this.build(match, stage, false);
         }
         this.drawBreak(stage);
+        this.feedWindow.update();
 
         this.feedback.setVisible(stage === 'matchOver');
         this.reactions.setVisible(canReact(match, this.session.myId));
@@ -280,6 +293,9 @@ export class Match extends Scene {
         const spot = this.spots.get(from) ?? this.boardSpots.get(from);
         if (spot) floatReaction(this, spot.x, spot.y - 8, reaction, 3);
         else floatReaction(this, 760 + Math.random() * 160, 680, reaction, 4);   // ekranda Avatarı olmayan (ör. İzleyici)
+        // Canlı Yayın açıksa Tepki pencerenin üstünde de uçuşur.
+        const feed = this.feedWindow.reactionSpot();
+        if (feed) floatReaction(this, feed.x, feed.y, reaction, 4);
     }
 
     // Etabın Mini Oyununu açar ve ona Maçla konuşması için gereken fonksiyonları verir.
@@ -360,6 +376,7 @@ export class Match extends Scene {
         this.view.removeAll(true);
         this.view.setPosition(0, 0).setAlpha(1);
         this.spots.clear();
+        this.feedWindow.place(null);
     }
 
     private build (match: MatchSnapshot, stage: Stage, fromRoundIntro: boolean) {
@@ -525,9 +542,15 @@ export class Match extends Scene {
         const width = (AREA_W - gap * (count - 1)) / count;
         const legs = match.games.length;
         const head = 46;
-        const cell = Math.min(104, (bottom - 108 - head - 12) / legs);
+        // Canlı Yayın varsa sütunlar yalnızca pencere (en az FEED_MIN_H) sığmıyorsa kısalır; kapalıysa "aç" düğmesine
+        // yer kalır.
+        const feedOn = match.phase === 'racing' && this.session.feed.target !== null;
+        const feedSpace = feedOn ? FEED_MIN_H : this.feedWindow.offersOpen() ? FEED_OPEN_H : 0;
+        let cell = Math.min(104, (bottom - 108 - head - 12) / legs);
+        if (feedSpace > 0) cell = Math.min(cell, (bottom - FEED_TOP - feedSpace - FEED_GAP - head - 12) / legs);
         const height = head + 12 + cell * legs;
         const top = bottom - height;
+        this.feedWindow.place(feedOn ? fitFeed({ x: AREA_X, y: FEED_TOP, w: AREA_W, h: top - FEED_GAP - FEED_TOP }) : null);
 
         match.races.forEach((race, column) => {
             const x = AREA_X + column * (width + gap);

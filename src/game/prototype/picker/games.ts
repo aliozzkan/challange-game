@@ -55,3 +55,6 @@ export const GAMES: GameEntry[] = [
 
 // Maçta kullanılan Mini Oyun havuzu: menüde görünen her oyun Maça da girer.
 export const MATCH_GAMES = GAMES;
+
+// Mini Oyunun ekranda görünen adı; bilinmeyen anahtar olduğu gibi, anahtar yoksa '?' yazılır.
+export const gameName = (key: string | undefined) => key === undefined ? '?' : GAMES.find(g => g.key === key)?.name ?? key;
