@@ -1,5 +1,5 @@
-// Maç ekranının sağ üstteki bandında yazanlar: yarışta Oyuncunun durumu ve Maç sonucu. Çizimi Match.ts yapar.
-// Ağ ya da ekran kodu yok (ADR 0001).
+// Maç ekranının sağ üstteki bandında yazanlar: yarışta Oyuncunun durumu ve Maç sonucu. Çizimi aşama görünümleri
+// (StageView) yapar. Ağ ya da ekran kodu yok (ADR 0001).
 
 import type { RoomSnapshot } from './RoomState.ts';
 import type { PlayerId, TeamId } from './domain.ts';
