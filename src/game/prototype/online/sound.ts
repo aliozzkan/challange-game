@@ -6,16 +6,26 @@ const MUTE_KEY = 'challange-race-muted';
 const VOLUME = 0.09;
 
 let audio: AudioContext | null = null;
-let muted = (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; } })();
+let muted = (() => {
+    try {
+        return localStorage.getItem(MUTE_KEY) === '1';
+    } catch {
+        return false;
+    }
+})();
 
 export const isMuted = () => muted;
 
-export function setMuted (value: boolean) {
+export function setMuted(value: boolean) {
     muted = value;
-    try { localStorage.setItem(MUTE_KEY, value ? '1' : '0'); } catch { /* gizli sekme: tercih yalnızca bu oturumda */ }
+    try {
+        localStorage.setItem(MUTE_KEY, value ? '1' : '0');
+    } catch {
+        /* gizli sekme: tercih yalnızca bu oturumda */
+    }
 }
 
-function context () {
+function context() {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') void audio.resume();
     return audio;
@@ -24,14 +34,15 @@ function context () {
 // 69 = La, 440 Hz.
 const midiToHz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
-function tone (note: number, delaySec: number, durationSec: number, slideToNote?: number) {
+function tone(note: number, delaySec: number, durationSec: number, slideToNote?: number) {
     const ctx = context();
     const start = ctx.currentTime + delaySec;
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
     oscillator.type = 'triangle';
     oscillator.frequency.setValueAtTime(midiToHz(note), start);
-    if (slideToNote !== undefined) oscillator.frequency.exponentialRampToValueAtTime(midiToHz(slideToNote), start + durationSec);
+    if (slideToNote !== undefined)
+        oscillator.frequency.exponentialRampToValueAtTime(midiToHz(slideToNote), start + durationSec);
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(VOLUME, start + 0.005);
     gain.gain.setValueAtTime(VOLUME, start + durationSec * 0.7);
@@ -49,26 +60,45 @@ const SOUNDS = {
     // Tur Açılışı: 3, 2, 1
     countdown: () => tone(69, 0, 0.1),
     // BAŞLA!
-    go: () => { notes([72, 79], 0.06); tone(84, 0.12, 0.3); },
+    go: () => {
+        notes([72, 79], 0.06);
+        tone(84, 0.12, 0.3);
+    },
     // Tur Sonu: Turu aldık
-    roundWin: () => { notes([72, 76, 79], 0.08); tone(84, 0.24, 0.32); },
+    roundWin: () => {
+        notes([72, 76, 79], 0.08);
+        tone(84, 0.24, 0.32);
+    },
     // Tur Sonu: Turu kaçırdık
-    roundLose: () => { notes([67, 64], 0.12); tone(60, 0.24, 0.32, 55); },
+    roundLose: () => {
+        notes([67, 64], 0.12);
+        tone(60, 0.24, 0.32, 55);
+    },
     // Maç sonu: zafer
-    victory: () => { notes([72, 76, 79, 84], 0.08); tone(88, 0.32, 0.28); },
+    victory: () => {
+        notes([72, 76, 79, 84], 0.08);
+        tone(88, 0.32, 0.28);
+    },
     // Maç sonu: mağlubiyet
-    defeat: () => { notes([64, 62], 0.15); tone(60, 0.3, 0.3, 52); }
+    defeat: () => {
+        notes([64, 62], 0.15);
+        tone(60, 0.3, 0.3, 52);
+    }
 };
 export type SoundName = keyof typeof SOUNDS;
 
-export function play (name: SoundName) {
+export function play(name: SoundName) {
     if (muted) return;
-    try { SOUNDS[name](); } catch { /* ses çalınamadıysa oyun sürer */ }
+    try {
+        SOUNDS[name]();
+    } catch {
+        /* ses çalınamadıysa oyun sürer */
+    }
 }
 
 let blinking = false;
 /** Sıran geldi: sekme arka plandaysa başlık Oyuncu sekmeye dönene kadar yanıp söner. Ses kapalıyken de çalışır. */
-export function alertTurn () {
+export function alertTurn() {
     if (!document.hidden || blinking) return;
     blinking = true;
     const original = document.title;

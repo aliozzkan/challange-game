@@ -7,8 +7,8 @@ import { GameObjects } from 'phaser';
 import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const CELL = 70;
-const COLS = 13;        // oyuncunun durabileceği sütun sayısı
-const START_ROW = 6;    // 0: karşı kaldırım, 1–5: şeritler, 6: başlangıç kaldırımı
+const COLS = 13; // oyuncunun durabileceği sütun sayısı
+const START_ROW = 6; // 0: karşı kaldırım, 1–5: şeritler, 6: başlangıç kaldırımı
 const GOAL = 3;
 
 // Yukarıdan aşağıya şeritler. speed: piksel/saniye (eksi = sola), gap: iki araç arası, width: araç boyu.
@@ -31,13 +31,17 @@ export class CrossingPrototype extends MiniGame {
     private row = START_ROW;
     private col = 6;
     private crossings = 0;
-    private elapsed = 0;   // oyun içi süre; kilitliyken trafik de durur
+    private elapsed = 0; // oyun içi süre; kilitliyken trafik de durur
 
-    constructor () {
-        super('CrossingPrototype', 'KARŞIYA GEÇ', 'Ok tuşlarıyla kare kare ilerle, araçlara çarpmadan\nkarşıya 3 kez geç. Çarparsan yolun başına dönersin.');
+    constructor() {
+        super(
+            'CrossingPrototype',
+            'KARŞIYA GEÇ',
+            'Ok tuşlarıyla kare kare ilerle, araçlara çarpmadan\nkarşıya 3 kez geç. Çarparsan yolun başına dönersin.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.row = START_ROW;
         this.col = 6;
         this.crossings = 0;
@@ -62,21 +66,21 @@ export class CrossingPrototype extends MiniGame {
         this.render();
     }
 
-    private render () {
+    private render() {
         this.cars.forEach(car => {
             const travelled = car.offset + LANES[car.lane].speed * this.elapsed;
-            car.body.x = ((travelled % car.track) + car.track) % car.track - 110;
+            car.body.x = (((travelled % car.track) + car.track) % car.track) - 110;
         });
         this.player.setPosition(colX(this.col), rowY(this.row));
     }
 
-    protected tick () {
+    protected tick() {
         if (!this.playing) return;
         this.elapsed += this.dt;
         this.render();
 
         const lane = this.row - 1;
-        if (lane < 0 || lane >= LANES.length) return;   // kaldırımda güvende
+        if (lane < 0 || lane >= LANES.length) return; // kaldırımda güvende
         const reach = LANES[lane].width / 2 + 18;
         if (this.cars.some(car => car.lane === lane && Math.abs(car.body.x - this.player.x) < reach)) {
             this.miss(500);
@@ -86,7 +90,7 @@ export class CrossingPrototype extends MiniGame {
         }
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (key === 'ArrowUp') this.row--;
         else if (key === 'ArrowDown') this.row = Math.min(START_ROW, this.row + 1);
         else if (key === 'ArrowLeft') this.col = Math.max(0, this.col - 1);
@@ -96,7 +100,7 @@ export class CrossingPrototype extends MiniGame {
         if (this.row === 0) {
             this.progress(++this.crossings, GOAL);
             if (this.crossings >= GOAL) return this.win();
-            this.row = START_ROW;   // bir sonraki geçiş için başa dön, sütun aynı kalır
+            this.row = START_ROW; // bir sonraki geçiş için başa dön, sütun aynı kalır
         }
         this.render();
     }

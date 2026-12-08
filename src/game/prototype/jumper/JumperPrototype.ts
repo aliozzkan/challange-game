@@ -9,13 +9,13 @@ import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 const LEFT = 62;
 const RIGHT = 962;
 const GRAVITY = 1800;
-const JUMP = -840;          // platforma değince verilen yukarı hız (yaklaşık 195 piksel yükselir)
+const JUMP = -840; // platforma değince verilen yukarı hız (yaklaşık 195 piksel yükselir)
 const MOVE_SPEED = 430;
 const PLATFORM_W = 110;
 const PLATFORM_H = 18;
 const PLAYER_SIZE = 36;
-const STEP = 135;           // iki platform arası yükseklik
-const HUD_BOTTOM = 140;     // bunun üstünde kalan nesneler gizlenir, süre ve başlıkla karışmasın
+const STEP = 135; // iki platform arası yükseklik
+const HUD_BOTTOM = 140; // bunun üstünde kalan nesneler gizlenir, süre ve başlıkla karışmasın
 
 // Aşağıdan yukarıya platformların yatay konumu. Sonuncusu hedef.
 const PLATFORM_XS = [512, 380, 620, 800, 560, 300, 150, 420, 680, 860, 600, 340, 520, 760, 512];
@@ -25,16 +25,20 @@ export class JumperPrototype extends MiniGame {
     private player!: GameObjects.Rectangle;
     private platforms: { x: number; y: number; body: GameObjects.Rectangle }[] = [];
     private x = 0;
-    private y = 0;         // karakterin merkezinin dünyadaki konumu (yukarı çıktıkça küçülür)
+    private y = 0; // karakterin merkezinin dünyadaki konumu (yukarı çıktıkça küçülür)
     private vy = 0;
-    private camera = 0;    // ekranın üst kenarının dünyadaki y konumu
-    private best = 0;      // ulaşılan en yüksek platform
+    private camera = 0; // ekranın üst kenarının dünyadaki y konumu
+    private best = 0; // ulaşılan en yüksek platform
 
-    constructor () {
-        super('JumperPrototype', 'YUKARI ZIPLA', '← → ile yönlendir, platformlara basarak yeşile çık.\nKenardan çıkınca öbür kenardan girersin. Düşersen son platformuna dönersin.');
+    constructor() {
+        super(
+            'JumperPrototype',
+            'YUKARI ZIPLA',
+            '← → ile yönlendir, platformlara basarak yeşile çık.\nKenardan çıkınca öbür kenardan girersin. Düşersen son platformuna dönersin.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.best = 0;
         this.progress(0, GOAL);
         this.platforms = PLATFORM_XS.map((x, i) => {
@@ -47,7 +51,7 @@ export class JumperPrototype extends MiniGame {
     }
 
     // Karakteri ulaştığı en yüksek platformun üstüne koyar ve zıplatır.
-    private respawn () {
+    private respawn() {
         const platform = this.platforms[this.best];
         this.x = platform.x;
         this.y = platform.y - PLATFORM_H / 2 - PLAYER_SIZE / 2;
@@ -55,7 +59,7 @@ export class JumperPrototype extends MiniGame {
         this.camera = Math.min(0, platform.y - 560);
     }
 
-    private render () {
+    private render() {
         const show = (obj: GameObjects.Rectangle, x: number, worldY: number) => {
             const screenY = worldY - this.camera;
             obj.setPosition(x, screenY).setVisible(screenY > HUD_BOTTOM);
@@ -64,7 +68,7 @@ export class JumperPrototype extends MiniGame {
         show(this.player, this.x, this.y);
     }
 
-    protected tick () {
+    protected tick() {
         if (!this.playing) return;
         const dt = this.dt;
 

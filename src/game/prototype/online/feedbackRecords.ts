@@ -10,8 +10,10 @@ export type FeedbackSender = { player: string; userAgent: string; screen: string
 /** Oyuncunun verdiği Geri Bildirim; puan yalnızca Maç sonunda verilir. */
 export type FeedbackAnswer = { kind: FeedbackKind; rating?: Rating; text?: string };
 
-export function feedbackRecord (
-    sender: FeedbackSender, place: FeedbackPlace, answer: FeedbackAnswer
+export function feedbackRecord(
+    sender: FeedbackSender,
+    place: FeedbackPlace,
+    answer: FeedbackAnswer
 ): RecordOf<'feedback'> {
     return { type: 'feedback', ...answer, ...sender, room: place.room || undefined, match: place.match || undefined };
 }

@@ -11,9 +11,9 @@ const PLAYER_X = 220;
 const PLAYER_W = 40;
 const STAND_H = 80;
 const DUCK_H = 38;
-const SPEED = 430;        // parkurun kayma hızı, piksel/saniye
+const SPEED = 430; // parkurun kayma hızı, piksel/saniye
 const GRAVITY = 2400;
-const JUMP = -780;        // zıplayınca verilen yukarı hız (yaklaşık 125 piksel yükselir)
+const JUMP = -780; // zıplayınca verilen yukarı hız (yaklaşık 125 piksel yükselir)
 const RETRY_DISTANCE = 320;
 
 // low: yerde durur, üstünden zıplanır. high: yukarıdan sarkar, altından eğilerek geçilir (zıplayarak aşılamaz).
@@ -25,9 +25,15 @@ type Kind = keyof typeof KINDS;
 
 // distance: bir önceki engelden uzaklık.
 const COURSE: { kind: Kind; distance: number }[] = [
-    { kind: 'low', distance: 700 }, { kind: 'low', distance: 460 }, { kind: 'high', distance: 440 },
-    { kind: 'low', distance: 480 }, { kind: 'high', distance: 430 }, { kind: 'high', distance: 420 },
-    { kind: 'low', distance: 470 }, { kind: 'low', distance: 440 }, { kind: 'high', distance: 430 },
+    { kind: 'low', distance: 700 },
+    { kind: 'low', distance: 460 },
+    { kind: 'high', distance: 440 },
+    { kind: 'low', distance: 480 },
+    { kind: 'high', distance: 430 },
+    { kind: 'high', distance: 420 },
+    { kind: 'low', distance: 470 },
+    { kind: 'low', distance: 440 },
+    { kind: 'high', distance: 430 },
     { kind: 'low', distance: 450 }
 ];
 
@@ -36,15 +42,19 @@ export class RunnerPrototype extends MiniGame {
     private ducking!: GameObjects.Rectangle;
     private obstacles: { x: number; kind: Kind; body: GameObjects.Rectangle }[] = [];
     private scroll = 0;
-    private feet = GROUND;   // koşucunun ayaklarının y konumu
+    private feet = GROUND; // koşucunun ayaklarının y konumu
     private vy = 0;
     private passed = 0;
 
-    constructor () {
-        super('RunnerPrototype', 'ENGELLİ KOŞU', 'Kırmızı engelde zıpla (BOŞLUK ya da ↑),\nmavi engelde eğil (↓ basılı tut). 10 engel.');
+    constructor() {
+        super(
+            'RunnerPrototype',
+            'ENGELLİ KOŞU',
+            'Kırmızı engelde zıpla (BOŞLUK ya da ↑),\nmavi engelde eğil (↓ basılı tut). 10 engel.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.scroll = 0;
         this.feet = GROUND;
         this.vy = 0;
@@ -57,7 +67,13 @@ export class RunnerPrototype extends MiniGame {
         this.obstacles = COURSE.map(({ kind, distance }) => {
             x += distance;
             const shape = KINDS[kind];
-            const body = this.rect(0, (shape.top + shape.bottom) / 2, shape.width, shape.bottom - shape.top, shape.color);
+            const body = this.rect(
+                0,
+                (shape.top + shape.bottom) / 2,
+                shape.width,
+                shape.bottom - shape.top,
+                shape.color
+            );
             return { x, kind, body };
         });
 
@@ -67,18 +83,20 @@ export class RunnerPrototype extends MiniGame {
         this.render(false);
     }
 
-    private render (isDucking: boolean) {
-        this.obstacles.forEach(o => { o.body.x = o.x - this.scroll; });
+    private render(isDucking: boolean) {
+        this.obstacles.forEach(o => {
+            o.body.x = o.x - this.scroll;
+        });
         this.standing.setVisible(!isDucking).y = this.feet - STAND_H / 2;
         this.ducking.setVisible(isDucking).y = this.feet - DUCK_H / 2;
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         const onGround = this.feet >= GROUND;
         if ((key === ' ' || key === 'ArrowUp') && !event.repeat && onGround) this.vy = JUMP;
     }
 
-    protected tick () {
+    protected tick() {
         if (!this.playing) return;
         const dt = this.dt;
         this.scroll += SPEED * dt;

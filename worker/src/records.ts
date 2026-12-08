@@ -15,7 +15,7 @@ export type Batch = { records: MeasureRecord[]; rejected: Rejection[] };
  * Gövdeyi (tek kayıt ya da kayıt dizisi) geçerli kayıtlara ve reddedilenlere ayırır. Paket boşsa ya da MAX_BATCH'ten
  * büyükse paketin tamamı reddedilir.
  */
-export function readBatch (body: unknown): Batch | { problem: string } {
+export function readBatch(body: unknown): Batch | { problem: string } {
     const values = Array.isArray(body) ? body : [body];
     if (values.length === 0 || values.length > MAX_BATCH) return { problem: `1–${MAX_BATCH} kayıt gönderilmeli` };
     const batch: Batch = { records: [], rejected: [] };

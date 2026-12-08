@@ -10,13 +10,20 @@ export class NumberMemory extends MiniGame {
     private hidden = false;
     private typed!: GameObjects.Text;
 
-    constructor () {
-        super('NumberMemory', 'SAYIYI AKLINDA TUT', '6 haneli sayı 2 saniye görünür.\nKaybolunca yaz. Yanlışsa yeni sayı gelir.\n3 kez.');
+    constructor() {
+        super(
+            'NumberMemory',
+            'SAYIYI AKLINDA TUT',
+            '6 haneli sayı 2 saniye görünür.\nKaybolunca yaz. Yanlışsa yeni sayı gelir.\n3 kez.'
+        );
     }
 
-    protected begin () { this.round = 0; this.next(); }
+    protected begin() {
+        this.round = 0;
+        this.next();
+    }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 3);
         this.buffer = '';
@@ -32,10 +39,17 @@ export class NumberMemory extends MiniGame {
         });
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (!this.hidden) return;
-        this.typeDigits(key, this.answer, this.typed,
-            () => { if (++this.round >= 3) this.win(); else this.next(); },
-            () => this.next());
+        this.typeDigits(
+            key,
+            this.answer,
+            this.typed,
+            () => {
+                if (++this.round >= 3) this.win();
+                else this.next();
+            },
+            () => this.next()
+        );
     }
 }

@@ -4,13 +4,16 @@ import { BOX, GREEN, MiniGame, randomBelow, shuffle } from './MiniGame.ts';
 
 type Question = { label: string; answer: number };
 
-function randomQuestion (): Question {
+function randomQuestion(): Question {
     const a = 2 + randomBelow(8);
     const b = 2 + randomBelow(8);
     switch (randomBelow(3)) {
-        case 0: return { label: `${a} + ${b}`, answer: a + b };
-        case 1: return { label: `${a} × ${b}`, answer: a * b };
-        default: return { label: `${a + b} − ${b}`, answer: a };
+        case 0:
+            return { label: `${a} + ${b}`, answer: a + b };
+        case 1:
+            return { label: `${a} × ${b}`, answer: a * b };
+        default:
+            return { label: `${a + b} − ${b}`, answer: a };
     }
 }
 
@@ -19,13 +22,16 @@ export class Bigger extends MiniGame {
     private round = 0;
     private right = 0;
 
-    constructor () {
+    constructor() {
         super('Bigger', 'HANGİSİ BÜYÜK?', 'Sonucu büyük olan işlemi seç.\nTıkla ya da ← → tuşlarına bas. 8 kez.');
     }
 
-    protected begin () { this.round = 0; this.next(); }
+    protected begin() {
+        this.round = 0;
+        this.next();
+    }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 8);
         const left = randomQuestion();
@@ -42,12 +48,13 @@ export class Bigger extends MiniGame {
         });
     }
 
-    private choose (i: number) {
+    private choose(i: number) {
         if (i !== this.right) return this.miss();
-        if (++this.round >= 8) this.win(); else this.next();
+        if (++this.round >= 8) this.win();
+        else this.next();
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (key === 'ArrowLeft') this.choose(0);
         if (key === 'ArrowRight') this.choose(1);
     }
@@ -59,16 +66,21 @@ export class SortBars extends MiniGame {
     private order: number[] = [];
     private index = 0;
 
-    constructor () {
+    constructor() {
         super('SortBars', 'SIRALA', 'Çubukları en kısadan en uzuna doğru tıkla.\n4 kez.');
     }
 
-    protected begin () { this.round = 0; this.next(); }
+    protected begin() {
+        this.round = 0;
+        this.next();
+    }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 4);
-        const heights = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5).map(k => 130 + k * 26);
+        const heights = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+            .slice(0, 5)
+            .map(k => 130 + k * 26);
         this.order = [...heights].sort((a, b) => a - b);
         this.index = 0;
 
@@ -79,7 +91,8 @@ export class SortBars extends MiniGame {
                 if (height !== this.order[this.index]) return this.miss(400);
                 bar.setFillStyle(GREEN).disableInteractive();
                 if (++this.index < 5) return;
-                if (++this.round >= 4) this.win(); else this.next();
+                if (++this.round >= 4) this.win();
+                else this.next();
             });
         });
     }

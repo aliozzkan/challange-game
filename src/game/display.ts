@@ -21,7 +21,7 @@ export const RESOLUTION = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRa
  * Ana kamerayı 1024×768'lik dünyayı tuvalin tamamında gösterecek şekilde ayarlar. Bir sahne kamerasını
  * küçültürse (ör. Mini Oyun yarış şeridinin altına sığarken) kendi ölçeğini bununla çarpar.
  */
-export function fitCamera (scene: Scene) {
+export function fitCamera(scene: Scene) {
     scene.cameras.main.setZoom(RESOLUTION).centerOn(WIDTH / 2, HEIGHT / 2);
 }
 
@@ -30,7 +30,7 @@ export function fitCamera (scene: Scene) {
  * sahneye eklenen her yazı da tuvalin çözünürlüğünde çizilir, yoksa büyütülünce yine bulanık kalır.
  */
 export class Sharpness extends Plugins.ScenePlugin {
-    boot () {
+    boot() {
         const events = this.systems!.events;
         events.on(Scenes.Events.READY, () => fitCamera(this.scene!));
         events.on(Scenes.Events.ADDED_TO_SCENE, (object: GameObjects.GameObject) => {

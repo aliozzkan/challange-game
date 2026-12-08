@@ -10,23 +10,27 @@ const LEFT = 62;
 const RIGHT = 962;
 const TOP = 150;
 const SHIP_Y = 680;
-const SHIP_SPEED = 460;     // piksel/saniye
+const SHIP_SPEED = 460; // piksel/saniye
 const BULLET_SPEED = 780;
 const TARGET_COUNT = 10;
-const SWING = 150;          // hedeflerin sağa sola salınım genişliği
+const SWING = 150; // hedeflerin sağa sola salınım genişliği
 
 export class ShooterPrototype extends MiniGame {
     private ship!: GameObjects.Rectangle;
     private bullet: GameObjects.Rectangle | null = null;
     private targets: GameObjects.Rectangle[] = [];
     private hits = 0;
-    private elapsed = 0;   // oyun içi süre; kilitliyken durur
+    private elapsed = 0; // oyun içi süre; kilitliyken durur
 
-    constructor () {
-        super('ShooterPrototype', 'UZAY NİŞANCISI', '← → ile gemiyi kaydır, BOŞLUK ile ateş et.\n10 hedefi vur. Iskalarsan mermin dönene kadar beklersin.');
+    constructor() {
+        super(
+            'ShooterPrototype',
+            'UZAY NİŞANCISI',
+            '← → ile gemiyi kaydır, BOŞLUK ile ateş et.\n10 hedefi vur. Iskalarsan mermin dönene kadar beklersin.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.hits = 0;
         this.elapsed = 0;
         this.bullet = null;
@@ -45,14 +49,14 @@ export class ShooterPrototype extends MiniGame {
     }
 
     // İki sıra birbirine zıt yönde salınır.
-    private placeTargets () {
+    private placeTargets() {
         this.targets.forEach(target => {
             const phase = this.elapsed * 1.7 + target.getData('row') * Math.PI;
             target.x = target.getData('home') + Math.sin(phase) * SWING;
         });
     }
 
-    protected tick () {
+    protected tick() {
         if (!this.playing) return;
         const dt = this.dt;
         this.elapsed += dt;
@@ -83,7 +87,7 @@ export class ShooterPrototype extends MiniGame {
         if (bullet.y < TOP) {
             bullet.destroy();
             this.bullet = null;
-            this.mistakes++;   // ıskalama: kilit yok, kaybedilen zaman merminin yolculuğu
+            this.mistakes++; // ıskalama: kilit yok, kaybedilen zaman merminin yolculuğu
         }
     }
 }

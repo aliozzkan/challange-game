@@ -5,7 +5,7 @@ import { Lobby } from './prototype/online/Lobby.ts';
 import { Match } from './prototype/online/Match.ts';
 import { RaceStrip } from './prototype/online/RaceStrip.ts';
 import { HEIGHT, RESOLUTION, Sharpness, WIDTH } from './display.ts';
-import { AUTO, Game, Scale,Types } from 'phaser';
+import { AUTO, Game, Scale, Types } from 'phaser';
 
 // Find out more information about the Game Config at:
 // https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
@@ -35,12 +35,12 @@ const config: Types.Core.GameConfig = {
         Match,
         Menu,
         ...GAMES.map(game => game.scene),
-        RaceStrip   // listede en sonda: diğer sahnelerin üstüne çizilir
+        RaceStrip // listede en sonda: diğer sahnelerin üstüne çizilir
     ]
 };
 
 const startGame = (parent: string) => {
     return new Game({ ...config, parent });
-}
+};
 
 export default startGame;

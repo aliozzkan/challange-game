@@ -13,7 +13,7 @@ const LINE_HEIGHT = 70;
 const COLOR_DONE = '#6bd36b';
 const COLOR_PENDING = '#8a93a6';
 const COLOR_CURRENT = '#ffffff';
-const COLOR_WRONG = '#ff6b6b';    // yanlış basınca kısa süre
+const COLOR_WRONG = '#ff6b6b'; // yanlış basınca kısa süre
 
 export class TypingPrototype extends MiniGame {
     private rules!: TypingRules;
@@ -22,18 +22,18 @@ export class TypingPrototype extends MiniGame {
     private chars: GameObjects.Text[] = [];
     private cursor!: GameObjects.Rectangle;
 
-    constructor () {
+    constructor() {
         super('TypingPrototype', 'HIZLI YAZMA', 'Ekrandaki kelimeleri aynen yaz.\nYanlış harf seni ilerletmez.');
     }
 
-    protected begin () {
+    protected begin() {
         this.rules = new TypingRules();
         this.cursor = this.track(this.add.rectangle(0, 0, 0, 5, 0xffd166).setOrigin(0, 0));
         this.layoutText();
         this.renderProgress();
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         const result = this.rules.type(key);
         if (result === 'ignored') return;
         // Yanlış harfin ek cezası yok: ilerleyememek yeterince zaman kaybettiriyor.
@@ -46,13 +46,13 @@ export class TypingPrototype extends MiniGame {
     }
 
     // Metni kelime sınırlarından satırlara böler ve her harfi ekrana tek tek koyar.
-    private layoutText () {
+    private layoutText() {
         const lines: string[] = [];
         let line = '';
         for (const word of this.rules.text.split(' ')) {
             const joined = line ? `${line} ${word}` : word;
             if (joined.length > MAX_LINE_CHARS) {
-                lines.push(line + ' ');   // satır sonundaki boşluk da yazılacak bir harf
+                lines.push(line + ' '); // satır sonundaki boşluk da yazılacak bir harf
                 line = word;
             } else {
                 line = joined;
@@ -72,12 +72,14 @@ export class TypingPrototype extends MiniGame {
             [...lineText].forEach((ch, col) => {
                 // Boşlukları silik bir nokta olarak gösteriyoruz ki yazılması gerektiği görülsün.
                 const shown = ch === ' ' ? '·' : ch;
-                this.chars.push(this.track(this.add.text(left + col * charWidth, top + row * LINE_HEIGHT, shown, FONT)));
+                this.chars.push(
+                    this.track(this.add.text(left + col * charWidth, top + row * LINE_HEIGHT, shown, FONT))
+                );
             });
         });
     }
 
-    private renderProgress () {
+    private renderProgress() {
         const position = this.rules.position;
         this.chars.forEach((char, i) => {
             char.setColor(i < position ? COLOR_DONE : i === position ? COLOR_CURRENT : COLOR_PENDING);
@@ -88,9 +90,11 @@ export class TypingPrototype extends MiniGame {
     }
 
     // Yanlış harf: sıradaki harf kısa bir süre kırmızı yanar, imleç yerinde kalır.
-    private flashWrong () {
+    private flashWrong() {
         const current = this.chars[this.rules.position];
         current.setColor(COLOR_WRONG);
-        this.time.delayedCall(200, () => { if (current.active && this.playing) this.renderProgress(); });
+        this.time.delayedCall(200, () => {
+            if (current.active && this.playing) this.renderProgress();
+        });
     }
 }

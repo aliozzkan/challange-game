@@ -14,7 +14,7 @@ export const legToken = (match: MatchSnapshot, race: Pick<TeamRace, 'teamId' | '
     `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
 
 /** Yarış sürüyor ve elenmemiş bir Takımın sırası bu Oyuncuda mı (o an bir Etabın Mini Oyununu oynuyor mu)? */
-export function isRunning (match: MatchSnapshot | null, playerId: string): boolean {
+export function isRunning(match: MatchSnapshot | null, playerId: string): boolean {
     return runningRace(match, playerId) !== null;
 }
 
@@ -23,7 +23,7 @@ export function isRunning (match: MatchSnapshot | null, playerId: string): boole
  * @param lastFinished Bu cihazda en son bitirilen Etabın anahtarı. Etap bitince Oda Sahibinin onayı gelene kadar
  *   sıra hâlâ bu Oyuncuda görünür; o Etap ikinci kez açılmasın diye atlanır.
  */
-export function legToPlayNow (match: MatchSnapshot | null, myId: string, lastFinished: string): LegToPlay | null {
+export function legToPlayNow(match: MatchSnapshot | null, myId: string, lastFinished: string): LegToPlay | null {
     const race = runningRace(match, myId);
     if (!match || !race) return null;
     const token = legToken(match, race);
@@ -31,7 +31,7 @@ export function legToPlayNow (match: MatchSnapshot | null, myId: string, lastFin
     return { token, race, gameKey: match.games[race.leg] };
 }
 
-function runningRace (match: MatchSnapshot | null, playerId: string): TeamRace | null {
+function runningRace(match: MatchSnapshot | null, playerId: string): TeamRace | null {
     if (match?.phase !== 'racing') return null;
     return match.races.find(race => race.runner === playerId && !race.out) ?? null;
 }

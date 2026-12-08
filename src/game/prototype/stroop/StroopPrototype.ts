@@ -20,11 +20,15 @@ export class StroopPrototype extends MiniGame {
     private rules!: StroopRules;
     private wordText!: GameObjects.Text;
 
-    constructor () {
-        super('StroopPrototype', 'STROOP', 'Üstte yazan talimata göre\nYAZININ anlamını ya da RENGİNİ seç.\nTıkla ya da 1–4 tuşlarına bas. 6 soru.');
+    constructor() {
+        super(
+            'StroopPrototype',
+            'STROOP',
+            'Üstte yazan talimata göre\nYAZININ anlamını ya da RENGİNİ seç.\nTıkla ya da 1–4 tuşlarına bas. 6 soru.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.rules = new StroopRules();
         this.wordText = this.text(512, 330, '', 120);
 
@@ -39,18 +43,18 @@ export class StroopPrototype extends MiniGame {
         this.renderQuestion();
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (['1', '2', '3', '4'].includes(key)) this.choose(STROOP_COLORS[Number(key) - 1]);
     }
 
-    private choose (color: StroopColor) {
+    private choose(color: StroopColor) {
         // Başarısız olmak yok ama yanlış cevap zaman kaybettirir: oyun 1 saniye kilitlenir.
         if (this.rules.answer(color) === 'wrong') return this.miss(WRONG_PENALTY_MS);
         if (this.rules.isFinished) return this.win();
         this.renderQuestion();
     }
 
-    private renderQuestion () {
+    private renderQuestion() {
         const question = this.rules.current;
         this.hint(question.askFor === 'YAZI' ? 'YAZIYI seç' : 'RENGİ seç');
         this.wordText.setText(question.word).setColor(INK[question.ink]);

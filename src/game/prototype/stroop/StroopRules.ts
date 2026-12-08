@@ -21,14 +21,14 @@ export class StroopRules {
     mistakeCount = 0;
     current: StroopQuestion;
 
-    constructor (
+    constructor(
         readonly targetCorrect = 6,
         private random: () => number = Math.random
     ) {
         this.current = this.nextQuestion();
     }
 
-    get isFinished (): boolean {
+    get isFinished(): boolean {
         return this.correctCount >= this.targetCorrect;
     }
 
@@ -36,7 +36,7 @@ export class StroopRules {
      * Oyuncu bir renge bastığında çağrılır. Mini Oyunda başarısız olunmaz:
      * yanlış cevap yalnızca sayılır, oyuncu aynı soruda kalır.
      */
-    answer (choice: StroopColor): 'correct' | 'wrong' {
+    answer(choice: StroopColor): 'correct' | 'wrong' {
         const expected = this.current.askFor === 'YAZI' ? this.current.word : this.current.ink;
 
         if (choice !== expected) {
@@ -52,16 +52,21 @@ export class StroopRules {
     }
 
     // Art arda aynı soru gelmesin; yoksa oyuncu cevabının sayılmadığını sanar.
-    private nextQuestion (): StroopQuestion {
+    private nextQuestion(): StroopQuestion {
         const previous = this.current as StroopQuestion | undefined;
         let next = this.randomQuestion();
-        while (previous && next.word === previous.word && next.ink === previous.ink && next.askFor === previous.askFor) {
+        while (
+            previous &&
+            next.word === previous.word &&
+            next.ink === previous.ink &&
+            next.askFor === previous.askFor
+        ) {
             next = this.randomQuestion();
         }
         return next;
     }
 
-    private randomQuestion (): StroopQuestion {
+    private randomQuestion(): StroopQuestion {
         const word = this.pick(STROOP_COLORS);
         // Kelime ile rengi hiçbir zaman aynı yapmıyoruz; Stroop'u zor yapan bu çakışma.
         const ink = this.pick(STROOP_COLORS.filter(c => c !== word));
@@ -69,7 +74,7 @@ export class StroopRules {
         return { word, ink, askFor };
     }
 
-    private pick<T> (items: readonly T[]): T {
+    private pick<T>(items: readonly T[]): T {
         return items[Math.floor(this.random() * items.length)];
     }
 }

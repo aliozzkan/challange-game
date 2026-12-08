@@ -8,6 +8,6 @@ export const MAX_FRAME_MS = 50;
  * kalır ve oyun yarı hızda oynar. loop.delta da kullanılmaz: Phaser onu yumuşatır, kare hızı düşünce oyun ağır
  * çekime girer.
  */
-export function frameStepMs (now: number, previous: number) {
+export function frameStepMs(now: number, previous: number) {
     return Math.min(Math.max(0, now - previous), MAX_FRAME_MS);
 }

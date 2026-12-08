@@ -9,7 +9,8 @@ import type { RoomSnapshot } from './RoomState.ts';
  * join: device Oyuncunun anonim cihaz kimliği, bot geliştirme botu mu (ölçüm için), avatar seçtiği Avatar.
  * legDone: legMs Oyuncunun ölçtüğü Etap Süresi. avatar: Lobide Avatar değiştirme. react: Tepki gönderme.
  */
-export type ToOwner = { type: 'join'; name: string; avatar?: number; device?: string; bot?: boolean }
+export type ToOwner =
+    | { type: 'join'; name: string; avatar?: number; device?: string; bot?: boolean }
     | { type: 'legDone'; legMs?: number }
     | { type: 'progress'; value: number }
     | { type: 'avatar'; value: number }
@@ -17,13 +18,14 @@ export type ToOwner = { type: 'join'; name: string; avatar?: number; device?: st
     | { type: 'ping' };
 
 /** Oda Sahibinden Oyunculara giden mesajlar. reaction: Oda Sahibinin süzüp yaydığı Tepki. */
-export type ToPlayer = { type: 'state'; room: RoomSnapshot }
+export type ToPlayer =
+    | { type: 'state'; room: RoomSnapshot }
     | { type: 'reaction'; from: string; reaction: number }
     | { type: 'rejected' }
     | { type: 'ping' };
 
 /** Oda Sahibine gelen veriyi doğrular; mesaj değilse ya da türü bilinmiyorsa null döner. */
-export function parseToOwner (raw: unknown): ToOwner | null {
+export function parseToOwner(raw: unknown): ToOwner | null {
     if (!isRecord(raw)) return null;
     switch (raw.type) {
         case 'ping':
@@ -49,7 +51,7 @@ export function parseToOwner (raw: unknown): ToOwner | null {
 }
 
 /** Oyuncuya gelen veriyi doğrular; mesaj değilse ya da türü bilinmiyorsa null döner. */
-export function parseToPlayer (raw: unknown): ToPlayer | null {
+export function parseToPlayer(raw: unknown): ToPlayer | null {
     if (!isRecord(raw)) return null;
     switch (raw.type) {
         case 'ping':
@@ -66,6 +68,6 @@ export function parseToPlayer (raw: unknown): ToPlayer | null {
     }
 }
 
-function isRecord (value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }

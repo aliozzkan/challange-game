@@ -33,36 +33,36 @@ export interface RoomSession {
     /** Biri (kendisi dahil) Tepki gönderince çağrılır. Tepki Odanın durumuna girmez; gelen anda gösterilir. */
     onReaction: (from: string, reaction: number) => void;
     /** Odadan sessizce ayrılır: onClosed çağrılmaz. Oda Sahibi ayrılırsa Oda kapanır. */
-    leave (): void;
+    leave(): void;
     /** Canlı Yayın: izlediğim yayın ve kendi yayınım. */
     readonly feed: LiveFeed;
 
     // Herkeste çalışır; istek Oda Sahibine gider, o kurallara göre uygular.
     /** Yalnızca Lobide. */
-    setAvatar (avatar: number): void;
+    setAvatar(avatar: number): void;
     /** Tepki; sınırın üstündekiler yayılmaz. */
-    react (reaction: number): void;
+    react(reaction: number): void;
 
     // Yalnızca Oda Sahibinde işe yarar; diğer Oyuncularda hiçbir şey yapmaz.
-    addTeam (): void;
-    removeTeam (teamId: number): void;
-    assign (playerId: string, teamId: number | null): void;
-    setTargetScore (value: number): void;
-    startMatch (gamePool: string[]): void;
-    endMatch (): void;
+    addTeam(): void;
+    removeTeam(teamId: number): void;
+    assign(playerId: string, teamId: number | null): void;
+    setTargetScore(value: number): void;
+    startMatch(gamePool: string[]): void;
+    endMatch(): void;
 
     /**
      * Etabını bitiren Oyuncu bunu çağırır; haber Oda Sahibine gider.
      * @param legMs Oyuncunun ölçtüğü Etap Süresi.
      */
-    completeLeg (legMs?: number): void;
+    completeLeg(legMs?: number): void;
     /** Etabın ne kadarının bittiğini bildirir (0 ile 1 arası); yarış şeridinde görünür. */
-    reportProgress (value: number): void;
+    reportProgress(value: number): void;
 }
 
 // Bir fonksiyonun çok sık çağrılmasını engeller: en fazla 200 milisaniyede bir çalışır, aradaki
 // çağrılardan yalnızca sonuncusu gecikmeyle yollanır. Hızlı yazan bir Oyuncu ağı mesaja boğmasın diye.
-function throttle (send: (value: number) => void, everyMs = 200) {
+function throttle(send: (value: number) => void, everyMs = 200) {
     let lastSent = 0;
     let waiting: number | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -73,12 +73,15 @@ function throttle (send: (value: number) => void, everyMs = 200) {
             return send(value);
         }
         waiting = value;
-        timer ??= setTimeout(() => {
-            timer = null;
-            lastSent = Date.now();
-            if (waiting !== null) send(waiting);
-            waiting = null;
-        }, Math.max(0, everyMs - sinceLast));
+        timer ??= setTimeout(
+            () => {
+                timer = null;
+                lastSent = Date.now();
+                if (waiting !== null) send(waiting);
+                waiting = null;
+            },
+            Math.max(0, everyMs - sinceLast)
+        );
     };
 }
 
@@ -88,13 +91,13 @@ const PING_EVERY_MS = 2000;
 const SILENT_AFTER_MS = 8000;
 
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
-function randomCode () {
+function randomCode() {
     const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
     return Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
 }
 
 // Tanıştırıcı sunucuya bağlanır.
-function openPeer (id?: string): Promise<Peer> {
+function openPeer(id?: string): Promise<Peer> {
     return new Promise((resolve, reject) => {
         const peer = id ? new Peer(id) : new Peer();
         peer.once('open', () => resolve(peer));
@@ -102,7 +105,7 @@ function openPeer (id?: string): Promise<Peer> {
     });
 }
 
-export async function hostRoom (ownerName: string, avatar: number): Promise<RoomSession> {
+export async function hostRoom(ownerName: string, avatar: number): Promise<RoomSession> {
     const code = randomCode();
     const peer = await openPeer(ID_PREFIX + code);
     const state = new RoomState(peer.id, ownerName, avatar);
@@ -111,7 +114,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     const feed = new LiveFeed(peer, peer.id, () => session.room);
 
     // Ölçüm (ADR 0002): Odanın her yeni hâlinden kayıt çıkarıp Worker'a yollar.
-    const devices = new Map<string, string>([[peer.id, deviceId()]]);   // peer kimliği → anonim cihaz kimliği
+    const devices = new Map<string, string>([[peer.id, deviceId()]]); // peer kimliği → anonim cihaz kimliği
     const bots = new Set<string>();
     const recorder = new Recorder({
         roomId: state.id,
@@ -129,7 +132,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         window.removeEventListener('pagehide', shutdown);
         send(recorder.closed(Date.now()), { closing: true });
         feed.close();
-        peer.destroy();   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
+        peer.destroy(); // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
     };
 
     const session: RoomSession = {
@@ -142,28 +145,46 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         onReaction: () => {},
         leave: shutdown,
         feed,
-        setAvatar: value => { state.setAvatar(peer.id, value); broadcast(); },
+        setAvatar: value => {
+            state.setAvatar(peer.id, value);
+            broadcast();
+        },
         react: reaction => react(peer.id, reaction),
-        addTeam: () => { state.addTeam(); broadcast(); },
-        removeTeam: teamId => { state.removeTeam(teamId); broadcast(); },
-        assign: (playerId, teamId) => { state.assign(playerId, teamId); broadcast(); },
-        setTargetScore: value => { state.setTargetScore(value); broadcast(); },
+        addTeam: () => {
+            state.addTeam();
+            broadcast();
+        },
+        removeTeam: teamId => {
+            state.removeTeam(teamId);
+            broadcast();
+        },
+        assign: (playerId, teamId) => {
+            state.assign(playerId, teamId);
+            broadcast();
+        },
+        setTargetScore: value => {
+            state.setTargetScore(value);
+            broadcast();
+        },
         startMatch: gamePool => {
             if (!state.startMatch(gamePool)) return;
             broadcast();
             startRaceAfterRoundIntro();
         },
-        endMatch: () => { state.endMatch(); broadcast(); },
-        completeLeg: legMs => legDone(peer.id, legMs),   // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
+        endMatch: () => {
+            state.endMatch();
+            broadcast();
+        },
+        completeLeg: legMs => legDone(peer.id, legMs), // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
         reportProgress: throttle(value => legProgress(peer.id, value))
     };
 
-    function legProgress (playerId: string, value: number) {
+    function legProgress(playerId: string, value: number) {
         if (state.match?.setProgress(playerId, value)) broadcast();
     }
 
     // setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
-    function startRaceAfterRoundIntro () {
+    function startRaceAfterRoundIntro() {
         const match = state.match;
         const round = match?.round;
         setTimeout(() => {
@@ -173,19 +194,22 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     }
 
     // Tepki: Oda Sahibi kurala uyanı (izinli an, 1,5 sn sınırı) herkese yayar. Ölçüm kaydına girmez.
-    function react (playerId: string, reaction: unknown) {
+    function react(playerId: string, reaction: unknown) {
         if (!isReaction(reaction) || !state.players.some(p => p.id === playerId)) return;
         if (!canReact(state.match?.snapshot() ?? null, playerId) || !reactions.allow(playerId, Date.now())) return;
-        connections.forEach(connection => connection.send({ type: 'reaction', from: playerId, reaction } satisfies ToPlayer));
+        connections.forEach(connection =>
+            connection.send({ type: 'reaction', from: playerId, reaction } satisfies ToPlayer)
+        );
         session.onReaction(playerId, reaction);
     }
 
     // Bir Oyuncu Etabını bitirdiğini bildirdi. Karar burada, Oda Sahibinin cihazında verilir.
-    function legDone (playerId: string, legMs?: number) {
+    function legDone(playerId: string, legMs?: number) {
         const match: MatchState | null = state.match;
         if (!match || !match.completeLeg(playerId, legMs)) return;
         // Oyuncunun ölçtüğü Etap Süresi; yalnızca geçerli bir bitişte, kayıt çıkmadan (broadcast) önce verilir.
-        if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0) recorder.legTimeReported(playerId, Math.round(legMs));
+        if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0)
+            recorder.legTimeReported(playerId, Math.round(legMs));
         broadcast();
         if (match.phase !== 'roundOver') return;
         // Tur Sonu: birkaç saniye sonra yeni Turun Tur Açılışı, o da bitince yarış.
@@ -197,7 +221,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         }, ROUND_END_MS);
     }
 
-    function broadcast () {
+    function broadcast() {
         const room = state.snapshot();
         connections.forEach(connection => connection.send({ type: 'state', room } satisfies ToPlayer));
         session.room = room;
@@ -207,7 +231,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     }
 
     // İki kez çağrılsa da sorun olmaz.
-    function drop (playerId: string) {
+    function drop(playerId: string) {
         const connection = connections.get(playerId);
         if (!connection) return;
         connections.delete(playerId);
@@ -227,7 +251,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     const pulse = setInterval(pingAllAndDropSilent, PING_EVERY_MS);
 
     peer.on('connection', connection => {
-        if (isFeedConnection(connection)) return;   // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
+        if (isFeedConnection(connection)) return; // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
         connection.on('data', raw => {
             if (connections.has(connection.peer)) lastHeard.set(connection.peer, Date.now());
             const message = parseToOwner(raw);
@@ -254,11 +278,16 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         connection.on('close', () => drop(connection.peer));
     });
 
-    window.addEventListener('pagehide', shutdown);   // sekme kapanırken bağlantıları düzgün kapat
+    window.addEventListener('pagehide', shutdown); // sekme kapanırken bağlantıları düzgün kapat
     return session;
 }
 
-export async function joinRoom (code: string, name: string, avatar: number, identity: Identity = { device: deviceId(), bot: false }): Promise<RoomSession> {
+export async function joinRoom(
+    code: string,
+    name: string,
+    avatar: number,
+    identity: Identity = { device: deviceId(), bot: false }
+): Promise<RoomSession> {
     const peer = await openPeer();
 
     return new Promise((resolve, reject) => {
@@ -317,7 +346,12 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
         };
 
         peer.on('error', error => {
-            if (!joined) fail(error.type === 'peer-unavailable' ? 'Böyle bir Oda yok ya da kapanmış.' : `Bağlantı hatası (${error.type}).`);
+            if (!joined)
+                fail(
+                    error.type === 'peer-unavailable'
+                        ? 'Böyle bir Oda yok ya da kapanmış.'
+                        : `Bağlantı hatası (${error.type}).`
+                );
         });
         connection.on('open', () => connection.send({ type: 'join', name, avatar, ...identity } satisfies ToOwner));
         connection.on('data', raw => {

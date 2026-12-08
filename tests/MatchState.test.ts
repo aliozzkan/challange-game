@@ -6,10 +6,22 @@ import assert from 'node:assert/strict';
 import { firstLegOf, legResult, MatchState } from '../src/game/prototype/online/MatchState.ts';
 
 // Takım başına Oyuncular (Kırmızı 0, Mavi 1, ...). Etap sırası karıştırılmasın diye random hep 0,999 döner.
-function match ({ teams = [['r1', 'r2'], ['b1', 'b2']], target = 3, offline = [] as string[] } = {}) {
+function match({
+    teams = [
+        ['r1', 'r2'],
+        ['b1', 'b2']
+    ],
+    target = 3,
+    offline = [] as string[]
+} = {}) {
     const online = new Set(teams.flat().filter(id => !offline.includes(id)));
-    const state = new MatchState(teams.map((members, id) => ({ id, members })), ['Stroop', 'Typing', 'Mash'], target,
-        id => online.has(id), () => 0.999);
+    const state = new MatchState(
+        teams.map((members, id) => ({ id, members })),
+        ['Stroop', 'Typing', 'Mash'],
+        target,
+        id => online.has(id),
+        () => 0.999
+    );
     return { state, online };
 }
 
@@ -26,9 +38,9 @@ test('Maç Tur Açılışıyla başlar; Tur Açılışında Etap bitirilemez, Tu
 test('Etap Sonucu, aynı Etabı tamamlayan rakiplere göre Etap Süresiyle belirlenir', () => {
     const { state } = match();
     state.beginRace();
-    state.completeLeg('b1', 5000);    // Mavi 1. Etabı önce bitirdi ama daha yavaş
+    state.completeLeg('b1', 5000); // Mavi 1. Etabı önce bitirdi ama daha yavaş
     let legs = state.snapshot().legs;
-    assert.deepEqual(legResult(legs, 0, 1), { rank: 1, rivals: 0 });   // şimdilik 1.
+    assert.deepEqual(legResult(legs, 0, 1), { rank: 1, rivals: 0 }); // şimdilik 1.
 
     state.completeLeg('r1', 4000);
     legs = state.snapshot().legs;
@@ -41,7 +53,7 @@ test('Etap Süresi bilinmeyen Etap sıralamaya girmez', () => {
     state.beginRace();
     state.completeLeg('r1');
     state.completeLeg('b1', Number.NaN);
-    state.completeLeg('b2', 3000);    // Mavi 2. Etapta
+    state.completeLeg('b2', 3000); // Mavi 2. Etapta
     const legs = state.snapshot().legs;
     assert.deepEqual(legResult(legs, 0, 0), { rank: null, rivals: 0 });
     assert.deepEqual(legResult(legs, 0, 1), { rank: null, rivals: 0 });
@@ -99,7 +111,13 @@ test('Tur Açılışında Oyuncunun ilk Etabı, Etap sırasındaki yeridir', () 
 });
 
 test('Etap sırasındaki ilk Oyuncu bağlı değilse ilk Etabı ondan sonraki bağlı Oyuncu oynar', () => {
-    const { state } = match({ teams: [['r1', 'r2', 'r3'], ['b1', 'b2']], offline: ['r1'] });
+    const { state } = match({
+        teams: [
+            ['r1', 'r2', 'r3'],
+            ['b1', 'b2']
+        ],
+        offline: ['r1']
+    });
     const { races } = state.snapshot();
     assert.equal(firstLegOf(races, 'r2'), 0);
     assert.equal(firstLegOf(races, 'r3'), 2);

@@ -8,7 +8,12 @@
 
 import { GameObjects, Scene } from 'phaser';
 import {
-    MAX_TEXT, RATINGS, type FeedbackKind, type MeasureRecord, type Rating, type Vote
+    MAX_TEXT,
+    RATINGS,
+    type FeedbackKind,
+    type MeasureRecord,
+    type Rating,
+    type Vote
 } from '../../../shared/measure.ts';
 import { feedbackRecord, type FeedbackPlace, type FeedbackSender } from './feedbackRecords.ts';
 import { deviceId, sendNow, VERSION } from './Measure.ts';
@@ -49,23 +54,41 @@ const STYLE = `
 .fb-status.ok { color: #1e9e4a; }
 `;
 
-function element<K extends keyof HTMLElementTagNameMap> (tag: K, props: Record<string, unknown> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
+function element<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    props: Record<string, unknown> = {},
+    ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
     const node = Object.assign(document.createElement(tag), props);
     node.append(...children);
     return node;
 }
 
-function openDialog (kind: FeedbackKind, title: string, intro: string, body: HTMLElement[], sendLabel: string,
-    skipLabel: string, collect: () => MeasureRecord[] | string | null) {
+function openDialog(
+    kind: FeedbackKind,
+    title: string,
+    intro: string,
+    body: HTMLElement[],
+    sendLabel: string,
+    skipLabel: string,
+    collect: () => MeasureRecord[] | string | null
+) {
     close();
-    if (!document.getElementById('fb-style')) document.head.append(element('style', { id: 'fb-style', textContent: STYLE }));
+    if (!document.getElementById('fb-style'))
+        document.head.append(element('style', { id: 'fb-style', textContent: STYLE }));
 
     const status = element('div', { className: 'fb-status' });
     const send = element('button', { className: 'fb-send', type: 'button', textContent: sendLabel });
     const skip = element('button', { className: 'fb-skip', type: 'button', textContent: skipLabel });
-    const panel = element('div', { className: 'fb-panel' },
-        element('h2', { textContent: title }), element('p', { textContent: intro }), ...body,
-        element('div', { className: 'fb-actions' }, skip, send), status);
+    const panel = element(
+        'div',
+        { className: 'fb-panel' },
+        element('h2', { textContent: title }),
+        element('p', { textContent: intro }),
+        ...body,
+        element('div', { className: 'fb-actions' }, skip, send),
+        status
+    );
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-label', title);
@@ -78,12 +101,14 @@ function openDialog (kind: FeedbackKind, title: string, intro: string, body: HTM
     };
     overlay.addEventListener('keydown', keep);
     overlay.addEventListener('keyup', keep);
-    overlay.addEventListener('pointerdown', event => { if (event.target === overlay) close(); });
+    overlay.addEventListener('pointerdown', event => {
+        if (event.target === overlay) close();
+    });
 
     skip.addEventListener('click', () => close());
     send.addEventListener('click', async () => {
         const records = collect();
-        if (records === null) return close();   // doldurulan bir şey yok: Geç gibi
+        if (records === null) return close(); // doldurulan bir şey yok: Geç gibi
         if (typeof records === 'string') return void (status.textContent = records);
         send.disabled = true;
         status.className = 'fb-status';
@@ -91,7 +116,9 @@ function openDialog (kind: FeedbackKind, title: string, intro: string, body: HTM
         if (await sendNow(records)) {
             status.className = 'fb-status ok';
             status.textContent = 'Teşekkürler!';
-            setTimeout(() => { if (open?.overlay === overlay) close(); }, 1200);
+            setTimeout(() => {
+                if (open?.overlay === overlay) close();
+            }, 1200);
         } else {
             send.disabled = false;
             status.textContent = 'Gönderilemedi. Bağlantını kontrol edip tekrar dene.';
@@ -107,24 +134,27 @@ function openDialog (kind: FeedbackKind, title: string, intro: string, body: HTM
  * Açık pencereyi kapatır.
  * @param kind verilirse yalnızca o türdeyse kapatır.
  */
-export function close (kind?: FeedbackKind) {
+export function close(kind?: FeedbackKind) {
     if (!open || (kind && open.kind !== kind)) return;
     open.overlay.remove();
     open = null;
 }
 
-function textArea (placeholder: string) {
+function textArea(placeholder: string) {
     return element('textarea', { maxLength: MAX_TEXT, placeholder });
 }
 
-function sender (): FeedbackSender {
+function sender(): FeedbackSender {
     return {
-        player: deviceId(), userAgent: navigator.userAgent, screen: `${screen.width}x${screen.height}`, version: VERSION
+        player: deviceId(),
+        userAgent: navigator.userAgent,
+        screen: `${screen.width}x${screen.height}`,
+        version: VERSION
     };
 }
 
 /** Maç sonu: puan, yazı ve oynanan Mini Oyunlar. Hepsi isteğe bağlı. */
-export function openMatchFeedback (place: { room: string; match: string }, games: PlayedGame[]) {
+export function openMatchFeedback(place: { room: string; match: string }, games: PlayedGame[]) {
     let rating: Rating | null = null;
     const votes = new Map<string, Vote>();
 
@@ -133,7 +163,7 @@ export function openMatchFeedback (place: { room: string; match: string }, games
         const button = element('button', { type: 'button', textContent: '★' });
         button.setAttribute('aria-label', `${value} puan`);
         button.addEventListener('click', () => {
-            rating = rating === value ? null : value;   // aynı yıldıza tekrar basmak puanı kaldırır
+            rating = rating === value ? null : value; // aynı yıldıza tekrar basmak puanı kaldırır
             starButtons.forEach((b, i) => b.classList.toggle('on', i < (rating ?? 0)));
         });
         return button;
@@ -149,50 +179,86 @@ export function openMatchFeedback (place: { room: string; match: string }, games
             up.setAttribute('aria-label', `${game.name}: beğendim`);
             down.setAttribute('aria-label', `${game.name}: beğenmedim`);
             const set = (vote: Vote) => {
-                if (votes.get(game.key) === vote) votes.delete(game.key); else votes.set(game.key, vote);
+                if (votes.get(game.key) === vote) votes.delete(game.key);
+                else votes.set(game.key, vote);
                 up.classList.toggle('on', votes.get(game.key) === 1);
                 down.classList.toggle('on', votes.get(game.key) === -1);
                 down.classList.toggle('down', votes.get(game.key) === -1);
             };
             up.addEventListener('click', () => set(1));
             down.addEventListener('click', () => set(-1));
-            body.push(element('div', { className: 'fb-vote' }, element('span', { textContent: game.name }), element('div', {}, up, down)));
+            body.push(
+                element(
+                    'div',
+                    { className: 'fb-vote' },
+                    element('span', { textContent: game.name }),
+                    element('div', {}, up, down)
+                )
+            );
         });
     }
     const text = textArea('Eklemek istediğin bir şey var mı? (isteğe bağlı)');
     body.push(element('label', { className: 'fb-label', textContent: 'Eklemek istediklerin' }), text);
 
-    openDialog('match_end', 'Maç bitti!', 'Oyunu geliştirmemize yardım et. Hepsi isteğe bağlı; isim sorulmaz.', body, 'Gönder', 'Geç', () => {
-        const comment = text.value.trim();
-        const records: MeasureRecord[] = [];
-        if (rating || comment) {
-            records.push(feedbackRecord(sender(), place, {
-                kind: 'match_end', rating: rating ?? undefined, text: comment || undefined
-            }));
+    openDialog(
+        'match_end',
+        'Maç bitti!',
+        'Oyunu geliştirmemize yardım et. Hepsi isteğe bağlı; isim sorulmaz.',
+        body,
+        'Gönder',
+        'Geç',
+        () => {
+            const comment = text.value.trim();
+            const records: MeasureRecord[] = [];
+            if (rating || comment) {
+                records.push(
+                    feedbackRecord(sender(), place, {
+                        kind: 'match_end',
+                        rating: rating ?? undefined,
+                        text: comment || undefined
+                    })
+                );
+            }
+            votes.forEach((vote, miniGame) =>
+                records.push({
+                    type: 'minigame_vote',
+                    match: place.match,
+                    player: deviceId(),
+                    miniGame,
+                    vote
+                } satisfies MeasureRecord)
+            );
+            return records.length > 0 ? records : null;
         }
-        votes.forEach((vote, miniGame) => records.push({
-            type: 'minigame_vote', match: place.match, player: deviceId(), miniGame, vote
-        } satisfies MeasureRecord));
-        return records.length > 0 ? records : null;
-    });
+    );
 }
 
 /** Her an: serbest yazı (öneri, hata bildirimi). */
-export function openFreeFeedback (place: FeedbackPlace) {
+export function openFreeFeedback(place: FeedbackPlace) {
     const text = textArea('Öneri, beğendiğin ya da beğenmediğin bir şey, karşılaştığın bir hata…');
-    openDialog('free', 'Geri Bildirim', 'Yazdıkların oyunu geliştirmek için okunur. İsim ya da e-posta sorulmaz.', [text], 'Gönder', 'Vazgeç', () => {
-        const comment = text.value.trim();
-        if (!comment) return 'Önce bir şey yaz.';
-        return [feedbackRecord(sender(), place, { kind: 'free', text: comment })];
-    });
+    openDialog(
+        'free',
+        'Geri Bildirim',
+        'Yazdıkların oyunu geliştirmek için okunur. İsim ya da e-posta sorulmaz.',
+        [text],
+        'Gönder',
+        'Vazgeç',
+        () => {
+            const comment = text.value.trim();
+            if (!comment) return 'Önce bir şey yaz.';
+            return [feedbackRecord(sender(), place, { kind: 'free', text: comment })];
+        }
+    );
 }
 
 /**
  * Ekranın sağ üst köşesine "Geri Bildirim" düğmesi koyar.
  * @param place tıklandığı andaki Oda ve Maç.
  */
-export function feedbackButton (scene: Scene, place: () => FeedbackPlace): GameObjects.Container {
-    const button = uiButton(scene, 1004 - 90, 34, 180, 40, 'Geri Bildirim', () => openFreeFeedback(place()), { size: 17 }).setDepth(40);
+export function feedbackButton(scene: Scene, place: () => FeedbackPlace): GameObjects.Container {
+    const button = uiButton(scene, 1004 - 90, 34, 180, 40, 'Geri Bildirim', () => openFreeFeedback(place()), {
+        size: 17
+    }).setDepth(40);
     // Ekran değişince (ör. Maç başladı) serbest Geri Bildirim kapanır; Maç sonu penceresi Lobiye dönünce de açık kalır.
     scene.events.once('shutdown', () => close('free'));
     return button;

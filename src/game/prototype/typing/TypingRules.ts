@@ -3,16 +3,37 @@
 // basılan harfin doğru olup olmadığına karar verir ve ilerlemeyi tutar.
 
 const WORDS = [
-    'elma', 'kitap', 'deniz', 'bulut', 'kalem', 'araba', 'masa', 'güneş',
-    'kapı', 'ağaç', 'çiçek', 'dağ', 'köprü', 'kedi', 'kuş', 'yıldız',
-    'şehir', 'orman', 'nehir', 'bahçe', 'pencere', 'yol', 'ışık', 'bardak'
+    'elma',
+    'kitap',
+    'deniz',
+    'bulut',
+    'kalem',
+    'araba',
+    'masa',
+    'güneş',
+    'kapı',
+    'ağaç',
+    'çiçek',
+    'dağ',
+    'köprü',
+    'kedi',
+    'kuş',
+    'yıldız',
+    'şehir',
+    'orman',
+    'nehir',
+    'bahçe',
+    'pencere',
+    'yol',
+    'ışık',
+    'bardak'
 ];
 
 /**
  * Harf, rakam ya da boşluk gibi yazı üreten bir tuş mu?
  * Shift, Enter gibi tuşların adı birden uzundur ("Shift").
  */
-export function isCharacterKey (key: string): boolean {
+export function isCharacterKey(key: string): boolean {
     return key.length === 1;
 }
 
@@ -22,18 +43,18 @@ export class TypingRules {
     position = 0;
     mistakeCount = 0;
 
-    constructor (
+    constructor(
         wordCount = 14,
         private random: () => number = Math.random
     ) {
         this.text = this.pickWords(wordCount).join(' ');
     }
 
-    get isFinished (): boolean {
+    get isFinished(): boolean {
         return this.position >= this.text.length;
     }
 
-    get expectedChar (): string {
+    get expectedChar(): string {
         return this.text[this.position];
     }
 
@@ -41,7 +62,7 @@ export class TypingRules {
      * Oyuncu bir tuşa bastığında çağrılır. Mini Oyunda başarısız olunmaz:
      * yanlış harf yalnızca sayılır ve imleç ilerlemez; doğru harfi basana kadar aynı yerde kalınır.
      */
-    type (key: string): 'correct' | 'wrong' | 'ignored' {
+    type(key: string): 'correct' | 'wrong' | 'ignored' {
         if (this.isFinished) return 'ignored';
         if (!isCharacterKey(key)) return 'ignored';
 
@@ -56,7 +77,7 @@ export class TypingRules {
     }
 
     // Havuzu karıştırıp baştan `count` kelime alıyoruz; böylece bir oyunda hiçbir kelime tekrar etmez.
-    private pickWords (count: number): string[] {
+    private pickWords(count: number): string[] {
         const pool = [...WORDS];
         // Fisher–Yates karıştırma.
         for (let i = pool.length - 1; i > 0; i--) {

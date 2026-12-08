@@ -4,7 +4,7 @@
 import { Bot } from './Bot.ts';
 import { MAX_PLAYERS } from '../game/prototype/online/RoomState.ts';
 
-const MAX_BOTS = MAX_PLAYERS - 1;   // bir yer Oda Sahibinin
+const MAX_BOTS = MAX_PLAYERS - 1; // bir yer Oda Sahibinin
 const MIN_BOTS = 1;
 const JOIN_STAGGER_MS = 400;
 const DEFAULT = { count: 3, minSeconds: 3, maxSeconds: 12, flakiness: 0 };
@@ -29,34 +29,36 @@ flakyInput.value = params.get('kop') ?? String(DEFAULT.flakiness);
 
 let bots: Bot[] = [];
 
-function render () {
+function render() {
     $('bots').replaceChildren(...bots.map(botRow));
 }
 
 // Etap metni Oda Sahibinden gelen Mini Oyun adını içerir: HTML olarak değil, düz metin olarak yazılır.
-function botRow (bot: Bot): HTMLTableRowElement {
+function botRow(bot: Bot): HTMLTableRowElement {
     const row = document.createElement('tr');
-    row.append(...[bot.name, bot.status, bot.detail].map(text => {
-        const cell = document.createElement('td');
-        cell.textContent = text;
-        return cell;
-    }));
+    row.append(
+        ...[bot.name, bot.status, bot.detail].map(text => {
+            const cell = document.createElement('td');
+            cell.textContent = text;
+            return cell;
+        })
+    );
     return row;
 }
 
-function log (text: string) {
+function log(text: string) {
     const line = document.createElement('div');
     line.textContent = `${new Date().toLocaleTimeString('tr-TR')}  ${text}`;
     $('log').prepend(line);
 }
 
-function stopAll () {
+function stopAll() {
     bots.forEach(bot => bot.stop());
     bots = [];
     render();
 }
 
-function start () {
+function start() {
     stopAll();
     const code = codeInput.value.trim().toLowerCase();
     if (!code) return log('Oda kodunu yaz (Lobideki "ODA xxxxxx" yazısı).');

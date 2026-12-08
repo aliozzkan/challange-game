@@ -5,8 +5,27 @@ import { MiniGame, randomBelow, shuffle } from './MiniGame.ts';
 import { isCharacterKey } from '../typing/TypingRules.ts';
 
 const WORDS = [
-    'elma', 'kitap', 'deniz', 'bulut', 'kalem', 'araba', 'masa', 'güneş', 'kapı', 'ağaç', 'çiçek', 'köprü',
-    'kedi', 'yıldız', 'şehir', 'orman', 'nehir', 'bahçe', 'pencere', 'ışık', 'bardak'
+    'elma',
+    'kitap',
+    'deniz',
+    'bulut',
+    'kalem',
+    'araba',
+    'masa',
+    'güneş',
+    'kapı',
+    'ağaç',
+    'çiçek',
+    'köprü',
+    'kedi',
+    'yıldız',
+    'şehir',
+    'orman',
+    'nehir',
+    'bahçe',
+    'pencere',
+    'ışık',
+    'bardak'
 ];
 
 // Türkçe kurallarıyla küçük/büyük harf: I → ı, i → İ.
@@ -24,17 +43,21 @@ export class Anagram extends MiniGame {
     private lastAdvance = 0;
     private slots: GameObjects.Text[] = [];
 
-    constructor () {
-        super('Anagram', 'KARIŞIK HARFLER', 'Harfleri karışık kelimeyi doğru sırayla yaz.\n4 saniye takılırsan bir harf açılır.\n4 kelime.');
+    constructor() {
+        super(
+            'Anagram',
+            'KARIŞIK HARFLER',
+            'Harfleri karışık kelimeyi doğru sırayla yaz.\n4 saniye takılırsan bir harf açılır.\n4 kelime.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.words = shuffle(WORDS.filter(w => w.length >= 5)).slice(0, 4);
         this.round = 0;
         this.next();
     }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 4);
         this.word = this.words[this.round];
@@ -48,22 +71,23 @@ export class Anagram extends MiniGame {
         this.slots = letters.map((_, i) => this.text(512 + (i - (letters.length - 1) / 2) * 70, 480, '_', 72));
     }
 
-    private advance () {
+    private advance() {
         this.slots[this.position].setText(upper(this.word[this.position])).setColor('#6bd36b');
         this.position++;
         this.lastAdvance = this.time.now;
         if (this.position < this.word.length) return;
-        if (++this.round >= 4) this.win(); else this.next();
+        if (++this.round >= 4) this.win();
+        else this.next();
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
         if (lower(key) === this.word[this.position]) return this.advance();
         this.mistakes++;
         this.cameras.main.shake(80, 0.004);
     }
 
-    protected tick () {
+    protected tick() {
         if (this.playing && this.time.now - this.lastAdvance > HINT_AFTER_MS) this.advance();
     }
 }
@@ -74,17 +98,17 @@ export class MissingLetter extends MiniGame {
     private round = 0;
     private missing = '';
 
-    constructor () {
+    constructor() {
         super('MissingLetter', 'EKSİK HARF', 'Kelimedeki eksik harfe bas.\n8 kelime.');
     }
 
-    protected begin () {
+    protected begin() {
         this.words = shuffle(WORDS.filter(w => w.length >= 4)).slice(0, 8);
         this.round = 0;
         this.next();
     }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 8);
         const letters = [...this.words[this.round]];
@@ -94,10 +118,11 @@ export class MissingLetter extends MiniGame {
         this.text(512, 380, upper(letters.join(' ')), 96);
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
         if (lower(key) !== this.missing) return this.miss(500);
-        if (++this.round >= 8) this.win(); else this.next();
+        if (++this.round >= 8) this.win();
+        else this.next();
     }
 }
 
@@ -109,17 +134,17 @@ export class Reverse extends MiniGame {
     private position = 0;
     private typed!: GameObjects.Text;
 
-    constructor () {
+    constructor() {
         super('Reverse', 'TERSTEN YAZ', 'Kelimeyi son harfinden başlayarak yaz.\n5 kelime.');
     }
 
-    protected begin () {
+    protected begin() {
         this.words = shuffle(WORDS).slice(0, 5);
         this.round = 0;
         this.next();
     }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 5);
         const word = this.words[this.round];
@@ -129,7 +154,7 @@ export class Reverse extends MiniGame {
         this.typed = this.text(512, 480, '_', 96, '#6bd36b');
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
         if (lower(key) !== this.target[this.position]) {
             this.mistakes++;
@@ -139,6 +164,7 @@ export class Reverse extends MiniGame {
         this.position++;
         this.typed.setText(upper(this.target.slice(0, this.position)));
         if (this.position < this.target.length) return;
-        if (++this.round >= 5) this.win(); else this.next();
+        if (++this.round >= 5) this.win();
+        else this.next();
     }
 }

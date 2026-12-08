@@ -57,4 +57,5 @@ export const GAMES: GameEntry[] = [
 export const MATCH_GAMES = GAMES;
 
 /** Mini Oyunun ekranda görünen adı; bilinmeyen anahtar olduğu gibi, anahtar yoksa '?' yazılır. */
-export const gameName = (key: string | undefined) => key === undefined ? '?' : GAMES.find(g => g.key === key)?.name ?? key;
+export const gameName = (key: string | undefined) =>
+    key === undefined ? '?' : (GAMES.find(g => g.key === key)?.name ?? key);

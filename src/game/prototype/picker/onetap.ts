@@ -14,23 +14,27 @@ const angleGap = (a: number, b: number) => {
 
 // 25. İğne Sapla: dönen daireye, diğer iğnelere çarpmadan iğne sapla.
 const PIN_TOTAL = 8;
-const PIN_GAP = 0.17;     // iki iğne arasında olması gereken en küçük açı (radyan)
+const PIN_GAP = 0.17; // iki iğne arasında olması gereken en küçük açı (radyan)
 const DISK = { x: 512, y: 350, r: 60 };
 const PIN_LENGTH = 100;
 
 export class Pins extends MiniGame {
-    private pins: number[] = [];   // saplı iğnelerin daireye göre açıları
+    private pins: number[] = []; // saplı iğnelerin daireye göre açıları
     private placed = 0;
     private rotation = 0;
-    private spin = 1.5;            // dönüş hızı (radyan/saniye); eksi ise ters yön
+    private spin = 1.5; // dönüş hızı (radyan/saniye); eksi ise ters yön
     private art!: GameObjects.Graphics;
     private left!: GameObjects.Text;
 
-    constructor () {
-        super('Pins', 'İĞNE SAPLA', 'BOŞLUK ile dönen daireye iğne sapla.\nBaşka bir iğneye çarpan iğne sayılmaz. 8 iğne.');
+    constructor() {
+        super(
+            'Pins',
+            'İĞNE SAPLA',
+            'BOŞLUK ile dönen daireye iğne sapla.\nBaşka bir iğneye çarpan iğne sayılmaz. 8 iğne.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.placed = 0;
         this.rotation = 0;
         this.spin = 1.5;
@@ -42,12 +46,12 @@ export class Pins extends MiniGame {
         this.progress(0, PIN_TOTAL);
     }
 
-    protected tick () {
+    protected tick() {
         this.rotation += this.spin * this.dt;
         this.draw();
     }
 
-    private draw () {
+    private draw() {
         const g = this.art.clear();
         g.lineStyle(4, 0xffffff).fillStyle(0xffffff);
         this.pins.forEach(pin => {
@@ -61,13 +65,13 @@ export class Pins extends MiniGame {
         this.drawWaitingPin(g);
     }
 
-    private drawWaitingPin (g: GameObjects.Graphics) {
+    private drawWaitingPin(g: GameObjects.Graphics) {
         g.lineStyle(4, YELLOW).fillStyle(YELLOW);
         g.lineBetween(DISK.x, 600, DISK.x, 680);
         g.fillCircle(DISK.x, 680, 9);
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         // İğne hep dairenin en altına (ekranda 90°) saplanır; dairenin o anki dönüşünü çıkarıp daireye göre açıyı bul.
         const angle = normalizeAngle(Math.PI / 2 - this.rotation);
@@ -78,14 +82,14 @@ export class Pins extends MiniGame {
         this.progress(this.placed, PIN_TOTAL);
         this.left.setText(String(PIN_TOTAL - this.placed));
         if (this.placed >= PIN_TOTAL) return this.win();
-        if (this.placed % 3 === 0) this.spin = -this.spin * 1.15;   // her 3 iğnede yön değişir, biraz hızlanır
+        if (this.placed % 3 === 0) this.spin = -this.spin * 1.15; // her 3 iğnede yön değişir, biraz hızlanır
     }
 }
 
 // 26. Kilit Noktası: dönen çizgi noktanın üstündeyken bas; her isabette yön değişir.
 const LOCK = { x: 512, y: 410, r: 170 };
 const LOCK_HITS = 6;
-const LOCK_TOLERANCE = 0.2;   // çizgi ile nokta arasında kabul edilen en büyük açı (radyan)
+const LOCK_TOLERANCE = 0.2; // çizgi ile nokta arasında kabul edilen en büyük açı (radyan)
 
 export class LockDot extends MiniGame {
     private hits = 0;
@@ -96,11 +100,15 @@ export class LockDot extends MiniGame {
     private dot!: GameObjects.Arc;
     private left!: GameObjects.Text;
 
-    constructor () {
-        super('LockDot', 'KİLİT NOKTASI', 'Dönen çizgi sarı noktanın üstündeyken BOŞLUK\'a bas.\nHer isabette yön değişir. 6 isabet.');
+    constructor() {
+        super(
+            'LockDot',
+            'KİLİT NOKTASI',
+            "Dönen çizgi sarı noktanın üstündeyken BOŞLUK'a bas.\nHer isabette yön değişir. 6 isabet."
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.hits = 0;
         this.angle = -Math.PI / 2;
         this.spin = 2.4;
@@ -112,20 +120,20 @@ export class LockDot extends MiniGame {
     }
 
     // Yeni noktayı çizginin gideceği yönde, biraz ileriye koy.
-    private placeTarget () {
+    private placeTarget() {
         this.target = this.angle + Math.sign(this.spin) * (1.3 + Math.random() * 2.4);
         this.dot.setPosition(LOCK.x + Math.cos(this.target) * LOCK.r, LOCK.y + Math.sin(this.target) * LOCK.r);
         this.progress(this.hits, LOCK_HITS);
         this.left.setText(String(LOCK_HITS - this.hits));
     }
 
-    protected tick () {
+    protected tick() {
         this.angle += this.spin * this.dt;
         this.marker.setPosition(LOCK.x + Math.cos(this.angle) * LOCK.r, LOCK.y + Math.sin(this.angle) * LOCK.r);
         this.marker.rotation = this.angle;
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         if (angleGap(this.angle, this.target) > LOCK_TOLERANCE) return this.miss(300);
         if (++this.hits >= LOCK_HITS) return this.win();
@@ -138,41 +146,41 @@ export class LockDot extends MiniGame {
 const TOWER_BLOCKS = 8;
 const BLOCK_HEIGHT = 44;
 const TOWER_BASE_Y = 690;
-const MIN_BLOCK = 50;   // blok bundan dar olmaz; kötü giden oyun oynanmaz hale gelmesin
+const MIN_BLOCK = 50; // blok bundan dar olmaz; kötü giden oyun oynanmaz hale gelmesin
 
 export class Tower extends MiniGame {
-    private top = { x: 512, w: 280 };   // en üstteki yerleşmiş blok
+    private top = { x: 512, w: 280 }; // en üstteki yerleşmiş blok
     private count = 0;
     private direction = 1;
     private mover!: GameObjects.Rectangle;
 
-    constructor () {
-        super('Tower', 'KULE', 'Kayan blok alttakinin üstündeyken BOŞLUK\'a bas.\nTaşan kısım kesilir. 8 blok.');
+    constructor() {
+        super('Tower', 'KULE', "Kayan blok alttakinin üstündeyken BOŞLUK'a bas.\nTaşan kısım kesilir. 8 blok.");
     }
 
-    protected begin () {
+    protected begin() {
         this.count = 0;
         this.top = { x: 512, w: 280 };
         this.rect(this.top.x, TOWER_BASE_Y, this.top.w, BLOCK_HEIGHT - 4, BOX);
         this.spawn();
     }
 
-    private spawn () {
+    private spawn() {
         this.progress(this.count, TOWER_BLOCKS);
         this.direction = randomBelow(2) === 0 ? 1 : -1;
-        const x = this.direction === 1 ? 150 : 874;   // gideceği yönün tersindeki kenardan başlar
+        const x = this.direction === 1 ? 150 : 874; // gideceği yönün tersindeki kenardan başlar
         this.mover = this.rect(x, TOWER_BASE_Y - (this.count + 1) * BLOCK_HEIGHT, this.top.w, BLOCK_HEIGHT - 4, YELLOW);
     }
 
-    protected tick () {
-        if (!this.playing) return;   // yanlıştan sonraki kilitte blok da durur
+    protected tick() {
+        if (!this.playing) return; // yanlıştan sonraki kilitte blok da durur
         const speed = 420 + this.count * 35;
         this.mover.x += this.direction * speed * this.dt;
         if (this.mover.x > 874) this.direction = -1;
         if (this.mover.x < 150) this.direction = 1;
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         const overlapLeft = Math.max(this.mover.x - this.top.w / 2, this.top.x - this.top.w / 2);
         const overlapRight = Math.min(this.mover.x + this.top.w / 2, this.top.x + this.top.w / 2);
@@ -195,9 +203,9 @@ export class Tower extends MiniGame {
 
 // 28. Köprü Kur: BOŞLUK'u basılı tutarak çubuğu uzat, bırakınca köprü olur.
 const BRIDGE_PLATFORMS = 5;
-const GROUND = 540;   // platformların üst kenarı
-const EDGE = 260;     // üstünde durulan platformun sağ kenarı; çubuk buradan çıkar
-const GROW_SPEED = 430;   // çubuğun uzama hızı (piksel/saniye)
+const GROUND = 540; // platformların üst kenarı
+const EDGE = 260; // üstünde durulan platformun sağ kenarı; çubuk buradan çıkar
+const GROW_SPEED = 430; // çubuğun uzama hızı (piksel/saniye)
 
 export class Bridge extends MiniGame {
     private crossed = 0;
@@ -207,25 +215,29 @@ export class Bridge extends MiniGame {
     private growStart = 0;
     private stickLength = 0;
     private stickLaid = false;
-    private busy = false;     // sonuç gösterilirken tuş dinlenmez
+    private busy = false; // sonuç gösterilirken tuş dinlenmez
     private stick!: GameObjects.Graphics;
 
-    constructor () {
-        super('Bridge', 'KÖPRÜ KUR', 'BOŞLUK\'u basılı tut: çubuk uzar. Bırak: köprü olur.\nUcu karşı platforma denk gelmeli. 5 platform.');
+    constructor() {
+        super(
+            'Bridge',
+            'KÖPRÜ KUR',
+            "BOŞLUK'u basılı tut: çubuk uzar. Bırak: köprü olur.\nUcu karşı platforma denk gelmeli. 5 platform."
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.crossed = 0;
         this.next();
     }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.crossed, BRIDGE_PLATFORMS);
         this.growing = this.stickLaid = this.busy = false;
         this.stickLength = 0;
         this.nextGap = 90 + randomBelow(290);
-        this.nextPlatformWidth = 110 - this.crossed * 12 + randomBelow(20);   // platformlar gittikçe daralır
+        this.nextPlatformWidth = 110 - this.crossed * 12 + randomBelow(20); // platformlar gittikçe daralır
 
         const platform = (left: number, w: number) =>
             this.track(this.add.rectangle(left, GROUND, w, 180, BOX).setOrigin(0, 0));
@@ -235,28 +247,28 @@ export class Bridge extends MiniGame {
         this.stick = this.track(this.add.graphics());
     }
 
-    private drawBuilder () {
+    private drawBuilder() {
         this.rect(EDGE - 26, GROUND - 20, 24, 40, YELLOW);
     }
 
-    protected tick () {
-        if (this.growing) this.stickLength = Math.min(560, (this.time.now - this.growStart) / 1000 * GROW_SPEED);
+    protected tick() {
+        if (this.growing) this.stickLength = Math.min(560, ((this.time.now - this.growStart) / 1000) * GROW_SPEED);
         const g = this.stick.clear().lineStyle(6, 0xffffff);
         if (this.stickLaid) g.lineBetween(EDGE, GROUND, EDGE + this.stickLength, GROUND);
         else g.lineBetween(EDGE, GROUND, EDGE, GROUND - this.stickLength);
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat || this.busy || this.growing) return;
         this.growing = true;
         this.growStart = this.time.now;
     }
 
-    protected onKeyUp (key: string) {
+    protected onKeyUp(key: string) {
         if (key === ' ') this.release();
     }
 
-    private release () {
+    private release() {
         if (!this.growing) return;
         this.growing = false;
         this.stickLaid = true;
@@ -266,12 +278,17 @@ export class Bridge extends MiniGame {
         if (!reached) {
             this.miss(500);
             // Kilit bitince çubuğu kaldır, aynı boşluk yeniden denensin.
-            this.time.delayedCall(500, () => { this.stickLength = 0; this.stickLaid = false; this.busy = false; });
+            this.time.delayedCall(500, () => {
+                this.stickLength = 0;
+                this.stickLaid = false;
+                this.busy = false;
+            });
             return;
         }
         this.time.delayedCall(250, () => {
-            if (!this.playing) return;   // bu sırada Etap elden gitti: ayrılmakta olan sahneye çizme
-            if (++this.crossed >= BRIDGE_PLATFORMS) this.win(); else this.next();
+            if (!this.playing) return; // bu sırada Etap elden gitti: ayrılmakta olan sahneye çizme
+            if (++this.crossed >= BRIDGE_PLATFORMS) this.win();
+            else this.next();
         });
     }
 }
@@ -280,21 +297,25 @@ export class Bridge extends MiniGame {
 type Side = 'L' | 'R';
 const CHOPS = 30;
 const TREE_X = 512;
-const TREE_BOTTOM = 630;   // en alttaki katın ortası; oduncu bu hizada durur
+const TREE_BOTTOM = 630; // en alttaki katın ortası; oduncu bu hizada durur
 const ROW_HEIGHT = 60;
 const ROWS_SHOWN = 7;
 
 export class Lumberjack extends MiniGame {
-    private rows: (Side | null)[] = [];   // alttan üste her katın dalı
+    private rows: (Side | null)[] = []; // alttan üste her katın dalı
     private side: Side = 'L';
     private chops = 0;
     private art!: GameObjects.Graphics;
 
-    constructor () {
-        super('Lumberjack', 'ODUNCU', 'SOL ve SAĞ ok tuşlarıyla o tarafa geçip ağacı kes.\nHer kesimde ağaç bir kat iner: dalın altında kalma. 30 kesim.');
+    constructor() {
+        super(
+            'Lumberjack',
+            'ODUNCU',
+            'SOL ve SAĞ ok tuşlarıyla o tarafa geçip ağacı kes.\nHer kesimde ağaç bir kat iner: dalın altında kalma. 30 kesim.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.chops = 0;
         this.side = 'L';
         this.rows = [null];
@@ -305,14 +326,14 @@ export class Lumberjack extends MiniGame {
     }
 
     // Üste yeni bir kat ekle. Dallı bir katın üstüne karşı tarafta dal gelmez; yoksa iki taraf da kapanırdı.
-    private grow () {
+    private grow() {
         const below = this.rows[this.rows.length - 1];
         const roll = Math.random();
         if (below) this.rows.push(roll < 0.3 ? below : null);
         else this.rows.push(roll < 0.4 ? 'L' : roll < 0.8 ? 'R' : null);
     }
 
-    private draw () {
+    private draw() {
         const g = this.art.clear();
         for (let i = 0; i < ROWS_SHOWN; i++) {
             const y = TREE_BOTTOM - i * ROW_HEIGHT;
@@ -323,9 +344,9 @@ export class Lumberjack extends MiniGame {
         g.fillStyle(YELLOW).fillRect((this.side === 'L' ? TREE_X - 115 : TREE_X + 115) - 20, TREE_BOTTOM - 26, 40, 56);
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
-        event.preventDefault();   // ok tuşları sayfayı kaydırmasın
+        event.preventDefault(); // ok tuşları sayfayı kaydırmasın
         if (event.repeat) return;
         const side: Side = key === 'ArrowLeft' ? 'L' : 'R';
         // O tarafta şu an dal varsa geçilemez; bir üst katta varsa kesince tepene iner.
@@ -344,39 +365,43 @@ export class Lumberjack extends MiniGame {
 const GATE_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xfdd835];
 const GATES = 4;
 const GATE = { x: 512, y: 410, r: 95, thick: 22 };
-const FLOOR = 690;      // topun durduğu zemin
-const EXIT = 230;       // top bu çizginin üstüne çıkınca halka geçilmiş sayılır
-const GRAVITY = 1100;   // piksel/saniye²
-const JUMP = 380;       // her basışta topa verilen yukarı hız (piksel/saniye)
+const FLOOR = 690; // topun durduğu zemin
+const EXIT = 230; // top bu çizginin üstüne çıkınca halka geçilmiş sayılır
+const GRAVITY = 1100; // piksel/saniye²
+const JUMP = 380; // her basışta topa verilen yukarı hız (piksel/saniye)
 const BALL = 12;
 
 export class ColorGate extends MiniGame {
     private passed = 0;
-    private order: number[] = [];   // halkadaki dört dilimin renkleri, sırayla
+    private order: number[] = []; // halkadaki dört dilimin renkleri, sırayla
     private ballColor = 0;
     private rotation = 0;
     private spin = 0;
     private y = FLOOR;
-    private speed = 0;              // topun dikey hızı; eksi ise yukarı
+    private speed = 0; // topun dikey hızı; eksi ise yukarı
     private ring!: GameObjects.Graphics;
     private ball!: GameObjects.Arc;
 
-    constructor () {
-        super('ColorGate', 'RENK KAPISI', 'BOŞLUK ile topu zıplat.\nHalkanın yalnızca topla aynı renkteki yerinden geç. 4 halka.');
+    constructor() {
+        super(
+            'ColorGate',
+            'RENK KAPISI',
+            'BOŞLUK ile topu zıplat.\nHalkanın yalnızca topla aynı renkteki yerinden geç. 4 halka.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.passed = 0;
         this.next();
     }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.passed, GATES);
         this.order = shuffle(GATE_COLORS);
         this.ballColor = pick(GATE_COLORS);
         this.rotation = Math.random() * TAU;
-        this.spin = (1.7 + this.passed * 0.35) * (this.passed % 2 === 0 ? 1 : -1);   // her halka daha hızlı, ters yöne
+        this.spin = (1.7 + this.passed * 0.35) * (this.passed % 2 === 0 ? 1 : -1); // her halka daha hızlı, ters yöne
         this.y = FLOOR;
         this.speed = 0;
 
@@ -386,18 +411,18 @@ export class ColorGate extends MiniGame {
         this.ring = this.track(this.add.graphics()).setPosition(GATE.x, GATE.y);
         this.order.forEach((color, i) => {
             this.ring.lineStyle(GATE.thick, color).beginPath();
-            this.ring.arc(0, 0, GATE.r, i * TAU / 4, (i + 1) * TAU / 4);
+            this.ring.arc(0, 0, GATE.r, (i * TAU) / 4, ((i + 1) * TAU) / 4);
             this.ring.strokePath();
         });
         this.ball = this.circle(GATE.x, FLOOR, BALL, this.ballColor).setDepth(1);
     }
 
     // Halkanın ekrandaki verilen açısında şu an hangi renk var?
-    private colorAt (angle: number) {
+    private colorAt(angle: number) {
         return this.order[Math.floor(normalizeAngle(angle - this.rotation) / (TAU / 4))];
     }
 
-    protected tick () {
+    protected tick() {
         const dt = this.dt;
         this.rotation += this.spin * dt;
         this.ring.rotation = this.rotation;
@@ -409,22 +434,26 @@ export class ColorGate extends MiniGame {
         if (!this.playing) return;
 
         if (this.y < EXIT) {
-            if (++this.passed >= GATES) this.win(); else this.next();
+            if (++this.passed >= GATES) this.win();
+            else this.next();
             return;
         }
         // Top dikey gittiği için halkayı yalnızca en altta (90°) ve en üstte (-90°) keser.
         const reach = GATE.thick / 2 + BALL - 3;
-        const crossings: [number, number][] = [[GATE.y + GATE.r, Math.PI / 2], [GATE.y - GATE.r, -Math.PI / 2]];
+        const crossings: [number, number][] = [
+            [GATE.y + GATE.r, Math.PI / 2],
+            [GATE.y - GATE.r, -Math.PI / 2]
+        ];
         for (const [crossY, angle] of crossings) {
             if (Math.abs(this.y - crossY) < reach && this.colorAt(angle) !== this.ballColor) {
-                this.y = FLOOR;   // yanlış renk: top zemine geri düşer
+                this.y = FLOOR; // yanlış renk: top zemine geri düşer
                 this.speed = 0;
                 return this.miss(400);
             }
         }
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key === ' ' && !event.repeat) this.speed = -JUMP;
     }
 }

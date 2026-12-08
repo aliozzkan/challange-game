@@ -7,11 +7,20 @@ import { MatchState } from '../src/game/prototype/online/MatchState.ts';
 import { isRunning, legToPlayNow } from '../src/game/prototype/online/legs.ts';
 
 // Kırmızı (0): r1, r2. Mavi (1): b1, b2. Yeşil (2): g1, g2. Etap sırası karıştırılmasın diye random hep 0,999 döner.
-const TEAMS = [['r1', 'r2'], ['b1', 'b2'], ['g1', 'g2']];
+const TEAMS = [
+    ['r1', 'r2'],
+    ['b1', 'b2'],
+    ['g1', 'g2']
+];
 
-function racing ({ target = 3, offline = [] as string[] } = {}) {
-    const state = new MatchState(TEAMS.map((members, id) => ({ id, members })), ['Stroop', 'Typing'], target,
-        id => !offline.includes(id), () => 0.999);
+function racing({ target = 3, offline = [] as string[] } = {}) {
+    const state = new MatchState(
+        TEAMS.map((members, id) => ({ id, members })),
+        ['Stroop', 'Typing'],
+        target,
+        id => !offline.includes(id),
+        () => 0.999
+    );
     state.beginRace();
     return state;
 }
@@ -30,8 +39,13 @@ test('Elenmiş Takımın sırası gelen Oyuncusu Etap oynamaz', () => {
 });
 
 test('Yarış başlamadan Etap oynanmaz', () => {
-    const state = new MatchState(TEAMS.map((members, id) => ({ id, members })), ['Stroop', 'Typing'], 3, () => true,
-        () => 0.999);
+    const state = new MatchState(
+        TEAMS.map((members, id) => ({ id, members })),
+        ['Stroop', 'Typing'],
+        3,
+        () => true,
+        () => 0.999
+    );
     assert.equal(legToPlayNow(state.snapshot(), 'r1', ''), null);
 });
 
@@ -62,7 +76,10 @@ test('Devir olmadıysa (Takım arkadaşı bağlı değil) sıradaki Etabı az ö
 test('Yarışta yalnızca elenmemiş bir Takımın sırası gelen Oyuncusu Etap oynuyor sayılır', () => {
     const state = racing({ offline: ['g1', 'g2'] });
     const match = state.snapshot();
-    assert.deepEqual(['r1', 'r2', 'g1', 'spectator'].map(id => isRunning(match, id)), [true, false, false, false]);
+    assert.deepEqual(
+        ['r1', 'r2', 'g1', 'spectator'].map(id => isRunning(match, id)),
+        [true, false, false, false]
+    );
 });
 
 test('Yarış dışında kimse Etap oynuyor sayılmaz', () => {

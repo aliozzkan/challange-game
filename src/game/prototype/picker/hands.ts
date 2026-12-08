@@ -8,11 +8,11 @@ export class Mash extends MiniGame {
     private count = 0;
     private bar!: GameObjects.Rectangle;
 
-    constructor () {
+    constructor() {
         super('Mash', 'TUŞA ABANMA', 'BOŞLUK tuşuna 40 kez bas.\nBasılı tutmak sayılmaz.');
     }
 
-    protected begin () {
+    protected begin() {
         this.count = 0;
         this.progress(0, 40);
         this.rect(512, 400, 608, 68, BOX);
@@ -20,7 +20,7 @@ export class Mash extends MiniGame {
         this.text(512, 520, 'BOŞLUK!  BOŞLUK!  BOŞLUK!', 32);
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         this.count++;
         this.bar.setSize(this.count * 15, 56);
@@ -37,22 +37,23 @@ export class Arrows extends MiniGame {
     private glyphs: GameObjects.Text[] = [];
     private position = 0;
 
-    constructor () {
+    constructor() {
         super('Arrows', 'OK DİZİSİ', 'Okları soldan sağa sırayla,\nklavyenin ok tuşlarıyla bas. 20 ok.');
     }
 
-    protected begin () {
+    protected begin() {
         this.position = 0;
         this.progress(0, 20);
         this.sequence = Array.from({ length: 20 }, () => pick(Object.keys(ARROWS)));
         this.glyphs = this.sequence.map((key, i) =>
-            this.text(134 + (i % 10) * 84, 330 + Math.floor(i / 10) * 130, ARROWS[key], 64, '#8a93a6'));
+            this.text(134 + (i % 10) * 84, 330 + Math.floor(i / 10) * 130, ARROWS[key], 64, '#8a93a6')
+        );
         this.glyphs[0].setColor('#ffffff');
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (!(key in ARROWS)) return;
-        event.preventDefault();   // ok tuşları sayfayı kaydırmasın
+        event.preventDefault(); // ok tuşları sayfayı kaydırmasın
         if (key !== this.sequence[this.position]) return this.miss(300);
         this.glyphs[this.position].setColor('#6bd36b');
         this.position++;
@@ -62,7 +63,7 @@ export class Arrows extends MiniGame {
     }
 }
 
-const SWEEP_MS = 800;   // ibrenin bir uçtan öbür uca gitme süresi
+const SWEEP_MS = 800; // ibrenin bir uçtan öbür uca gitme süresi
 
 // 1 → 0 → 1 → …: t her tam sayıda yön değiştirir.
 const pingPong = (t: number) => Math.abs((t % 2) - 1);
@@ -74,11 +75,11 @@ export class Timing extends MiniGame {
     private zone!: GameObjects.Rectangle;
     private needle!: GameObjects.Rectangle;
 
-    constructor () {
-        super('Timing', 'TAM ZAMANINDA', 'İbre yeşil bölgenin üstündeyken BOŞLUK\'a bas.\n5 isabet.');
+    constructor() {
+        super('Timing', 'TAM ZAMANINDA', "İbre yeşil bölgenin üstündeyken BOŞLUK'a bas.\n5 isabet.");
     }
 
-    protected begin () {
+    protected begin() {
         this.hits = 0;
         this.sweepStart = this.time.now;
         this.rect(512, 400, 700, 60, BOX);
@@ -87,46 +88,58 @@ export class Timing extends MiniGame {
         this.placeZone();
     }
 
-    private placeZone () {
+    private placeZone() {
         this.zone.x = 220 + randomBelow(584);
         this.progress(this.hits, 5);
     }
 
-    protected tick () {
+    protected tick() {
         const t = (this.time.now - this.sweepStart) / SWEEP_MS;
         this.needle.x = 162 + pingPong(t) * 700;
     }
 
-    protected onKey (key: string, event: KeyboardEvent) {
+    protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         if (Math.abs(this.needle.x - this.zone.x) > 45) return this.miss(300);
-        if (++this.hits >= 5) this.win(); else this.placeZone();
+        if (++this.hits >= 5) this.win();
+        else this.placeZone();
     }
 }
 
 // 21. Dar Yol: fareyi koridorun içinden, duvara değmeden sona götür.
 const CORRIDOR_HALF_WIDTH = 24;
-const CORNERS: [number, number][] = [[110, 260], [400, 260], [400, 580], [660, 580], [660, 300], [920, 300]];
+const CORNERS: [number, number][] = [
+    [110, 260],
+    [400, 260],
+    [400, 580],
+    [660, 580],
+    [660, 300],
+    [920, 300]
+];
 
 export class NarrowPath extends MiniGame {
     private points: [number, number][] = [];
     private walls: { cx: number; cy: number; w: number; h: number }[] = [];
     private marks: GameObjects.Arc[] = [];
     private dot!: GameObjects.Arc;
-    private reached = 0;        // en son ulaşılan köşe; düşünce buraya dönülür
+    private reached = 0; // en son ulaşılan köşe; düşünce buraya dönülür
     private onPath = false;
 
-    constructor () {
-        super('NarrowPath', 'DAR YOL', 'Fareyi sarı noktaya getir, sonra koridordan çıkmadan\nsıradaki noktaya götür. Çıkarsan son yeşil noktaya dönersin.');
+    constructor() {
+        super(
+            'NarrowPath',
+            'DAR YOL',
+            'Fareyi sarı noktaya getir, sonra koridordan çıkmadan\nsıradaki noktaya götür. Çıkarsan son yeşil noktaya dönersin.'
+        );
     }
 
-    protected setup () {
+    protected setup() {
         // worldX/worldY: farenin oyun dünyasındaki yeri. Maçta kamera küçüldüğü için ekrandaki yerinden farklıdır.
         this.input.on('pointermove', (pointer: Input.Pointer) => this.move(pointer.worldX, pointer.worldY));
     }
 
-    protected begin () {
-        const flip = randomBelow(2) === 1;   // yolu yarı ihtimalle dikey çevir, ezberlenmesin
+    protected begin() {
+        const flip = randomBelow(2) === 1; // yolu yarı ihtimalle dikey çevir, ezberlenmesin
         this.points = CORNERS.map(([x, y]) => [x, flip ? 840 - y : y]);
         this.reached = 0;
         this.onPath = false;
@@ -137,7 +150,7 @@ export class NarrowPath extends MiniGame {
         this.paintMarks();
     }
 
-    private buildCorridors () {
+    private buildCorridors() {
         this.walls = [];
         for (let i = 0; i < this.points.length - 1; i++) {
             const [ax, ay] = this.points[i];
@@ -153,16 +166,18 @@ export class NarrowPath extends MiniGame {
         }
     }
 
-    private paintMarks () {
-        this.marks.forEach((mark, i) => mark.setFillStyle(i < this.reached ? GREEN : i === this.reached ? YELLOW : 0x8a93a6));
+    private paintMarks() {
+        this.marks.forEach((mark, i) =>
+            mark.setFillStyle(i < this.reached ? GREEN : i === this.reached ? YELLOW : 0x8a93a6)
+        );
     }
 
-    private move (x: number, y: number) {
+    private move(x: number, y: number) {
         if (!this.playing) return;
         const near = (i: number) => Math.hypot(x - this.points[i][0], y - this.points[i][1]) < 18;
 
         if (!this.onPath) {
-            if (!near(this.reached)) return;   // yola yalnızca sarı noktadan girilir
+            if (!near(this.reached)) return; // yola yalnızca sarı noktadan girilir
             this.onPath = true;
             this.dot.setVisible(true);
         }
@@ -187,20 +202,52 @@ export class NarrowPath extends MiniGame {
 
 // 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
 // Her parçanın açık uçları bir bit maskesiyle tutuluyor: yukarı 1, sağ 2, aşağı 4, sol 8.
-const UP = 1, RIGHT = 2, DOWN = 4, LEFT = 8;
+const UP = 1,
+    RIGHT = 2,
+    DOWN = 4,
+    LEFT = 8;
 const rotateClockwise = (mask: number) => ((mask << 1) & 15) | (mask >> 3);
-const SIDES: [number, number, number][] = [[UP, 0, -1], [RIGHT, 1, 0], [DOWN, 0, 1], [LEFT, -1, 0]];
+const SIDES: [number, number, number][] = [
+    [UP, 0, -1],
+    [RIGHT, 1, 0],
+    [DOWN, 0, 1],
+    [LEFT, -1, 0]
+];
 const GRID = 3;
 const TILE = 120;
 // Sol üstten girip sağ alttan çıkan dört olası yol (sütun, satır).
 const ROUTES: [number, number][][] = [
-    [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]],
-    [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2]],
-    [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]],
-    [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]]
+    [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 2]
+    ],
+    [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [2, 1],
+        [2, 2]
+    ],
+    [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+        [2, 1],
+        [2, 2]
+    ],
+    [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 2],
+        [2, 2]
+    ]
 ];
 
-function solutionMasks (route: [number, number][]): Map<number, number> {
+function solutionMasks(route: [number, number][]): Map<number, number> {
     const sideTo = (from: [number, number], to: [number, number]) =>
         SIDES.find(([, dx, dy]) => dx === to[0] - from[0] && dy === to[1] - from[1])![0];
     const need = new Map<number, number>();
@@ -215,13 +262,20 @@ function solutionMasks (route: [number, number][]): Map<number, number> {
 export class Pipes extends MiniGame {
     private round = 0;
 
-    constructor () {
-        super('Pipes', 'BORULARI ÇEVİR', 'Parçaları tıklayarak döndür.\nSol üstteki giriş ile sağ alttaki çıkış birleşsin.\n2 kez.');
+    constructor() {
+        super(
+            'Pipes',
+            'BORULARI ÇEVİR',
+            'Parçaları tıklayarak döndür.\nSol üstteki giriş ile sağ alttaki çıkış birleşsin.\n2 kez.'
+        );
     }
 
-    protected begin () { this.round = 0; this.next(); }
+    protected begin() {
+        this.round = 0;
+        this.next();
+    }
 
-    private next () {
+    private next() {
         this.clear();
         this.progress(this.round, 2);
 
@@ -253,7 +307,8 @@ export class Pipes extends MiniGame {
                 masks[i] = rotateClockwise(masks[i]);
                 draw();
                 if (![...need].every(([index, mask]) => masks[index] === mask)) return;
-                if (++this.round >= 2) this.win(); else this.next();
+                if (++this.round >= 2) this.win();
+                else this.next();
             });
         }
         this.text(392 - TILE / 2 - 30, 290, '▶', 36, '#6bd36b');

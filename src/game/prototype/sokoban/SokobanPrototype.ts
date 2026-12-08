@@ -7,26 +7,15 @@ import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 // #: duvar   @: oyuncu   $: kutu   .: hedef   boşluk: zemin
 const LEVELS = [
-    [
-        '#########',
-        '#   #   #',
-        '# $ # . #',
-        '# @   $ #',
-        '#  .    #',
-        '#########'
-    ],
-    [
-        '#######',
-        '#  .  #',
-        '# $#$ #',
-        '#  @  #',
-        '#  .  #',
-        '#######'
-    ]
+    ['#########', '#   #   #', '# $ # . #', '# @   $ #', '#  .    #', '#########'],
+    ['#######', '#  .  #', '# $#$ #', '#  @  #', '#  .  #', '#######']
 ];
 
 const MOVES: Record<string, [number, number]> = {
-    ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]
+    ArrowUp: [-1, 0],
+    ArrowDown: [1, 0],
+    ArrowLeft: [0, -1],
+    ArrowRight: [0, 1]
 };
 const CELL = 64;
 const at = (row: number, col: number) => `${row},${col}`;
@@ -39,33 +28,42 @@ export class SokobanPrototype extends MiniGame {
     private row = 0;
     private col = 0;
 
-    constructor () {
-        super('SokobanPrototype', 'KUTU İTME', 'Ok tuşlarıyla yürü, kutuları iterek sarı noktalara koy.\nKutu yalnızca itilir, çekilmez. Sıkışırsan R: bölümü baştan al.');
+    constructor() {
+        super(
+            'SokobanPrototype',
+            'KUTU İTME',
+            'Ok tuşlarıyla yürü, kutuları iterek sarı noktalara koy.\nKutu yalnızca itilir, çekilmez. Sıkışırsan R: bölümü baştan al.'
+        );
     }
 
-    protected begin () {
+    protected begin() {
         this.loadLevel(0);
     }
 
-    private loadLevel (level: number) {
+    private loadLevel(level: number) {
         this.level = level;
         this.map = LEVELS[level];
         this.boxes = new Set();
         this.targets = [];
-        this.map.forEach((line, r) => [...line].forEach((ch, c) => {
-            if (ch === '$') this.boxes.add(at(r, c));
-            if (ch === '.') this.targets.push(at(r, c));
-            if (ch === '@') { this.row = r; this.col = c; }
-        }));
+        this.map.forEach((line, r) =>
+            [...line].forEach((ch, c) => {
+                if (ch === '$') this.boxes.add(at(r, c));
+                if (ch === '.') this.targets.push(at(r, c));
+                if (ch === '@') {
+                    this.row = r;
+                    this.col = c;
+                }
+            })
+        );
         this.progress(level, LEVELS.length);
         this.draw();
     }
 
-    private isWall (row: number, col: number) {
+    private isWall(row: number, col: number) {
         return this.map[row][col] === '#';
     }
 
-    protected onKey (key: string) {
+    protected onKey(key: string) {
         if (key === 'r' || key === 'R') {
             this.mistakes++;
             return this.loadLevel(this.level);
@@ -98,16 +96,18 @@ export class SokobanPrototype extends MiniGame {
     }
 
     // Tahta küçük olduğu için her hamlede baştan çiziyoruz; en basit yol bu.
-    private draw () {
+    private draw() {
         this.clear();
         const left = 512 - (this.map[0].length * CELL) / 2 + CELL / 2;
         const top = 430 - (this.map.length * CELL) / 2 + CELL / 2;
         const x = (col: number) => left + col * CELL;
         const y = (row: number) => top + row * CELL;
 
-        this.map.forEach((line, r) => [...line].forEach((ch, c) => {
-            this.track(this.add.rectangle(x(c), y(r), CELL - 2, CELL - 2, ch === '#' ? BOX : 0x242936));
-        }));
+        this.map.forEach((line, r) =>
+            [...line].forEach((ch, c) => {
+                this.track(this.add.rectangle(x(c), y(r), CELL - 2, CELL - 2, ch === '#' ? BOX : 0x242936));
+            })
+        );
         this.targets.forEach(target => {
             const [r, c] = target.split(',').map(Number);
             this.circle(x(c), y(r), 10, YELLOW);

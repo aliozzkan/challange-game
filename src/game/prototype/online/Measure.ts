@@ -22,11 +22,11 @@ let device: string | null = null;
  * Anonim cihaz kimliği: ilk açılışta rastgele üretilir ve tarayıcıda saklanır. İsim ya da iletişim bilgisi değildir.
  * Tarayıcı saklamaya izin vermiyorsa (gizli pencere vb.) bu oturum için yeni bir kimlik kullanılır.
  */
-export function deviceId (): string {
+export function deviceId(): string {
     if (device) return device;
     try {
         device = localStorage.getItem(DEVICE_KEY);
-        if (!device) localStorage.setItem(DEVICE_KEY, device = randomId());
+        if (!device) localStorage.setItem(DEVICE_KEY, (device = randomId()));
     } catch {
         device = randomId();
     }
@@ -34,7 +34,7 @@ export function deviceId (): string {
 }
 
 /** Kayıtları arka planda yollar, sonucunu beklemez. */
-export function send (records: MeasureRecord[], { closing = false } = {}) {
+export function send(records: MeasureRecord[], { closing = false } = {}) {
     if (records.length === 0) return;
     warnInvalid(records);
     if (!ENABLED) return void console.debug('[ölçüm]', ...records);
@@ -47,7 +47,7 @@ export function send (records: MeasureRecord[], { closing = false } = {}) {
 }
 
 /** Kayıtları yollar ve Worker'ın kabul edip etmediğini söyler (Geri Bildirim ekranı "gönderildi" diyebilsin diye). */
-export async function sendNow (records: MeasureRecord[]): Promise<boolean> {
+export async function sendNow(records: MeasureRecord[]): Promise<boolean> {
     warnInvalid(records);
     if (!ENABLED) {
         console.debug('[ölçüm]', ...records);
@@ -62,9 +62,12 @@ export async function sendNow (records: MeasureRecord[]): Promise<boolean> {
 }
 
 // text/plain: tarayıcı ön kontrol (CORS preflight) isteği yapmasın.
-async function post (body: string): Promise<Response> {
+async function post(body: string): Promise<Response> {
     const response = await fetch(ENDPOINT!, {
-        method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' }
+        method: 'POST',
+        body,
+        keepalive: true,
+        headers: { 'Content-Type': 'text/plain' }
     });
     if (import.meta.env.DEV && response.status !== ALL_SAVED) {
         console.warn('[ölçüm] Worker kayıtların hepsini yazmadı:', response.status, await response.clone().text());
@@ -72,7 +75,7 @@ async function post (body: string): Promise<Response> {
     return response;
 }
 
-function warnInvalid (records: MeasureRecord[]) {
+function warnInvalid(records: MeasureRecord[]) {
     if (!import.meta.env.DEV) return;
     records.forEach(record => {
         const parsed = parseRecord(record);
@@ -80,6 +83,6 @@ function warnInvalid (records: MeasureRecord[]) {
     });
 }
 
-function warnUnsent (error: unknown) {
+function warnUnsent(error: unknown) {
     if (import.meta.env.DEV) console.warn('[ölçüm] gönderilemedi:', error);
 }

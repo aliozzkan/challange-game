@@ -17,19 +17,30 @@ test('Oyuncu mesaj olmayan veriyi ve bilmediği mesaj türünü Odanın durumu s
 });
 
 test('Katılma mesajı adı, Avatarı, cihaz kimliğini ve bot işaretini taşır', () => {
-    assert.deepEqual(
-        parseToOwner({ type: 'join', name: 'Ayşe', avatar: 3, device: 'abc-123_X', bot: true }),
-        { type: 'join', name: 'Ayşe', avatar: 3, device: 'abc-123_X', bot: true }
-    );
+    assert.deepEqual(parseToOwner({ type: 'join', name: 'Ayşe', avatar: 3, device: 'abc-123_X', bot: true }), {
+        type: 'join',
+        name: 'Ayşe',
+        avatar: 3,
+        device: 'abc-123_X',
+        bot: true
+    });
 });
 
 test('Katılma mesajında yanlış tipte alanlar düşürülür; geçersiz cihaz kimliği ölçüme girmez', () => {
-    assert.deepEqual(
-        parseToOwner({ type: 'join', name: 7, avatar: '3', device: 'a b', bot: 'evet' }),
-        { type: 'join', name: '', avatar: undefined, device: undefined, bot: false }
-    );
-    assert.deepEqual(parseToOwner({ type: 'join', name: 'Can', device: 'x'.repeat(65) }),
-        { type: 'join', name: 'Can', avatar: undefined, device: undefined, bot: false });
+    assert.deepEqual(parseToOwner({ type: 'join', name: 7, avatar: '3', device: 'a b', bot: 'evet' }), {
+        type: 'join',
+        name: '',
+        avatar: undefined,
+        device: undefined,
+        bot: false
+    });
+    assert.deepEqual(parseToOwner({ type: 'join', name: 'Can', device: 'x'.repeat(65) }), {
+        type: 'join',
+        name: 'Can',
+        avatar: undefined,
+        device: undefined,
+        bot: false
+    });
 });
 
 test('Etap bitişi Etap Süresi olmadan da geçerlidir; sayı olmayan bir Etap Süresi düşürülür', () => {

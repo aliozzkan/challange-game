@@ -9,7 +9,14 @@ import { isAvatar } from './avatars.ts';
  * teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir. avatar: Avatar havuzundaki sırası.
  * bot: geliştirme botu (src/bots); ekranı ve Mini Oyunu yok, bu yüzden Canlı Yayını da olmaz.
  */
-export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null; avatar: number; bot?: boolean };
+export type Player = {
+    id: string;
+    name: string;
+    isOwner: boolean;
+    teamId: number | null;
+    avatar: number;
+    bot?: boolean;
+};
 export type Team = { id: number; name: string };
 
 /** Odanın o anki hâlinin tamamı. Oda Sahibi bunu her değişiklikte bütün Oyunculara yollar. */
@@ -38,7 +45,7 @@ export class RoomState {
     targetScore = 5;
     match: MatchState | null = null;
 
-    constructor (ownerId: string, ownerName: string, ownerAvatar: unknown = 0) {
+    constructor(ownerId: string, ownerName: string, ownerAvatar: unknown = 0) {
         this.players.push({
             id: ownerId,
             name: playerName(ownerName, 'Oda Sahibi'),
@@ -49,7 +56,7 @@ export class RoomState {
         for (let i = 0; i < MIN_TEAMS; i++) this.addTeam();
     }
 
-    get isFull () {
+    get isFull() {
         return this.players.length >= MAX_PLAYERS;
     }
 
@@ -58,7 +65,7 @@ export class RoomState {
      * true döner. Yeni gelen Oyuncu İzleyici olarak başlar. Ad kırpılır ve MAX_NAME_LENGTH'e kısaltılır.
      * Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
      */
-    add (id: string, name: string, avatar: unknown = 0, bot = false): boolean {
+    add(id: string, name: string, avatar: unknown = 0, bot = false): boolean {
         if (this.players.some(p => p.id === id)) return true;
         if (this.isFull) return false;
         this.players.push({
@@ -73,25 +80,25 @@ export class RoomState {
     }
 
     /** Yalnızca Lobide; geçersiz Avatar yok sayılır. */
-    setAvatar (playerId: string, avatar: unknown) {
+    setAvatar(playerId: string, avatar: unknown) {
         const player = this.players.find(p => p.id === playerId);
         if (this.match || !player || !isAvatar(avatar)) return;
         player.avatar = avatar;
     }
 
-    remove (id: string) {
+    remove(id: string) {
         const index = this.players.findIndex(p => p.id === id);
         if (index >= 0) this.players.splice(index, 1);
         this.match?.playerLeft(id);
     }
 
-    setTargetScore (value: number) {
+    setTargetScore(value: number) {
         if (this.match) return;
         this.targetScore = Math.max(MIN_TARGET_SCORE, Math.min(MAX_TARGET_SCORE, value));
     }
 
     /** Takımlar hazır değilse başlatmaz ve false döner. */
-    startMatch (gamePool: string[]): boolean {
+    startMatch(gamePool: string[]): boolean {
         if (this.match || this.startProblem) return false;
         const teams = this.teams.map(team => ({
             id: team.id,
@@ -102,13 +109,13 @@ export class RoomState {
     }
 
     /** Maçı bitirip Odayı Lobi durumuna döndürür. */
-    endMatch () {
+    endMatch() {
         this.match = null;
     }
 
     // Maç sürerken Takımlar değiştirilemez.
     /** Boştaki ilk renkle yeni bir Takım açar. */
-    addTeam () {
+    addTeam() {
         if (this.match || this.teams.length >= MAX_TEAMS) return;
         const id = TEAM_NAMES.findIndex((_, i) => !this.teams.some(t => t.id === i));
         this.teams.push({ id, name: TEAM_NAMES[id] });
@@ -116,15 +123,17 @@ export class RoomState {
     }
 
     /** İçindeki Oyuncular İzleyici olur. */
-    removeTeam (teamId: number) {
+    removeTeam(teamId: number) {
         const index = this.teams.findIndex(t => t.id === teamId);
         if (this.match || index < 0) return;
         this.teams.splice(index, 1);
-        this.players.forEach(p => { if (p.teamId === teamId) p.teamId = null; });
+        this.players.forEach(p => {
+            if (p.teamId === teamId) p.teamId = null;
+        });
     }
 
     /** teamId null ise Oyuncuyu İzleyici yapar. */
-    assign (playerId: string, teamId: number | null) {
+    assign(playerId: string, teamId: number | null) {
         const player = this.players.find(p => p.id === playerId);
         if (this.match || !player) return;
         if (teamId !== null && !this.teams.some(t => t.id === teamId)) return;
@@ -132,7 +141,7 @@ export class RoomState {
     }
 
     /** Maçın başlamasına engel olan ilk sorun; sorun yoksa null. */
-    get startProblem (): string | null {
+    get startProblem(): string | null {
         if (this.teams.length < MIN_TEAMS) return `En az ${MIN_TEAMS} Takım gerekli.`;
         const sizes = this.teams.map(team => this.players.filter(p => p.teamId === team.id).length);
         if (sizes.some(size => size === 0)) return 'Her Takımda en az bir Oyuncu olmalı.';
@@ -140,7 +149,7 @@ export class RoomState {
         return null;
     }
 
-    snapshot (): RoomSnapshot {
+    snapshot(): RoomSnapshot {
         // Kopyasını veriyoruz; ekran bu veriyi yanlışlıkla değiştirse bile gerçek durum bozulmaz.
         return {
             id: this.id,
@@ -153,6 +162,6 @@ export class RoomState {
     }
 }
 
-function playerName (name: string, fallback: string) {
+function playerName(name: string, fallback: string) {
     return name.trim().slice(0, MAX_NAME_LENGTH) || fallback;
 }

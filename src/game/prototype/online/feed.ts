@@ -15,7 +15,7 @@ export type FeedPrefs = { off: boolean; teamId: number | null };
 export type WatchTarget = { teamId: number; runner: string; live: boolean };
 
 /** Bu Oyuncu şu an kimi izlemeli? Kimseyi izlemiyorsa null. */
-export function watchTarget (room: RoomSnapshot, me: string, prefs: FeedPrefs): WatchTarget | null {
+export function watchTarget(room: RoomSnapshot, me: string, prefs: FeedPrefs): WatchTarget | null {
     if (prefs.off) return null;
     // Canlı Yayın yalnızca yarış sırasında var; Tur Açılışında, Tur Sonunda ve Maç sonunda herkes aynı ekranı görür.
     const match = room.match;
@@ -24,14 +24,14 @@ export function watchTarget (room: RoomSnapshot, me: string, prefs: FeedPrefs): 
     if (!player) return null;
     // Takım üyesi yalnızca kendi Takımını izler; İzleyici seçtiği Takımı, seçmediyse ya da o Takım elendiyse lideri.
     const alive = (teamId: number | null) => match.races.find(r => r.teamId === teamId && !r.out);
-    const race = player.teamId !== null ? alive(player.teamId) : alive(prefs.teamId) ?? alive(leader(match));
+    const race = player.teamId !== null ? alive(player.teamId) : (alive(prefs.teamId) ?? alive(leader(match)));
     if (!race || race.runner === me) return null;
     const bot = room.players.find(p => p.id === race.runner)?.bot === true;
     return { teamId: race.teamId, runner: race.runner, live: !bot };
 }
 
 // En çok Sayısı olan, elenmemiş Takım. Berabere kalanlardan ilki.
-function leader (match: MatchSnapshot): number | null {
+function leader(match: MatchSnapshot): number | null {
     const alive = match.races.filter(r => !r.out);
     if (alive.length === 0) return null;
     return alive.reduce((best, r) => (match.scores[r.teamId] > match.scores[best.teamId] ? r : best)).teamId;
@@ -41,7 +41,7 @@ function leader (match: MatchSnapshot): number | null {
  * Bu Oyuncunun isteği hiç kabul edilebilir mi? Rakip Takımlar birbirinin Canlı Yayınını görmez; Takım arkadaşı ve
  * İzleyici kabul edilir. Sıranın gelip gelmediğine bakmaz: istek, Etap başlamadan da gelebilir ve bekletilir.
  */
-export function mayAsk (room: RoomSnapshot, viewer: string, runner: string): boolean {
+export function mayAsk(room: RoomSnapshot, viewer: string, runner: string): boolean {
     const v = room.players.find(p => p.id === viewer);
     const r = room.players.find(p => p.id === runner);
     if (!v || !r || viewer === runner) return false;
@@ -49,6 +49,6 @@ export function mayAsk (room: RoomSnapshot, viewer: string, runner: string): boo
 }
 
 /** Oynayan, izlemek isteyen bu Oyuncuya şu an Canlı Yayınını vermeli mi? */
-export function mayWatch (room: RoomSnapshot, viewer: string, runner: string): boolean {
+export function mayWatch(room: RoomSnapshot, viewer: string, runner: string): boolean {
     return mayAsk(room, viewer, runner) && isRunning(room.match, runner);
 }
