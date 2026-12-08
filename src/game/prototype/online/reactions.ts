@@ -3,6 +3,7 @@
 // Tepkiler sessizdir ve ölçüm kayıtlarına yazılmaz (.scratch/arayuz/spec.md).
 
 import { isIndexOf, type PixelArt } from './avatars.ts';
+import type { Ms, PlayerId, ReactionIndex } from './domain.ts';
 import { isRunning } from './legs.ts';
 import type { MatchSnapshot } from './MatchState.ts';
 
@@ -48,20 +49,20 @@ export const REACTIONS: PixelArt[] = [
     }
 ];
 
-export const isReaction = (value: unknown): value is number => isIndexOf(REACTIONS, value);
+export const isReaction = (value: unknown): value is ReactionIndex => isIndexOf(REACTIONS, value);
 
 /** Yarış sırasında o an Mini Oyun oynayan Oyuncu Tepki gönderemez: Tepki, bekleyenlerin ve İzleyicilerin işidir. */
-export function canReact(match: MatchSnapshot | null, playerId: string): boolean {
+export function canReact(match: MatchSnapshot | null, playerId: PlayerId): boolean {
     return !isRunning(match, playerId);
 }
 
-export const REACTION_EVERY_MS = 1500;
+export const REACTION_EVERY_MS: Ms = 1500;
 
 /** Oyuncu başına en fazla 1 Tepki / REACTION_EVERY_MS. Oda Sahibi sınırı aşan Tepkiyi yaymaz. */
 export class ReactionGate {
-    private last = new Map<string, number>();
+    private last = new Map<PlayerId, Ms>();
 
-    allow(playerId: string, now: number): boolean {
+    allow(playerId: PlayerId, now: Ms): boolean {
         const previous = this.last.get(playerId);
         if (previous !== undefined && now - previous < REACTION_EVERY_MS) return false;
         this.last.set(playerId, now);

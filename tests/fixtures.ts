@@ -48,10 +48,10 @@ export function roomWithTeams(teams: string[][], { spectators = [] as string[] }
     teams.forEach((members, teamId) => {
         if (teamId >= room.snapshot().teams.length) room.addTeam();
         members.forEach(id => {
-            room.add(id, id);
+            room.add({ id, name: id });
             room.assign(id, teamId);
         });
     });
-    spectators.forEach(id => room.add(id, id));
+    spectators.forEach(id => room.add({ id, name: id }));
     return room;
 }

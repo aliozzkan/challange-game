@@ -7,16 +7,17 @@
 
 import { MIN_TEAMS } from '../../../shared/limits.ts';
 import type { MatchEndReason } from '../../../shared/measure.ts';
+import type { Ms, PlayerId, Score, TeamId } from './domain.ts';
 
 /** Bir Takımın o Turdaki yarışı. */
 export type TeamRace = {
-    teamId: number;
+    teamId: TeamId;
     /** Oyuncuların bu Turdaki Etap sırası (her Tur karıştırılır). */
-    order: string[];
+    order: PlayerId[];
     /** Takımın şu an oynadığı Etabın sırası (0'dan başlar). */
     leg: number;
     /** O Etabı şu an oynayan Oyuncu. */
-    runner: string;
+    runner: PlayerId;
     /** Oynanan Etabın ne kadarı bitti: 0 ile 1 arası. Yalnızca gösterim içindir. */
     progress: number;
     /** Takım Maçtan elendi: bağlı hiçbir Oyuncusu kalmadı. Bir daha Tur oynamaz, Sayısı kalır. */
@@ -28,7 +29,7 @@ export type TeamRace = {
  * Etap sırasındaki yeri yetmez: sıradaki ilk Oyuncu bağlı değilse ilk Etabı ondan sonraki bağlı Oyuncu oynar
  * (runner).
  */
-export function firstLegOf(races: TeamRace[], playerId: string): number | null {
+export function firstLegOf(races: TeamRace[], playerId: PlayerId): number | null {
     const race = races.find(r => r.order.includes(playerId) && !r.out);
     if (!race) return null;
     return race.runner === playerId ? race.leg : race.order.indexOf(playerId);
@@ -38,7 +39,7 @@ export function firstLegOf(races: TeamRace[], playerId: string): number | null {
  * Tamamlanan bir Etap. ms: Oyuncunun kendi cihazında ölçüp bildirdiği Etap Süresi (ADR 0002 eki);
  * bilinmiyorsa null ve o Etap Etap Sonucu sıralamasına girmez.
  */
-export type LegRecord = { leg: number; teamId: number; player: string; ms: number | null };
+export type LegRecord = { leg: number; teamId: TeamId; player: PlayerId; ms: Ms | null };
 
 /**
  * Etap Sonucu: Takımın o Etaptaki Oyuncusu, aynı Etabı tamamlayan rakip Takımların Oyuncuları arasında Etap
@@ -49,8 +50,8 @@ export type LegRecord = { leg: number; teamId: number; player: string; ms: numbe
 export function legResult(
     legs: LegRecord[],
     leg: number,
-    teamId: number,
-    ms?: number
+    teamId: TeamId,
+    ms?: Ms
 ): { rank: number | null; rivals: number } {
     const mine = ms ?? legs.find(l => l.leg === leg && l.teamId === teamId)?.ms ?? null;
     const rivals = legs.filter(l => l.leg === leg && l.teamId !== teamId && l.ms !== null);
@@ -67,18 +68,17 @@ export type MatchPhase = 'roundIntro' | 'racing' | 'roundOver' | 'matchOver';
 export type MatchSnapshot = {
     /** Maçın kimliği; ölçüm kayıtları ve Geri Bildirim bu kimlikle bağlanır. */
     id: string;
-    targetScore: number;
+    targetScore: Score;
     round: number;
     /** Her Etabın Mini Oyunu; bütün Takımlar için aynı. */
     games: string[];
     races: TeamRace[];
-    /** Takım id'si → Sayı. */
-    scores: Record<number, number>;
+    scores: Record<TeamId, Score>;
     phase: MatchPhase;
-    roundWinner: number | null;
+    roundWinner: TeamId | null;
     /** Turu alan Takımın bu Turda kazandığı Sayı; Turu alan Takım yoksa 0. */
-    roundPoints: number;
-    winner: number | null;
+    roundPoints: Score;
+    winner: TeamId | null;
     /** Maç bittiyse neden bitti; sürüyorsa null. */
     endReason: MatchEndReason | null;
     /**
@@ -91,26 +91,26 @@ export type MatchSnapshot = {
 };
 
 /** Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Berabere kalanların hepsi Etap Kralıdır. */
-export type LegKing = { players: string[]; firsts: number };
+export type LegKing = { players: PlayerId[]; firsts: number };
 
 /** Turu kazanan Takımın aldığı Sayı. */
-const ROUND_POINTS = 1;
+const ROUND_POINTS: Score = 1;
 
 /**
  * Takım süren Turu alırsa Hedef Sayıya ulaşıp Maçı da alır mı. Oda Sahibinin kararı da buradan çıkar; Oyuncunun
  * cihazı onu beklemeden Etap Sonucu kartında gösterir.
  */
-export function winsMatchWithRound(match: Pick<MatchSnapshot, 'scores' | 'targetScore'>, teamId: number): boolean {
+export function winsMatchWithRound(match: Pick<MatchSnapshot, 'scores' | 'targetScore'>, teamId: TeamId): boolean {
     return match.scores[teamId] + ROUND_POINTS >= match.targetScore;
 }
 
 /** Maçta her Etabın Mini Oyunu başlamadan önceki geri sayım (kuralı okuma süresi). Etap Süresine dahil değildir. */
-export const COUNTDOWN_MS = 3000;
+export const COUNTDOWN_MS: Ms = 3000;
 
 /** Tur Açılışının süresi. Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır. */
-export const ROUND_INTRO_MS = 5000;
+export const ROUND_INTRO_MS: Ms = 5000;
 /** Tur Sonunun süresi. Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır. */
-export const ROUND_END_MS = 5000;
+export const ROUND_END_MS: Ms = 5000;
 
 /** Kısa, rastgele bir kimlik (Oda ve Maç kayıtları için). crypto.randomUUID her yerde yok (yalnızca https). */
 export function randomId() {
@@ -128,10 +128,10 @@ export type RandomSources = { random?: () => number; newId?: () => string };
  * Turda Etap sayısı kadar Mini Oyun buradan seçilir. isConnected: Oyuncu Odaya hâlâ bağlı mı.
  */
 export type MatchSetup = {
-    teams: { id: number; members: string[] }[];
+    teams: { id: TeamId; members: PlayerId[] }[];
     pool: string[];
-    targetScore: number;
-    isConnected: (playerId: string) => boolean;
+    targetScore: Score;
+    isConnected: (playerId: PlayerId) => boolean;
 };
 
 /** Takımlarla Maçın neden başlayamadığı; başlayabilirse null. teamSizes: her Takımın Oyuncu sayısı. */
@@ -147,19 +147,19 @@ export class MatchState {
     private roundNumber = 0;
     private games: string[] = [];
     private races: TeamRace[] = [];
-    private readonly scores: Record<number, number> = {};
+    private readonly scores: Record<TeamId, Score> = {};
     private currentPhase: MatchPhase = 'roundIntro';
-    private roundWin: { teamId: number; points: number } | null = null;
-    private winner: number | null = null;
+    private roundWin: { teamId: TeamId; points: Score } | null = null;
+    private winner: TeamId | null = null;
     private endReason: MatchEndReason | null = null;
     private king: LegKing | null = null;
 
     private readonly teams: MatchSetup['teams'];
     private readonly pool: string[];
-    private readonly targetScore: number;
-    private readonly isConnected: (playerId: string) => boolean;
+    private readonly targetScore: Score;
+    private readonly isConnected: (playerId: PlayerId) => boolean;
     private readonly legCount: number; // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
-    private readonly eliminated = new Set<number>(); // elenen Takımların id'leri; Maç boyunca geri gelmez
+    private readonly eliminated = new Set<TeamId>(); // elenen Takım Maç boyunca geri gelmez
     private readonly finished: (LegRecord & { round: number })[] = []; // Maç boyunca tamamlanan bütün Etaplar
     private readonly random: () => number;
 
@@ -226,7 +226,7 @@ export class MatchState {
         this.eliminateEmptyTeams();
     }
 
-    private firstConnected(order: string[]): string {
+    private firstConnected(order: PlayerId[]): PlayerId {
         return order.find(this.isConnected) ?? order[0];
     }
 
@@ -261,7 +261,7 @@ export class MatchState {
      * Bir Oyuncu Etabını bitirdi. Geçerli değilse (sırası değilse, Tur bittiyse) false döner.
      * @param legMs Oyuncunun ölçtüğü Etap Süresi; geçerli değilse Etap yine tamamlanır ama sıralamaya girmez.
      */
-    completeLeg(playerId: string, legMs?: number): boolean {
+    completeLeg(playerId: PlayerId, legMs?: Ms): boolean {
         if (this.currentPhase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
         if (!race || race.out) return false;
@@ -300,7 +300,7 @@ export class MatchState {
      * Etabı oynayan Oyuncu Odadan çıktıysa Etabı bağlı bir Takım arkadaşı devralır.
      * Takımda kimse kalmadıysa Takım elenir.
      */
-    playerLeft(playerId: string) {
+    playerLeft(playerId: PlayerId) {
         this.races.forEach(race => {
             if (race.runner !== playerId) return;
             race.runner = this.firstConnected(race.order);
@@ -313,7 +313,7 @@ export class MatchState {
      * Oyuncu Etabının içinde ne kadar ilerlediğini bildirdi. Kazananı etkilemez; yarış şeridi bunu gösterir.
      * Durum değiştiyse true döner.
      */
-    setProgress(playerId: string, value: number): boolean {
+    setProgress(playerId: PlayerId, value: number): boolean {
         if (this.currentPhase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
         const progress = Math.max(0, Math.min(1, value));
@@ -325,7 +325,7 @@ export class MatchState {
     // Yalnızca en az bir rakip Takımın da Etap Süresiyle tamamladığı Etaplar birincilik sayılır; yoksa Etap Kralı
     // genelde Turu kazanan Takımın, rakipleri yetişemeden biten son Etaplarına giderdi.
     private legKing(): LegKing | null {
-        const firsts = new Map<string, number>();
+        const firsts = new Map<PlayerId, number>();
         const timed = this.finished.filter(l => l.ms !== null);
         timed.forEach(l => {
             const sameLeg = timed.filter(o => o.round === l.round && o.leg === l.leg);

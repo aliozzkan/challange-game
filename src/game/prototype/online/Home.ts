@@ -3,6 +3,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { hostRoom, joinRoom } from './Room.ts';
+import { MAX_NAME_LENGTH } from './RoomState.ts';
 import { feedbackButton } from './Feedback.ts';
 import { AVATAR_COUNT } from './avatars.ts';
 import { prepareArt } from '../../ui/art.ts';
@@ -90,7 +91,7 @@ export class Home extends Scene {
         if (event.key === 'ArrowLeft') return this.pickAvatar(-1);
         if (event.key === 'ArrowRight') return this.pickAvatar(1);
         if (event.key === 'Backspace') this.playerName = this.playerName.slice(0, -1);
-        else if (event.key.length === 1 && this.playerName.length < 12) this.playerName += event.key;
+        else if (event.key.length === 1 && this.playerName.length < MAX_NAME_LENGTH) this.playerName += event.key;
         this.renderName();
     }
 

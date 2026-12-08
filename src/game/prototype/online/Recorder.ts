@@ -3,6 +3,7 @@
 // İçinde ağ yok: kayıtları döndürür, göndermek çağıranın işidir. Kayıt biçimi: src/shared/measure.ts.
 
 import type { LegResult, MatchEndReason, MeasureRecord, RecordOf } from '../../../shared/measure.ts';
+import type { Ms, PlayerId, TeamId } from './domain.ts';
 import type { MatchSnapshot, TeamRace } from './MatchState.ts';
 import type { Player, RoomSnapshot } from './RoomState.ts';
 
@@ -11,24 +12,24 @@ export type RecorderContext = {
     /** Oyunun sürümü. */
     version: string;
     /** Mini Oyun başlamadan önceki geri sayım. */
-    countdownMs: number;
+    countdownMs: Ms;
     /** Oyuncunun anonim cihaz kimliği. */
-    deviceOf: (peerId: string) => string;
+    deviceOf: (playerId: PlayerId) => string;
 };
 
 // Bir Takımın şu an oynanan Etabı: kimde ve Oda Sahibinin saatine göre ne zamandan beri.
 // countdown: Mini Oyun geri sayımla açıldı. Turun ilk Etapları yarışla birlikte başlar; geri sayımları Tur Açılışınınkidir.
-type Running = { runner: string; leg: number; since: number; countdown: boolean };
+type Running = { runner: PlayerId; leg: number; since: Ms; countdown: boolean };
 
 export class Recorder {
     private last: RoomSnapshot | null = null;
-    private running = new Map<number, Running>(); // Takım id'si → oynanan Etap
-    private roundSince = 0; // süren Turun başladığı an
+    private running = new Map<TeamId, Running>();
+    private roundSince: Ms = 0; // süren Turun başladığı an
     private maxPlayers = 0; // Odanın en kalabalık olduğu an kaç kişiydi
 
     constructor(private readonly ctx: RecorderContext) {}
 
-    opened(ownerId: string, room: RoomSnapshot, now: number): MeasureRecord[] {
+    opened(ownerId: PlayerId, room: RoomSnapshot, now: Ms): MeasureRecord[] {
         this.last = room;
         this.maxPlayers = room.players.length;
         return [
@@ -43,12 +44,12 @@ export class Recorder {
     }
 
     /** Oda kapanıyor (Oda Sahibi ayrıldı). */
-    closed(now: number): MeasureRecord[] {
+    closed(now: Ms): MeasureRecord[] {
         return [{ type: 'room_closed', room: this.ctx.roomId, at: now, maxPlayers: this.maxPlayers }];
     }
 
     /** Odanın yeni hâli: bir öncekine göre ne değiştiyse onun kayıtları. */
-    observe(room: RoomSnapshot, now: number): MeasureRecord[] {
+    observe(room: RoomSnapshot, now: Ms): MeasureRecord[] {
         const before = this.last;
         this.last = room;
         this.maxPlayers = Math.max(this.maxPlayers, room.players.length);
@@ -66,7 +67,7 @@ export class Recorder {
         return records;
     }
 
-    private playerChanges(before: Player[], players: Player[], now: number): MeasureRecord[] {
+    private playerChanges(before: Player[], players: Player[], now: Ms): MeasureRecord[] {
         const was = new Set(before.map(p => p.id));
         const is = new Set(players.map(p => p.id));
         return [
@@ -75,7 +76,7 @@ export class Recorder {
         ];
     }
 
-    private playerRecord(type: 'player_joined' | 'player_left', id: string, now: number) {
+    private playerRecord(type: 'player_joined' | 'player_left', id: PlayerId, now: Ms) {
         return { type, room: this.ctx.roomId, player: this.ctx.deviceOf(id), at: now } satisfies MeasureRecord;
     }
 
@@ -89,7 +90,7 @@ export class Recorder {
         return records;
     }
 
-    private matchStarted(match: MatchSnapshot, players: Player[], now: number): RecordOf<'match_started'> {
+    private matchStarted(match: MatchSnapshot, players: Player[], now: Ms): RecordOf<'match_started'> {
         return {
             type: 'match_started',
             match: match.id,
@@ -104,7 +105,7 @@ export class Recorder {
 
     // Yeni Tur (ya da Maçın ilk Turu) ya da Tur Açılışının bitişi. Tur Açılışı Tur Süresine girmez: Tur Süresi
     // ve elenmemiş her Takımın ilk Etabı yarış başlayınca (racing) başlar.
-    private startRound(match: MatchSnapshot, now: number) {
+    private startRound(match: MatchSnapshot, now: Ms) {
         this.running.clear();
         if (match.phase !== 'racing') return;
         this.roundSince = now;
@@ -139,7 +140,7 @@ export class Recorder {
     }
 
     // Etap sıradaki Oyuncuya geçti ya da Takım arkadaşı devraldı; o Mini Oyunu geri sayımla açar.
-    private handOver(match: MatchSnapshot, race: TeamRace, now: number) {
+    private handOver(match: MatchSnapshot, race: TeamRace, now: Ms) {
         this.running.delete(race.teamId);
         if (!race.out && race.leg < match.games.length)
             this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now, countdown: true });
@@ -168,7 +169,7 @@ export class Recorder {
         ];
     }
 
-    private legEnded({ match, team, leg, result, progress, measuredMs = null }: LegEnd, now: number) {
+    private legEnded({ match, team, leg, result, progress, measuredMs = null }: LegEnd, now: Ms) {
         const startedAt = leg.since + (leg.countdown ? this.ctx.countdownMs : 0);
         return {
             type: 'leg_ended',
@@ -189,7 +190,7 @@ export class Recorder {
 }
 
 /** Aynı Maçın bir önceki hâlinden (before) yeni hâline (match) geçiş. */
-type MatchStep = { before: MatchSnapshot; match: MatchSnapshot; now: number };
+type MatchStep = { before: MatchSnapshot; match: MatchSnapshot; now: Ms };
 
 /**
  * Biten bir Etap. measuredMs: Oyuncunun kendi ölçüp bildirdiği Etap Süresi (yalnızca tamamlanan Etapta, MatchState
@@ -197,11 +198,11 @@ type MatchStep = { before: MatchSnapshot; match: MatchSnapshot; now: number };
  */
 type LegEnd = {
     match: MatchSnapshot;
-    team: number;
+    team: TeamId;
     leg: Running;
     result: LegResult;
     progress: number;
-    measuredMs?: number | null;
+    measuredMs?: Ms | null;
 };
 
 /** Aynı Maçta yeni Tur geldi ya da Tur Açılışı bitip yarış başladı. */
@@ -214,7 +215,7 @@ function hasBots(match: MatchSnapshot, players: Player[]) {
     return match.races.some(race => race.order.some(id => bots.has(id)));
 }
 
-function matchEnded(match: MatchSnapshot, reason: MatchEndReason, now: number): RecordOf<'match_ended'> {
+function matchEnded(match: MatchSnapshot, reason: MatchEndReason, now: Ms): RecordOf<'match_ended'> {
     const winner = match.winner;
     return {
         type: 'match_ended',

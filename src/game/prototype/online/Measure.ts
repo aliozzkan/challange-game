@@ -34,16 +34,33 @@ export function deviceId(): string {
 }
 
 /** Kayıtları arka planda yollar, sonucunu beklemez. */
-export function send(records: MeasureRecord[], { closing = false } = {}) {
-    if (records.length === 0) return;
+export function send(records: MeasureRecord[]) {
+    packets(records).forEach(body => void post(body).catch(warnUnsent));
+}
+
+/**
+ * Sekme kapanırken (pagehide) kayıtları yollar: fetch yarıda kalabilir, sendBeacon tarayıcı kapansa da isteği
+ * tamamlar. Tarayıcı sendBeacon'ı desteklemiyor ya da isteği kabul etmiyorsa send gibi fetch ile dener.
+ */
+export function sendOnClose(records: MeasureRecord[]) {
+    packets(records).forEach(body => {
+        if (!navigator.sendBeacon?.(ENDPOINT!, new Blob([body], { type: 'text/plain' })))
+            void post(body).catch(warnUnsent);
+    });
+}
+
+// Worker'a gidecek paket gövdeleri (en çok MAX_BATCH kayıt). Geliştirmede kayıtları sözleşmeden geçirir; Worker
+// adresi yoksa kayıtları konsola yazar ve paket dönmez.
+function packets(records: MeasureRecord[]): string[] {
+    if (records.length === 0) return [];
     warnInvalid(records);
-    if (!ENABLED) return void console.debug('[ölçüm]', ...records);
-    for (let i = 0; i < records.length; i += MAX_BATCH) {
-        const body = JSON.stringify(records.slice(i, i + MAX_BATCH));
-        // Sekme kapanırken fetch yarıda kalabilir; sendBeacon tarayıcı kapansa da isteği tamamlar.
-        if (closing && navigator.sendBeacon?.(ENDPOINT!, new Blob([body], { type: 'text/plain' }))) continue;
-        post(body).catch(warnUnsent);
+    if (!ENABLED) {
+        console.debug('[ölçüm]', ...records);
+        return [];
     }
+    const bodies: string[] = [];
+    for (let i = 0; i < records.length; i += MAX_BATCH) bodies.push(JSON.stringify(records.slice(i, i + MAX_BATCH)));
+    return bodies;
 }
 
 /** Kayıtları yollar ve Worker'ın kabul edip etmediğini söyler (Geri Bildirim ekranı "gönderildi" diyebilsin diye). */

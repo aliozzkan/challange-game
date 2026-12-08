@@ -11,6 +11,7 @@ import {
     type RandomSources
 } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
+import type { AvatarIndex, Ms, PlayerId, ReactionIndex, Score, TeamId } from './domain.ts';
 import { canReact, isReaction, ReactionGate } from './reactions.ts';
 
 /**
@@ -18,14 +19,14 @@ import { canReact, isReaction, ReactionGate } from './reactions.ts';
  * bot: geliştirme botu (src/bots); ekranı ve Mini Oyunu yok, bu yüzden Canlı Yayını da olmaz.
  */
 export type Player = {
-    id: string;
+    id: PlayerId;
     name: string;
     isOwner: boolean;
-    teamId: number | null;
-    avatar: number;
+    teamId: TeamId | null;
+    avatar: AvatarIndex;
     bot?: boolean;
 };
-export type Team = { id: number; name: string };
+export type Team = { id: TeamId; name: string };
 
 /** Odanın o anki hâlinin tamamı. Oda Sahibi bunu her değişiklikte bütün Oyunculara yollar. */
 export type RoomSnapshot = {
@@ -36,18 +37,26 @@ export type RoomSnapshot = {
     /** Maç neden başlayamıyor; null ise başlayabilir. */
     startProblem: string | null;
     /** Lobide seçilen Hedef Sayı. */
-    targetScore: number;
+    targetScore: Score;
     /** null ise Oda Lobi durumundadır. */
     match: MatchSnapshot | null;
 };
 
 export { MAX_PLAYERS, MAX_TEAMS, MIN_TEAMS };
 export const MAX_NAME_LENGTH = 12;
+/** Yeni Odada Lobinin Hedef Sayısı. */
+const DEFAULT_TARGET_SCORE: Score = 5;
 /** Takımın id'si bu listedeki sırasıdır. */
 export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];
 
 /** Odayı açan Oda Sahibi. avatar ağdan değil cihazdan gelir ama yine doğrulanır; geçersizse ilk Avatar verilir. */
-export type RoomOwner = { id: string; name: string; avatar?: unknown };
+export type RoomOwner = { id: PlayerId; name: string; avatar?: unknown };
+
+/**
+ * Odaya katılmak isteyen Oyuncu. avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
+ * bot: geliştirme botu (Player.bot).
+ */
+export type JoinRequest = { id: PlayerId; name: string; avatar?: unknown; bot?: boolean };
 
 /**
  * Bir Maçın bir Turu. Zamanlayıcılar kurulduğu Turu verir; o arada Maç bitip yenisi başladıysa ya da Tur
@@ -59,7 +68,7 @@ export class RoomState {
     readonly id: string;
     private readonly players: Player[] = [];
     private readonly teams: Team[] = [];
-    private targetScore = 5;
+    private targetScore = DEFAULT_TARGET_SCORE;
     private match: MatchState | null = null;
     private readonly reactions = new ReactionGate();
 
@@ -90,9 +99,8 @@ export class RoomState {
     /**
      * Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner; Odada zaten olan Oyuncu için Oda dolu olsa da
      * true döner. Yeni gelen Oyuncu İzleyici olarak başlar. Ad kırpılır ve MAX_NAME_LENGTH'e kısaltılır.
-     * Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
      */
-    add(id: string, name: string, avatar: unknown = 0, bot = false): boolean {
+    add({ id, name, avatar, bot = false }: JoinRequest): boolean {
         if (this.has(id)) return true;
         if (this.isFull) return false;
         this.players.push({
@@ -106,25 +114,25 @@ export class RoomState {
         return true;
     }
 
-    private has(playerId: string) {
+    private has(playerId: PlayerId) {
         return this.players.some(p => p.id === playerId);
     }
 
     /** Yalnızca Lobide; geçersiz Avatar yok sayılır. Oyuncunun Avatarı değiştiyse true döner. */
-    setAvatar(playerId: string, avatar: unknown): boolean {
+    setAvatar(playerId: PlayerId, avatar: unknown): boolean {
         const player = this.players.find(p => p.id === playerId);
         if (!this.inLobby || !player || !isAvatar(avatar) || player.avatar === avatar) return false;
         player.avatar = avatar;
         return true;
     }
 
-    remove(id: string) {
+    remove(id: PlayerId) {
         const index = this.players.findIndex(p => p.id === id);
         if (index >= 0) this.players.splice(index, 1);
         this.match?.playerLeft(id);
     }
 
-    setTargetScore(value: number) {
+    setTargetScore(value: Score) {
         if (!this.inLobby) return;
         this.targetScore = Math.max(MIN_TARGET_SCORE, Math.min(MAX_TARGET_SCORE, value));
     }
@@ -173,21 +181,21 @@ export class RoomState {
     }
 
     /** MatchState.completeLeg; Lobide false döner. */
-    completeLeg(playerId: string, legMs?: number): boolean {
+    completeLeg(playerId: PlayerId, legMs?: Ms): boolean {
         return this.match?.completeLeg(playerId, legMs) ?? false;
     }
 
     /** MatchState.setProgress; Lobide false döner. */
-    setProgress(playerId: string, value: number): boolean {
+    setProgress(playerId: PlayerId, value: number): boolean {
         return this.match?.setProgress(playerId, value) ?? false;
     }
 
     /**
      * Oyuncunun gönderdiği Tepki herkese yayılır mı: hazır listede olmalı, Oyuncu Odada olmalı ve o an Tepki
      * gönderebilmeli (reactions.ts canReact), sıklık sınırını (ReactionGate) aşmamalı. Yayılan Tepki sınıra sayılır,
-     * yayılmayan sayılmaz. now: epoch milisaniye.
+     * yayılmayan sayılmaz.
      */
-    admitReaction(playerId: string, reaction: unknown, now: number): reaction is number {
+    admitReaction(playerId: PlayerId, reaction: unknown, now: Ms): reaction is ReactionIndex {
         return (
             isReaction(reaction) &&
             this.has(playerId) &&
@@ -205,7 +213,7 @@ export class RoomState {
     }
 
     /** İçindeki Oyuncular İzleyici olur. */
-    removeTeam(teamId: number) {
+    removeTeam(teamId: TeamId) {
         const index = this.teams.findIndex(t => t.id === teamId);
         if (!this.inLobby || index < 0) return;
         this.teams.splice(index, 1);
@@ -215,7 +223,7 @@ export class RoomState {
     }
 
     /** teamId null ise Oyuncuyu İzleyici yapar. */
-    assign(playerId: string, teamId: number | null) {
+    assign(playerId: PlayerId, teamId: TeamId | null) {
         const player = this.players.find(p => p.id === playerId);
         if (!this.inLobby || !player) return;
         if (teamId !== null && !this.teams.some(t => t.id === teamId)) return;
@@ -227,7 +235,7 @@ export class RoomState {
         return teamsProblem(this.teams.map(team => this.membersOf(team.id).length));
     }
 
-    private membersOf(teamId: number) {
+    private membersOf(teamId: TeamId) {
         return this.players.filter(p => p.teamId === teamId).map(p => p.id);
     }
 

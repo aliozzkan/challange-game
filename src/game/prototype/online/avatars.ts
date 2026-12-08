@@ -1,6 +1,8 @@
 // Avatar havuzu (GLOSSARY: Avatar). Her Avatar kodla çizilen 12×12 piksel bir resimdir; dosya yoktur.
 // Bu dosyada yalnızca veri var (Phaser yok), böylece Oda kuralları ve testler de kullanabilir.
 
+import type { AvatarIndex } from './domain.ts';
+
 /** Satırlarda (rows): '.' boş, o dış çizgi, a ana renk, b ikinci renk, r vurgu, w beyaz, k koyu. */
 export type PixelArt = { name: string; palette: Record<string, string>; rows: string[] };
 
@@ -231,4 +233,4 @@ export const AVATAR_COUNT = AVATARS.length;
 export const isIndexOf = (list: readonly unknown[], value: unknown): value is number =>
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < list.length;
 
-export const isAvatar = (value: unknown): value is number => isIndexOf(AVATARS, value);
+export const isAvatar = (value: unknown): value is AvatarIndex => isIndexOf(AVATARS, value);

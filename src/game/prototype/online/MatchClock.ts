@@ -2,10 +2,11 @@
 // Süreleri Oda Sahibinin cihazı sayar (ADR 0001). Ağ kodu yok; zamanlayıcı dışarıdan verilir.
 
 import { ROUND_END_MS, ROUND_INTRO_MS } from './MatchState.ts';
+import type { Ms } from './domain.ts';
 import type { RoomState } from './RoomState.ts';
 
 /** run'ı ms milisaniye sonra bir kez çağırır. */
-export type Schedule = (ms: number, run: () => void) => void;
+export type Schedule = (ms: Ms, run: () => void) => void;
 
 /** schedule: zamanlayıcı. onChange: bir zamanlayıcı Odayı değiştirdiğinde çağrılır. */
 export type MatchClockOptions = { schedule: Schedule; onChange: () => void };
@@ -39,7 +40,7 @@ export class MatchClock {
         else this.after(ROUND_END_MS, () => this.room.startNextRound(round));
     }
 
-    private after(ms: number, step: () => boolean) {
+    private after(ms: Ms, step: () => boolean) {
         this.schedule(ms, () => {
             if (step()) this.onChange();
         });

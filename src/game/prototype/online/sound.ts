@@ -4,6 +4,15 @@
 
 const MUTE_KEY = 'challange-race-muted';
 const VOLUME = 0.09;
+// Ses zarfı: VOLUME'a ATTACK_SEC'te çıkar, sürenin SUSTAIN_PART'ı boyunca kalır, sonra sıfıra iner. Ani başlayıp
+// biten ses tıkırdar.
+const ATTACK_SEC = 0.005;
+const SUSTAIN_PART = 0.7;
+// Osilatör ses sıfıra indikten biraz sonra durur ki sesin kuyruğu kesilmesin.
+const STOP_AFTER_SEC = 0.02;
+// Art arda çalan notalardan her biri adımın bu kadarını sürer; aradaki boşluk notaları ayırır.
+const NOTE_PART = 0.9;
+const TITLE_BLINK_MS = 600;
 
 let audio: AudioContext | null = null;
 let muted = (() => {
@@ -44,15 +53,15 @@ function tone(note: number, delaySec: number, durationSec: number, slideToNote?:
     if (slideToNote !== undefined)
         oscillator.frequency.exponentialRampToValueAtTime(midiToHz(slideToNote), start + durationSec);
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(VOLUME, start + 0.005);
-    gain.gain.setValueAtTime(VOLUME, start + durationSec * 0.7);
+    gain.gain.linearRampToValueAtTime(VOLUME, start + ATTACK_SEC);
+    gain.gain.setValueAtTime(VOLUME, start + durationSec * SUSTAIN_PART);
     gain.gain.linearRampToValueAtTime(0, start + durationSec);
     oscillator.connect(gain).connect(ctx.destination);
     oscillator.start(start);
-    oscillator.stop(start + durationSec + 0.02);
+    oscillator.stop(start + durationSec + STOP_AFTER_SEC);
 }
 
-const notes = (list: number[], step: number) => list.forEach((note, i) => tone(note, i * step, step * 0.9));
+const notes = (list: number[], step: number) => list.forEach((note, i) => tone(note, i * step, step * NOTE_PART));
 
 const SOUNDS = {
     // sıran geldi
@@ -106,7 +115,7 @@ export function alertTurn() {
     const timer = setInterval(() => {
         on = !on;
         document.title = on ? '▶ SIRAN GELDİ!' : original;
-    }, 600);
+    }, TITLE_BLINK_MS);
     const stop = () => {
         if (document.hidden) return;
         clearInterval(timer);

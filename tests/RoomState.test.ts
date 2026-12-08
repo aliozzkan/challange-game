@@ -14,7 +14,7 @@ const teamIds = (room: RoomState) => room.snapshot().teams.map(t => t.id);
 
 function fullRoom() {
     const room = new RoomState({ id: 'owner', name: 'Ali' });
-    for (let i = 1; i < MAX_PLAYERS; i++) room.add(`p${i}`, `Oyuncu ${i}`);
+    for (let i = 1; i < MAX_PLAYERS; i++) room.add({ id: `p${i}`, name: `Oyuncu ${i}` });
     return room;
 }
 
@@ -26,9 +26,9 @@ function inMatch() {
 
 test('Oyuncu Odaya seçtiği Avatarla katılır; geçersiz bir Avatar seçtiyse ona ilk Avatar verilir', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali', avatar: 3 });
-    room.add('p1', 'Ayşe', 5);
-    room.add('p2', 'Can', AVATARS.length);
-    room.add('p3', 'Deniz', 1.5);
+    room.add({ id: 'p1', name: 'Ayşe', avatar: 5 });
+    room.add({ id: 'p2', name: 'Can', avatar: AVATARS.length });
+    room.add({ id: 'p3', name: 'Deniz', avatar: 1.5 });
     assert.equal(playerOf(room, 'owner')?.avatar, 3);
     assert.equal(playerOf(room, 'p1')?.avatar, 5);
     assert.equal(playerOf(room, 'p2')?.avatar, 0);
@@ -37,14 +37,14 @@ test('Oyuncu Odaya seçtiği Avatarla katılır; geçersiz bir Avatar seçtiyse 
 
 test('Oyuncu Avatarını Lobide değiştirebilir', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 });
-    room.add('p1', 'Ayşe', 0);
+    room.add({ id: 'p1', name: 'Ayşe', avatar: 0 });
     room.setAvatar('p1', 4);
     assert.equal(playerOf(room, 'p1')?.avatar, 4);
 });
 
 test('Geçersiz Avatar seçimi yok sayılır', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 });
-    room.add('p1', 'Ayşe', 4);
+    room.add({ id: 'p1', name: 'Ayşe', avatar: 4 });
     room.setAvatar('p1', -1);
     assert.equal(playerOf(room, 'p1')?.avatar, 4);
 });
@@ -57,7 +57,7 @@ test('Oyuncu Maç sırasında Avatarını değiştiremez', () => {
 
 test('Avatar seçimi yalnızca Odadaki bir Oyuncunun Avatarı değiştiyse Odayı değiştirir', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 });
-    room.add('p1', 'Ayşe', 4);
+    room.add({ id: 'p1', name: 'Ayşe', avatar: 4 });
     assert.deepEqual(
         [room.setAvatar('p1', 5), room.setAvatar('p1', 5), room.setAvatar('p1', -1), room.setAvatar('yok', 2)],
         [true, false, false, false]
@@ -66,27 +66,27 @@ test('Avatar seçimi yalnızca Odadaki bir Oyuncunun Avatarı değiştiyse Oday�
 
 test('Odaya yeni katılan Oyuncu İzleyici olarak başlar', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali' });
-    room.add('p1', 'Ayşe');
+    room.add({ id: 'p1', name: 'Ayşe' });
     assert.equal(playerOf(room, 'p1')?.teamId, null);
 });
 
 test('Dolu Odaya yeni Oyuncu katılamaz', () => {
     const room = fullRoom();
-    assert.equal(room.add('new', 'Yeni'), false);
+    assert.equal(room.add({ id: 'new', name: 'Yeni' }), false);
     assert.equal(room.snapshot().players.length, MAX_PLAYERS);
 });
 
 test('Dolu Odadaki bir Oyuncu tekrar katılmak isterse reddedilmez', () => {
     const room = fullRoom();
     assert.equal(room.isFull, true);
-    assert.equal(room.add('p1', 'Oyuncu 1'), true);
+    assert.equal(room.add({ id: 'p1', name: 'Oyuncu 1' }), true);
 });
 
 test('Oyuncunun adı kırpılır ve kısaltılır; boşsa yerine varsayılan ad verilir', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali' });
-    room.add('p1', '  Ayşe  ');
-    room.add('p2', 'Abdurrahmangazi');
-    room.add('p3', '   ');
+    room.add({ id: 'p1', name: '  Ayşe  ' });
+    room.add({ id: 'p2', name: 'Abdurrahmangazi' });
+    room.add({ id: 'p3', name: '   ' });
     assert.equal(playerOf(room, 'p1')?.name, 'Ayşe');
     assert.equal(playerOf(room, 'p2')?.name, 'Abdurrahmang');
     assert.equal(playerOf(room, 'p3')?.name, 'Oyuncu');
@@ -101,7 +101,7 @@ test('Oda Sahibinin adı da diğer Oyuncular gibi kırpılır ve kısaltılır; 
 
 test('Odadan ayrılan Oyuncu Oyuncu listesinden çıkar', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali' });
-    room.add('p1', 'Ayşe');
+    room.add({ id: 'p1', name: 'Ayşe' });
     room.remove('p1');
     assert.equal(playerOf(room, 'p1'), undefined);
 });
@@ -137,7 +137,7 @@ test('Silinen Takımın Oyuncuları İzleyici olur', () => {
 
 test('Oyuncu Takıma atanır ve Takımdan alınıp İzleyici yapılabilir', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali' });
-    room.add('p1', 'Ayşe');
+    room.add({ id: 'p1', name: 'Ayşe' });
     room.assign('p1', 1);
     assert.equal(playerOf(room, 'p1')?.teamId, 1);
     room.assign('p1', null);
@@ -146,7 +146,7 @@ test('Oyuncu Takıma atanır ve Takımdan alınıp İzleyici yapılabilir', () =
 
 test('Oyuncu olmayan bir Takıma atanamaz', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali' });
-    room.add('p1', 'Ayşe');
+    room.add({ id: 'p1', name: 'Ayşe' });
     room.assign('p1', 3);
     assert.equal(playerOf(room, 'p1')?.teamId, null);
 });
@@ -230,7 +230,7 @@ test('Maç bitince Oda Lobiye döner', () => {
 
 test('Oda ve Maç kimlikleri ile Mini Oyun seçimi Odaya verilen kaynaklardan gelir', () => {
     const room = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 }, unshuffled());
-    room.add('p1', 'Ayşe');
+    room.add({ id: 'p1', name: 'Ayşe' });
     room.assign('owner', 0);
     room.assign('p1', 1);
     room.startMatch(GAME_POOL);

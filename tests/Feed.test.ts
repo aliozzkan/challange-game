@@ -108,8 +108,8 @@ test('İzleyicinin seçtiği Takım elenirse lider Takımı izler; elenen Takım
 
 test('Oynayan bir botsa onu gösterir ama yayın beklenmez (botun ekranı yok)', () => {
     const state = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 });
-    state.add('bot1', 'Bot', 0, true);
-    state.add('s1', 's1');
+    state.add({ id: 'bot1', name: 'Bot', bot: true });
+    state.add({ id: 's1', name: 's1' });
     state.assign('bot1', 0);
     state.assign('owner', 1);
     state.startMatch(['Stroop']);

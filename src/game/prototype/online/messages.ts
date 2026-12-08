@@ -2,6 +2,7 @@
 // Ağ kodu yok (ADR 0001); Room.ts gelen her veriyi önce buradan geçirir.
 
 import { isMeasureId } from '../../../shared/measure.ts';
+import type { Ms, PlayerId, ReactionIndex } from './domain.ts';
 import type { RoomSnapshot } from './RoomState.ts';
 
 /**
@@ -11,7 +12,7 @@ import type { RoomSnapshot } from './RoomState.ts';
  */
 export type ToOwner =
     | { type: 'join'; name: string; avatar?: number; device?: string; bot?: boolean }
-    | { type: 'legDone'; legMs?: number }
+    | { type: 'legDone'; legMs?: Ms }
     | { type: 'progress'; value: number }
     | { type: 'avatar'; value: number }
     | { type: 'react'; reaction: number }
@@ -20,7 +21,7 @@ export type ToOwner =
 /** Oda Sahibinden Oyunculara giden mesajlar. reaction: Oda Sahibinin süzüp yaydığı Tepki. */
 export type ToPlayer =
     | { type: 'state'; room: RoomSnapshot }
-    | { type: 'reaction'; from: string; reaction: number }
+    | { type: 'reaction'; from: PlayerId; reaction: ReactionIndex }
     | { type: 'rejected' }
     | { type: 'ping' };
 

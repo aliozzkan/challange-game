@@ -41,7 +41,7 @@ function setup({
     const snapshot = () => ({ ...room.snapshot(), match: fixture?.match.snapshot() ?? null });
     // Oda yalnızca Oda Sahibiyle açılır; diğerleri hemen ardından katılır.
     const opened = accepted(recorder.opened('owner', snapshot(), now));
-    teams.flat().forEach(id => room.add(id, id, 0, bots.includes(id)));
+    teams.flat().forEach(id => room.add({ id, name: id, bot: bots.includes(id) }));
     const joined = accepted(recorder.observe(snapshot(), now));
     return {
         opened,
@@ -318,7 +318,7 @@ test('Odaya katılan Oyuncular kaydedilir', () => {
         { type: 'player_joined', room: 'room1', player: 'd3', at: s.now }
     ]);
     s.tick(1000);
-    s.room.add('p9', 'p9');
+    s.room.add({ id: 'p9', name: 'p9' });
     assert.deepEqual(s.observe(), [{ type: 'player_joined', room: 'room1', player: 'd-p9', at: s.now }]);
 });
 
@@ -331,7 +331,7 @@ test('Odadan ayrılan Oyuncular kaydedilir', () => {
 
 test('Oda kapanınca en kalabalık hâli kaydedilir', () => {
     const s = setup({ teams: [['p1'], ['p3']] });
-    s.room.add('p9', 'p9');
+    s.room.add({ id: 'p9', name: 'p9' });
     s.observe();
     s.room.remove('p9');
     s.room.remove('p1');
