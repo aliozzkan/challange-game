@@ -176,8 +176,9 @@ export abstract class MiniGame extends Scene {
         this.frameMs = frameStepMs(this.time.now, this.lastFrameAt);
         this.lastFrameAt = this.time.now;
         this.host.onUpdate();
-        if (!this.run || this.phase === 'ready' || this.phase === 'finished') return;
-        this.timerText.setText(seconds(this.elapsedMs(this.run)));
+        const run = this.runningRun;
+        if (!run) return;
+        this.timerText.setText(seconds(this.elapsedMs(run)));
         this.animate();
         if (this.playing) this.tick();
     }
@@ -296,7 +297,13 @@ export abstract class MiniGame extends Scene {
         this.host.onFinish({ ms, mistakes: run.mistakes });
     }
 
+    /** Oyun aşamasındaki koşu; kilitliyken, başlamadan önce ve bittikten sonra null. */
     private get playingRun() {
         return this.phase === 'playing' ? this.run : null;
+    }
+
+    /** Süren koşu (oyun aşamasında ya da kilitli); başlamadan önce ve bittikten sonra null. */
+    private get runningRun() {
+        return this.phase === 'playing' || this.phase === 'locked' ? this.run : null;
     }
 }
