@@ -12,7 +12,7 @@ import { RoomSnapshot, RoomState } from './RoomState';
 const ID_PREFIX = 'challange-race-';
 
 // Ağ üzerinden giden mesajlar.
-type ToOwner = { type: 'join'; name: string } | { type: 'legDone' } | { type: 'ping' };
+type ToOwner = { type: 'join'; name: string } | { type: 'legDone' } | { type: 'progress'; value: number } | { type: 'ping' };
 type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'rejected' } | { type: 'ping' };
 
 export interface RoomSession {
@@ -34,6 +34,30 @@ export interface RoomSession {
 
     // Etabını bitiren Oyuncu bunu çağırır; haber Oda Sahibine gider.
     completeLeg (): void;
+    // Etabın ne kadarının bittiğini bildirir (0 ile 1 arası); yarış şeridinde görünür.
+    reportProgress (value: number): void;
+}
+
+// Bir fonksiyonun çok sık çağrılmasını engeller: en fazla 200 milisaniyede bir çalışır, aradaki
+// çağrılardan yalnızca sonuncusu gecikmeyle yollanır. Hızlı yazan bir Oyuncu ağı mesaja boğmasın diye.
+function throttle (send: (value: number) => void, everyMs = 200) {
+    let lastSent = 0;
+    let waiting: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    return (value: number) => {
+        const sinceLast = Date.now() - lastSent;
+        if (sinceLast >= everyMs && !timer) {
+            lastSent = Date.now();
+            return send(value);
+        }
+        waiting = value;
+        timer ??= setTimeout(() => {
+            timer = null;
+            lastSent = Date.now();
+            if (waiting !== null) send(waiting);
+            waiting = null;
+        }, Math.max(0, everyMs - sinceLast));
+    };
 }
 
 const ROUND_PAUSE_MS = 4000;   // Tur bitince sonraki Tur başlamadan önceki bekleme
@@ -79,8 +103,13 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
         setTargetScore: value => { state.setTargetScore(value); broadcast(); },
         startMatch: gamePool => { if (state.startMatch(gamePool)) broadcast(); },
         endMatch: () => { state.endMatch(); broadcast(); },
-        completeLeg: () => legDone(peer.id)   // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
+        completeLeg: () => legDone(peer.id),   // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
+        reportProgress: throttle(value => legProgress(peer.id, value))
     };
+
+    function legProgress (playerId: string, value: number) {
+        if (state.match?.setProgress(playerId, value)) broadcast();
+    }
 
     // Bir Oyuncu Etabını bitirdiğini bildirdi. Karar burada, Oda Sahibinin cihazında verilir.
     function legDone (playerId: string) {
@@ -130,6 +159,7 @@ export async function hostRoom (ownerName: string): Promise<RoomSession> {
             if (connections.has(connection.peer)) lastHeard.set(connection.peer, Date.now());
             if (message.type === 'ping') return;
             if (message.type === 'legDone') return legDone(connection.peer);
+            if (message.type === 'progress') return legProgress(connection.peer, message.value);
             if (message.type !== 'join') return;
             if (!state.add(connection.peer, message.name)) {
                 connection.send({ type: 'rejected' } satisfies ToPlayer);
@@ -167,7 +197,8 @@ export async function joinRoom (code: string, name: string): Promise<RoomSession
             setTargetScore: () => {},
             startMatch: () => {},
             endMatch: () => {},
-            completeLeg: () => connection.send({ type: 'legDone' } satisfies ToOwner)
+            completeLeg: () => connection.send({ type: 'legDone' } satisfies ToOwner),
+            reportProgress: throttle(value => connection.send({ type: 'progress', value } satisfies ToOwner))
         };
         // Oda Sahibine nabız yolla; ondan uzun süre ses gelmezse Oda kapanmış say.
         let lastHeard = Date.now();

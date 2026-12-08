@@ -42,7 +42,7 @@ export class RaceStrip extends Scene {
         const match = this.session.room.match;
         if (!match) return;
         // Durumu kısa bir yazıya çevirip öncekiyle karşılaştırıyoruz: yalnızca değiştiyse yeniden çiz.
-        const seen = JSON.stringify([match.round, match.phase, match.scores, match.races.map(r => [r.leg, r.runner])]);
+        const seen = JSON.stringify([match.round, match.phase, match.scores, match.races.map(r => [r.leg, r.runner, Math.round(r.progress * 100)])]);
         if (seen === this.lastSeen) return;
         this.lastSeen = seen;
         this.render();
@@ -81,12 +81,13 @@ export class RaceStrip extends Scene {
             // Çizgi ve Etap noktaları. Çizginin sonu Turun bitişidir.
             const at = (step: number) => TRACK_LEFT + ((TRACK_RIGHT - TRACK_LEFT) * step) / legs;
             this.keep(this.add.rectangle(TRACK_LEFT, y, TRACK_RIGHT - TRACK_LEFT, 4, 0x3a4152).setOrigin(0, 0.5));
-            this.keep(this.add.rectangle(TRACK_LEFT, y, at(race.leg) - TRACK_LEFT, 4, color).setOrigin(0, 0.5).setAlpha(mine ? 1 : 0.6));
+            // Takımın yeri: biten Etaplar + oynanan Etabın içindeki ilerleme.
+            const position = at(Math.min(legs, race.leg + race.progress));
+            this.keep(this.add.rectangle(TRACK_LEFT, y, position - TRACK_LEFT, 4, color).setOrigin(0, 0.5).setAlpha(mine ? 1 : 0.6));
             for (let step = 1; step <= legs; step++) {
                 this.keep(this.add.circle(at(step), y, 6, step <= race.leg ? color : 0x3a4152).setAlpha(mine || step > race.leg ? 1 : 0.6));
             }
-            // Takımın şu an bulunduğu yer.
-            this.keep(this.add.circle(at(race.leg), y, 8, color).setStrokeStyle(2, 0xffffff));
+            this.keep(this.add.circle(position, y, 8, color).setStrokeStyle(2, 0xffffff));
         });
         label(TRACK_RIGHT + 16, STRIP_HEIGHT / 2 - 2, 'BİTİŞ', 14, '#aabbcc', 'Arial');
     }

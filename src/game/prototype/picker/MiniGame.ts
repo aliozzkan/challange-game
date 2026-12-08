@@ -32,6 +32,7 @@ type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 type NextScene = { key: string; data: object };
 export type MatchRun = {
     topInset: number;            // ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi)
+    progress (fraction: number): void;   // Etabın ne kadarı bitti (0–1); yarış şeridi için
     done (): NextScene;          // Etap bitti: haber ver, sonra hangi sahneye gidileceğini söyle
     exit (): NextScene | null;   // null değilse oyun hemen bırakılır (ör. Turu başka Takım kazandı)
 };
@@ -198,6 +199,7 @@ export abstract class MiniGame extends Scene {
 
     protected progress (done: number, total: number) {
         this.progressText.setText(`${done}/${total}`);
+        if (total > 0) this.matchRun?.progress(done / total);   // Maçta ilerlemeyi yarış şeridine de bildir
     }
 
     protected hint (value: string) {

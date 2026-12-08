@@ -82,6 +82,7 @@ export class Match extends Scene {
 
         const run: MatchRun = {
             topInset: STRIP_HEIGHT,
+            progress: fraction => session.reportProgress(fraction),
             done: () => {
                 finishedLeg = token;
                 session.completeLeg();

@@ -11,6 +11,7 @@ export type TeamRace = {
     order: string[];   // Oyuncuların bu Turdaki Etap sırası (her Tur karıştırılır)
     leg: number;       // Takımın şu an oynadığı Etabın sırası (0'dan başlar)
     runner: string;    // o Etabı şu an oynayan Oyuncu
+    progress: number;  // oynanan Etabın ne kadarı bitti: 0 ile 1 arası. Yalnızca gösterim içindir.
 };
 
 export type MatchPhase = 'racing' | 'roundOver' | 'matchOver';
@@ -67,7 +68,7 @@ export class MatchState {
         this.races = this.teams.map(team => {
             const order = this.shuffle(team.members);
             // İlk Etabı sıradaki ilk bağlı Oyuncu oynar.
-            return { teamId: team.id, order, leg: 0, runner: order.find(this.isConnected) ?? order[0] };
+            return { teamId: team.id, order, leg: 0, runner: order.find(this.isConnected) ?? order[0], progress: 0 };
         });
     }
 
@@ -78,6 +79,7 @@ export class MatchState {
         if (!race) return false;
 
         race.leg++;
+        race.progress = 0;
         if (race.leg < this.legCount) {
             // Devir: sıradaki Oyuncu bağlıysa yarış ona geçer; değilse aynı Oyuncu devam eder.
             const next = race.order[race.leg];
@@ -103,7 +105,19 @@ export class MatchState {
             if (race.runner !== playerId) return;
             const substitute = race.order.find(this.isConnected);
             if (substitute) race.runner = substitute;
+            race.progress = 0;   // devralan Oyuncu Etaba baştan başlar
         });
+    }
+
+    // Oyuncu Etabının içinde ne kadar ilerlediğini bildirdi. Kazananı etkilemez; yarış şeridi bunu gösterir.
+    // Durum değiştiyse true döner.
+    setProgress (playerId: string, value: number): boolean {
+        if (this.phase !== 'racing') return false;
+        const race = this.races.find(r => r.runner === playerId);
+        const progress = Math.max(0, Math.min(1, value));
+        if (!race || !Number.isFinite(progress) || race.progress === progress) return false;
+        race.progress = progress;
+        return true;
     }
 
     snapshot (): MatchSnapshot {
