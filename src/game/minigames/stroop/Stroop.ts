@@ -10,11 +10,11 @@ import { MiniGame } from '../MiniGame.ts';
 import { STROOP_COLORS, StroopColor, StroopRules } from './StroopRules.ts';
 
 // Her renk adının ekrandaki karşılığı.
-const INK: Record<StroopColor, string> = {
-    KIRMIZI: hex(PAINTS.red),
-    MAVİ: hex(PAINTS.blue),
-    YEŞİL: hex(PAINTS.green),
-    SARI: hex(PAINTS.yellow)
+const INK: Record<StroopColor, number> = {
+    KIRMIZI: PAINTS.red,
+    MAVİ: PAINTS.blue,
+    YEŞİL: PAINTS.green,
+    SARI: PAINTS.yellow
 };
 
 const WRONG_PENALTY_MS = 1000; // yanlış cevapta butonların kilitli kaldığı süre
@@ -35,7 +35,7 @@ export class Stroop extends MiniGame {
             const x = WIDTH / 2 + (i - (STROOP_COLORS.length - 1) / 2) * BUTTON.step;
             const box = this.rect(x, BUTTON.y, BUTTON.w, BUTTON.h, BOX);
             this.text(x, BUTTON.labelY, color, BUTTON.labelSize);
-            this.text(x, BUTTON.keyY, `[${ANSWER_KEYS[i]}]`, BUTTON.keySize, hex(HINT));
+            this.text(x, BUTTON.keyY, `[${ANSWER_KEYS[i]}]`, BUTTON.keySize, HINT);
             this.click(box, () => this.choose(color));
         });
         this.renderQuestion();
@@ -56,7 +56,7 @@ export class Stroop extends MiniGame {
     private renderQuestion() {
         const question = this.rules.current;
         this.hint(question.askFor === 'YAZI' ? 'YAZIYI seç' : 'RENGİ seç');
-        this.wordText.setText(question.word).setColor(INK[question.ink]);
+        this.wordText.setText(question.word).setColor(hex(INK[question.ink]));
         this.progress(this.rules.correctCount, this.rules.targetCorrect);
     }
 }

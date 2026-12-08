@@ -2,7 +2,6 @@
 
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../screen.ts';
-import { hex } from '../../ui/palette.ts';
 import { DigitInput } from '../DigitInput.ts';
 import { randomBelow } from '../../random.ts';
 import { YELLOW } from '../colors.ts';
@@ -26,7 +25,7 @@ export class NumberMemory extends RoundGame {
         this.hidden = false;
         this.answer = String(SIX_DIGITS.min + randomBelow(SIX_DIGITS.max - SIX_DIGITS.min + 1));
         this.digits = new DigitInput(this.answer);
-        const shown = this.text(WIDTH / 2, SHOWN.y, this.answer, SHOWN.size, hex(YELLOW));
+        const shown = this.text(WIDTH / 2, SHOWN.y, this.answer, SHOWN.size, YELLOW);
         this.typed = this.text(WIDTH / 2, TYPED.y, '', TYPED.size);
         this.time.delayedCall(SHOW_MS, () => {
             if (!shown.active) return;

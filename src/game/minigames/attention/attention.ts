@@ -1,7 +1,6 @@
 // Dikkat ve göz oyunları (1–5). Kurallar AttentionRules'ta; bu dosya çizer ve girdiyi iletir.
 
 import { WIDTH } from '../../screen.ts';
-import { hex } from '../../ui/palette.ts';
 import { randomBelow } from '../../random.ts';
 import { oddOneRound, ODD_ONE_CELLS, sameShapeRound, type Cell } from './AttentionRules.ts';
 import { BOX, HINT, WHITE, YELLOW } from '../colors.ts';
@@ -67,7 +66,7 @@ export class SameShape extends RoundGame {
             const x = left + i * OPTION.pitch;
             const box = this.rect(x, OPTION.y, OPTION.size, OPTION.size, BOX);
             this.draw(option, x, OPTION.y, WHITE);
-            this.text(x, OPTION.keyY, `[${i + 1}]`, OPTION.keySize, hex(HINT));
+            this.text(x, OPTION.keyY, `[${i + 1}]`, OPTION.keySize, HINT);
             this.click(box, () => this.choose(i));
         });
     }

@@ -226,8 +226,10 @@ export abstract class MiniGame extends Scene {
         this.run?.destroyObjects();
     }
 
-    protected text(x: number, y: number, value: string, size: number, color = hex(WHITE)) {
-        return this.track(this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color }).setOrigin(MIDDLE));
+    protected text(x: number, y: number, value: string, size: number, color = WHITE) {
+        return this.track(
+            this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color: hex(color) }).setOrigin(MIDDLE)
+        );
     }
 
     protected rect(x: number, y: number, w: number, h: number, color: number) {

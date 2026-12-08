@@ -66,7 +66,7 @@ export class Anagram extends RoundGame {
 
         let mixed = this.word;
         while (mixed === this.word) mixed = shuffle([...this.word]).join('');
-        this.text(MID_X, MIXED.y, [...upper(mixed)].join(' '), MIXED.size, hex(YELLOW));
+        this.text(MID_X, MIXED.y, [...upper(mixed)].join(' '), MIXED.size, YELLOW);
         const letters = [...this.word];
         this.slots = letters.map((_, i) =>
             this.text(MID_X + (i - (letters.length - 1) / 2) * SLOT.pitch, SLOT.y, '_', SLOT.size)
@@ -139,8 +139,8 @@ export class Reverse extends RoundGame {
         const word = this.words[round];
         this.target = [...word].reverse().join('');
         this.position = 0;
-        this.text(MID_X, REVERSE.wordY, upper(word), WORD_SIZE, hex(YELLOW));
-        this.typed = this.text(MID_X, REVERSE.typedY, '_', WORD_SIZE, hex(DONE));
+        this.text(MID_X, REVERSE.wordY, upper(word), WORD_SIZE, YELLOW);
+        this.typed = this.text(MID_X, REVERSE.typedY, '_', WORD_SIZE, DONE);
     }
 
     protected onKey(key: string) {

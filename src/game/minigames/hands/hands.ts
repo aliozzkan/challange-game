@@ -61,7 +61,7 @@ export class Arrows extends MiniGame {
         this.glyphs = this.sequence.map((key, i) => {
             const x = ARROW_LEFT + (i % columns) * pitchX;
             const y = top + Math.floor(i / columns) * pitchY;
-            return this.text(x, y, ARROWS[key], size, hex(PENDING));
+            return this.text(x, y, ARROWS[key], size, PENDING);
         });
         this.glyphs[0].setColor(hex(WHITE));
     }
@@ -248,8 +248,8 @@ export class Pipes extends RoundGame {
             });
         }
         const markOffset = TILE / 2 + END_MARK.gap;
-        this.text(PIPES_LEFT - markOffset, PIPES_TOP, '▶', END_MARK.size, hex(DONE));
+        this.text(PIPES_LEFT - markOffset, PIPES_TOP, '▶', END_MARK.size, DONE);
         const exitX = PIPES_LEFT + LAST_TILE_OFFSET + markOffset;
-        this.text(exitX, PIPES_TOP + LAST_TILE_OFFSET, '▶', END_MARK.size, hex(DONE));
+        this.text(exitX, PIPES_TOP + LAST_TILE_OFFSET, '▶', END_MARK.size, DONE);
     }
 }

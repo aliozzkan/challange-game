@@ -1,7 +1,6 @@
 // Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
 
 import { WIDTH } from '../../screen.ts';
-import { hex } from '../../ui/palette.ts';
 import { BOX, GREEN, HINT, PENDING } from '../colors.ts';
 import { LOCK_MS } from '../MiniGame.ts';
 import { biggerRound, SortBarsRound } from './NumbersRules.ts';
@@ -24,7 +23,7 @@ export class Bigger extends RoundGame {
             const x = left + i * QUESTION.pitch;
             const box = this.rect(x, QUESTION.y, QUESTION.w, QUESTION.h, BOX);
             this.text(x, QUESTION.labelY, label, QUESTION.labelSize);
-            this.text(x, QUESTION.keyY, i === 0 ? '[←]' : '[→]', QUESTION.keySize, hex(HINT));
+            this.text(x, QUESTION.keyY, i === 0 ? '[←]' : '[→]', QUESTION.keySize, HINT);
             this.click(box, () => this.choose(i));
         });
     }
