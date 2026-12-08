@@ -1,6 +1,6 @@
 # Phaser şablonundan kalan ölü kod
 
-Status: needs-triage
+Status: resolved
 Blocked by: 03
 
 ## Neden
@@ -31,3 +31,30 @@ CODING_STANDARDS: Kod kokuları 4, Genel 1.
 `npm run build` ve tarayıcıda açılış; bütün sahneler açılıyor.
 
 Boyut: S
+
+## Comments
+
+### Karar (kullanıcı)
+
+- `src/game/main.ts`'teki Phaser GameConfig doküman bağlantısı yorumu ölü kodla ilgili değil, kalır.
+- `log.js`'e dokunulmaz.
+- `package.json` meta bilgisi issue 10'un işi; burada dokunulmadı.
+- Yapılacak: `Game.ts`, yalnızca onun kullandığı görseller ve kaydı silinir; `StartGame` → `startGame`.
+
+### Çözüm
+
+- `src/game/scenes/Game.ts` silindi (klasör boşaldı). `main.ts`'ten `Game as MainGame` importu ve sahne listesindeki
+  kaydı kaldırıldı.
+- `public/assets/bg.png` ve `public/assets/logo.png` silindi (`public/assets/` boşaldı). Silmeden önce grep ile
+  doğrulandı: `src/`, `index.html`, `public/style.css` ve diğer `public/` dosyalarında, Vite yapılandırmasında başka
+  kullanım yok. Tek başka geçiş, şablonun `README.md`'sindeki genel Vite/Phaser örnekleri;
+  README kapsam dışı, değiştirilmedi.
+- `StartGame` → `startGame` (`src/game/main.ts`, tek çağıran `src/main.ts`).
+
+### Doğrulama
+
+- `npx tsc --noEmit`: hatasız.
+- `npm run build-nolog`: başarılı.
+- Tarayıcı (geliştirme sunucusu): kayıtlı sahne listesinde `Game` yok, sahne anahtarları değişmedi; Giriş ekranı
+  (`Home`) açıldı, `Menu`'ye ve oradan bir Mini Oyuna (`StroopPrototype`) geçildi, ekran doğru çizildi. Konsolda hata
+  yok.

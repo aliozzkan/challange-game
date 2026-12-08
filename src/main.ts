@@ -1,4 +1,4 @@
-import StartGame from './game/main';
+import startGame from './game/main';
 
 // Phaser yazıyı ilk çizdiği anda font hazır değilse yedek fonta düşer ve öyle kalır.
 // Bu yüzden oyun piksel fontlar yüklenince açılır. İnternet yavaşsa en fazla 3 sn beklenir.
@@ -9,5 +9,5 @@ async function fontsReady () {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await fontsReady();
-    StartGame('game-container');
+    startGame('game-container');
 });

@@ -1,4 +1,3 @@
-import { Game as MainGame } from './scenes/Game';
 import { Menu } from './prototype/picker/Menu';
 import { GAMES } from './prototype/picker/games';
 import { Home } from './prototype/online/Home';
@@ -36,13 +35,12 @@ const config: Types.Core.GameConfig = {
         Match,
         Menu,
         ...GAMES.map(game => game.scene),
-        MainGame,
         RaceStrip   // listede en sonda: diğer sahnelerin üstüne çizilir
     ]
 };
 
-const StartGame = (parent: string) => {
+const startGame = (parent: string) => {
     return new Game({ ...config, parent });
 }
 
-export default StartGame;
+export default startGame;
