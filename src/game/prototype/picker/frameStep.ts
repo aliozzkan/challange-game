@@ -1,3 +1,5 @@
+export const MS_PER_SECOND = 1000;
+
 /** Bir güncellemede oyunun ilerleyebileceği en uzun süre: sekme arka plandan dönünce dev bir sıçrama olmasın. */
 export const MAX_FRAME_MS = 50;
 

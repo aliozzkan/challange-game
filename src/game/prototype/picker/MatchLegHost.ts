@@ -2,7 +2,7 @@
 // Maça "bırakayım mı?" diye sorar ve bitince Maçın söylediği sahneye (gerekirse önce bir kart göstererek) geçer.
 
 import { Scene } from 'phaser';
-import { RESOLUTION } from '../../display.ts';
+import { HEIGHT, RESOLUTION, WIDTH } from '../../display.ts';
 import { GOOD, hex } from '../../ui/palette.ts';
 import { FADE_MS, leaveScene } from '../../ui/transitions.ts';
 import { label } from '../../ui/widgets.ts';
@@ -10,7 +10,7 @@ import { LegCards } from './LegCards.ts';
 import type { LegControls, LegHost, MatchRun, NextScene, RunResult } from './LegHost.ts';
 import { LegCountdown } from './legStart.ts';
 
-const GO_DEPTH = 20;
+const GO = { size: 96, delayMs: 250, fadeMs: 350, depth: 20 } as const;
 
 export class MatchLegHost implements LegHost {
     private cards!: LegCards;
@@ -36,17 +36,18 @@ export class MatchLegHost implements LegHost {
     // şeridin altına yerleştiriyoruz: oyun kendini hâlâ 1024×768 sanır, kamera onu daha küçük gösterir.
     private fitBelow(topInset: number) {
         // Görüntü alanı tuval pikseliyle verilir; tuval 1024×768'in RESOLUTION katı olduğu için çarpıyoruz.
-        const zoom = (768 - topInset) / 768;
-        const width = 1024 * zoom;
+        const height = HEIGHT - topInset;
+        const zoom = height / HEIGHT;
+        const width = WIDTH * zoom;
         this.scene.cameras.main
             .setViewport(
-                ((1024 - width) / 2) * RESOLUTION,
+                ((WIDTH - width) / 2) * RESOLUTION,
                 topInset * RESOLUTION,
                 width * RESOLUTION,
-                (768 - topInset) * RESOLUTION
+                height * RESOLUTION
             )
             .setZoom(zoom * RESOLUTION)
-            .centerOn(512, 384);
+            .centerOn(WIDTH / 2, HEIGHT / 2);
     }
 
     onUpdate() {
@@ -72,9 +73,19 @@ export class MatchLegHost implements LegHost {
 
     private flashGo() {
         const scene = this.scene;
-        const go = label(scene, 512, 384, 'BAŞLA!', 96, { head: true, shadow: true, color: hex(GOOD) });
-        go.setDepth(GO_DEPTH);
-        scene.tweens.add({ targets: go, alpha: 0, delay: 250, duration: 350, onComplete: () => go.destroy() });
+        const go = label(scene, WIDTH / 2, HEIGHT / 2, 'BAŞLA!', GO.size, {
+            head: true,
+            shadow: true,
+            color: hex(GOOD)
+        });
+        go.setDepth(GO.depth);
+        scene.tweens.add({
+            targets: go,
+            alpha: 0,
+            delay: GO.delayMs,
+            duration: GO.fadeMs,
+            onComplete: () => go.destroy()
+        });
     }
 
     onProgress(fraction: number) {

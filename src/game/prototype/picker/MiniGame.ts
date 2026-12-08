@@ -7,7 +7,8 @@
 // hızlıca deneyip eleyeceğimiz için kural ve ekran aynı dosyada. Seçilen oyunlar sonra o düzene ayrılır.
 
 import { GameObjects, Scene } from 'phaser';
-import { frameStepMs } from './frameStep.ts';
+import { WIDTH } from '../../display.ts';
+import { frameStepMs, MS_PER_SECOND } from './frameStep.ts';
 import { seconds, up } from '../../ui/format.ts';
 import { hex, PANEL } from '../../ui/palette.ts';
 import { enterScene } from '../../ui/transitions.ts';
@@ -15,11 +16,15 @@ import { label } from '../../ui/widgets.ts';
 import type { LegControls, LegHost, MatchRun } from './LegHost.ts';
 import { MatchLegHost } from './MatchLegHost.ts';
 import { StandaloneHost } from './StandaloneHost.ts';
+import { SCREEN_BG, WHITE } from './colors.ts';
 
 // Maç ekranı bu tipleri buradan okur.
 export type { Card, MatchRun } from './LegHost.ts';
 
 const FONT = 'Arial Black';
+const CENTER = 0.5;
+const OUTLINE = { width: 2, alpha: 0.5 } as const;
+const HEADER = { margin: 40, y: 24, titleY: 100, size: 34 } as const;
 // Geçiş: issue 27 bütün import'ları colors.ts'e çevirince silinir.
 export { BOX, GREEN, YELLOW } from './colors.ts';
 
@@ -131,11 +136,14 @@ export abstract class MiniGame extends Scene {
 
         // Oyun alanı koyu kalır (her Mini Oyunun kendi çizimi koyu zemine göre); çerçeve ve yazılar Kartuş Kutusu
         // dilinde.
-        this.cameras.main.setBackgroundColor('#1b1f2a');
-        const cream = hex(PANEL);
-        this.timerText = label(this, 40, 24, seconds(0), 34, { head: true, color: cream, origin: [0, 0] });
-        this.progressText = label(this, 984, 24, '', 34, { head: true, color: cream, origin: [1, 0] });
-        this.titleText = label(this, 512, 100, this.gameName, 34, { head: true, color: cream });
+        this.cameras.main.setBackgroundColor(hex(SCREEN_BG));
+        const header = { head: true, color: hex(PANEL) };
+        this.timerText = label(this, HEADER.margin, HEADER.y, seconds(0), HEADER.size, { ...header, origin: [0, 0] });
+        this.progressText = label(this, WIDTH - HEADER.margin, HEADER.y, '', HEADER.size, {
+            ...header,
+            origin: [1, 0]
+        });
+        this.titleText = label(this, WIDTH / 2, HEADER.titleY, this.gameName, HEADER.size, header);
         this.listenToKeyboard();
         this.setup();
         this.host.onCreate();
@@ -209,7 +217,7 @@ export abstract class MiniGame extends Scene {
      * Nasıl ölçüldüğü ve neden üstten sınırlı olduğu: frameStepMs.
      */
     protected get dt() {
-        return this.frameMs / 1000;
+        return this.frameMs / MS_PER_SECOND;
     }
 
     /**
@@ -226,12 +234,12 @@ export abstract class MiniGame extends Scene {
         this.run?.destroyObjects();
     }
 
-    protected text(x: number, y: number, value: string, size: number, color = '#ffffff') {
-        return this.track(this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color }).setOrigin(0.5));
+    protected text(x: number, y: number, value: string, size: number, color = hex(WHITE)) {
+        return this.track(this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color }).setOrigin(CENTER));
     }
 
     protected rect(x: number, y: number, w: number, h: number, color: number) {
-        return this.track(this.add.rectangle(x, y, w, h, color).setStrokeStyle(2, 0xffffff, 0.5));
+        return this.track(this.add.rectangle(x, y, w, h, color).setStrokeStyle(OUTLINE.width, WHITE, OUTLINE.alpha));
     }
 
     protected circle(x: number, y: number, radius: number, color: number) {

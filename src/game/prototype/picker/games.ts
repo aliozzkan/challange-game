@@ -1,5 +1,6 @@
 // PROTOTİP: Denenecek bütün Mini Oyunların listesi. Menü de oyun ayarları da buradan okur.
 
+import { MS_PER_SECOND } from './frameStep.ts';
 import type { MiniGame, MiniGameInfo } from './MiniGame.ts';
 import { STROOP_TARGET_CORRECT } from '../stroop/StroopRules.ts';
 import { StroopPrototype } from '../stroop/StroopPrototype.ts';
@@ -98,7 +99,7 @@ export const GAMES: GameEntry[] = [
         name: 'Karışık Harfler',
         help:
             'Harfleri karışık kelimeyi doğru sırayla yaz.\n' +
-            `${HINT_AFTER_MS / 1000} saniye takılırsan bir harf açılır.\n${ANAGRAM_WORDS} kelime.`,
+            `${HINT_AFTER_MS / MS_PER_SECOND} saniye takılırsan bir harf açılır.\n${ANAGRAM_WORDS} kelime.`,
         scene: Anagram
     },
     {

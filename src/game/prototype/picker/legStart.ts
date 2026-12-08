@@ -1,5 +1,7 @@
 // PROTOTİP: Mini Oyunun ne zaman başladığına dair kurallar; Phaser'sız, test edilir.
 
+import { MS_PER_SECOND } from './frameStep.ts';
+
 /** count: kural kartında kalan saniye gösterilir. wait: kart yok, ekran açılıyor. start: oyun şimdi başlar. */
 export type CountdownStep = { kind: 'count'; secondsLeft: number } | { kind: 'wait' } | { kind: 'start' };
 
@@ -23,7 +25,7 @@ export class LegCountdown {
         const msLeft = this.startsAt - now;
         if (msLeft <= 0) return { kind: 'start' };
         if (!this.hasCountdown) return { kind: 'wait' };
-        return { kind: 'count', secondsLeft: Math.ceil(msLeft / 1000) };
+        return { kind: 'count', secondsLeft: Math.ceil(msLeft / MS_PER_SECOND) };
     }
 
     /** Geri sayımsız açılışta oyun, Tur Açılışındaki BAŞLA'nın devamı olarak kısa bir BAŞLA ile açılır. */

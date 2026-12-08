@@ -1,11 +1,23 @@
 // PROTOTİP: Mini Oyunun üstündeki kartlar: kurallar, geri sayım, sonuç ve geri sayımın altındaki not.
 
 import { GameObjects, Scene } from 'phaser';
+import { WIDTH } from '../../display.ts';
 import { up } from '../../ui/format.ts';
 import { ACCENT, ALERT, hex, HOVER, INK, PANEL } from '../../ui/palette.ts';
 import { box, label, timeBar } from '../../ui/widgets.ts';
 import type { Card } from './LegHost.ts';
 
+const MID_X = WIDTH / 2;
+const CARD = { w: 640, h: 330, top: 220, shadow: 8, padding: 30 } as const;
+const CARD_LEFT = MID_X - CARD.w / 2;
+const STRIPE = { inset: 4, h: 76 } as const;
+const STRIPE_TOP = CARD.top + STRIPE.inset;
+const TITLE_Y = STRIPE_TOP + STRIPE.h / 2;
+const COUNTDOWN_Y = 480;
+const TEXT_W = CARD.w - 2 * CARD.padding;
+const TIME_BAR = { y: 516, h: 10 } as const;
+const TITLE_SHADOW = 3;
+const NOTICE = { w: 420, h: 120, top: 580, titleY: 612, titleSize: 26, linesY: 662, linesSize: 24 } as const;
 const CARD_DEPTH = 10;
 const PROMPT_SIZE = 36;
 const COUNTDOWN_SIZE = 64;
@@ -29,13 +41,16 @@ export class LegCards {
         private gameTitle: string,
         private gameHelp: string
     ) {
-        this.title = label(scene, 512, 262, '', TITLE_SIZE, { head: true });
-        this.body = label(scene, 512, RULES_BODY.y, '', RULES_BODY.size, { wrap: 580 });
-        this.big = label(scene, 512, 480, '', COUNTDOWN_SIZE, { head: true, color: hex(ALERT) });
-        this.stripe = scene.add.rectangle(196, 224, 632, 76, INK).setOrigin(0).setVisible(false);
+        this.title = label(scene, MID_X, TITLE_Y, '', TITLE_SIZE, { head: true });
+        this.body = label(scene, MID_X, RULES_BODY.y, '', RULES_BODY.size, { wrap: TEXT_W });
+        this.big = label(scene, MID_X, COUNTDOWN_Y, '', COUNTDOWN_SIZE, { head: true, color: hex(ALERT) });
+        this.stripe = scene.add
+            .rectangle(CARD_LEFT + STRIPE.inset, STRIPE_TOP, CARD.w - 2 * STRIPE.inset, STRIPE.h, INK)
+            .setOrigin(0)
+            .setVisible(false);
         this.card = scene.add
             .container(0, 0, [
-                box(scene, 192, 220, 640, 330, { shadow: 8 }),
+                box(scene, CARD_LEFT, CARD.top, CARD.w, CARD.h, { shadow: CARD.shadow }),
                 this.stripe,
                 this.title,
                 this.body,
@@ -74,7 +89,7 @@ export class LegCards {
         this.big.setText('');
         this.card.setVisible(true);
         this.timeBar.forEach(obj => obj.destroy());
-        this.timeBar = timeBar(this.scene, 222, 516, 580, card.ms, 10);
+        this.timeBar = timeBar(this.scene, CARD_LEFT + CARD.padding, TIME_BAR.y, TEXT_W, card.ms, TIME_BAR.h);
         this.card.add(this.timeBar);
     }
 
@@ -86,7 +101,7 @@ export class LegCards {
             .setText(up(title))
             .setFontSize(striped ? STRIPED_TITLE_SIZE : TITLE_SIZE)
             .setColor(hex(striped ? PANEL : INK))
-            .setShadow(3, 3, hex(INK), 0, false, striped); // açık takım renginde de okunsun
+            .setShadow(TITLE_SHADOW, TITLE_SHADOW, hex(INK), 0, false, striped); // açık takım renginde de okunsun
     }
 
     /** Geri sayımın altında küçük bir kart (ör. Devir olmadığında önceki Etabın Sonucu). */
@@ -94,9 +109,9 @@ export class LegCards {
         const scene = this.scene;
         this.notice = scene.add
             .container(0, 0, [
-                box(scene, 302, 580, 420, 120, { fill: HOVER }),
-                label(scene, 512, 612, card.title, 26, { head: true, color: hex(ACCENT) }),
-                label(scene, 512, 662, card.lines.join('\n'), 24)
+                box(scene, MID_X - NOTICE.w / 2, NOTICE.top, NOTICE.w, NOTICE.h, { fill: HOVER }),
+                label(scene, MID_X, NOTICE.titleY, card.title, NOTICE.titleSize, { head: true, color: hex(ACCENT) }),
+                label(scene, MID_X, NOTICE.linesY, card.lines.join('\n'), NOTICE.linesSize)
             ])
             .setDepth(CARD_DEPTH);
     }
