@@ -132,12 +132,12 @@ export class Match extends Scene {
         const match = this.session.room.match;
         if (!match) return void leaveScene(this, 'Lobby', { session: this.session }); // Maç bitti, Lobiye dönüldü
 
-        const stage = this.memory.stage(match, Date.now());
+        const { stage, breakEndsAt } = this.memory.showFrame(match, Date.now(), this.session.phaseEndsAt);
         const key = viewKeyOf(match, stage);
         const view = this.views[stage];
         if (!sameView(this.viewKey, key)) this.open(match, view, key);
         else if (this.needsRedraw) this.refresh(match, view);
-        this.breakBar.draw(this.memory.breakEndsAt(match, stage, this.session.phaseEndsAt));
+        this.breakBar.draw(breakEndsAt);
         this.feedWindow.update();
         this.reactions.setVisible(canReact(match, this.session.myId));
 
@@ -182,7 +182,7 @@ export class Match extends Scene {
         const { room, myId } = this.session;
         if (!room.match) return;
         const me = { id: myId, teamId: teamOf(room, myId) };
-        this.memory.cues(room.match, me, Date.now()).forEach(playCue);
+        this.memory.takeCues(room.match, me, Date.now()).forEach(playCue);
     }
 
     private showReaction(from: string, reaction: number) {

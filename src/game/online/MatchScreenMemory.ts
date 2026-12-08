@@ -21,6 +21,9 @@ export type ViewKey = { stage: Stage; matchId: string; round: number };
 /** Bu cihazın Oyuncusu; teamId: İzleyiciyse null. */
 export type Me = { id: PlayerId; teamId: TeamId | null };
 
+/** Bu karede çizilecek aşama ve Tur arası çubuğunun bittiği an; çubuk yoksa ya da bitişi bilinmiyorsa null. */
+export type Frame = { stage: Stage; breakEndsAt: Ms | null };
+
 /** tabAlert: sekme arka plandaysa başlık yanıp söner (sound.ts alertTurn). Diğerleri sound.ts'teki ses adları. */
 export type Cue = 'go' | 'turn' | 'roundWin' | 'roundLose' | 'victory' | 'defeat' | 'tabAlert';
 
@@ -48,6 +51,14 @@ export function followsRoundEnd(previous: ViewKey | null, intro: ViewKey): boole
 
 const roundOf = (match: MatchSnapshot) => `${match.id}:${match.round}`;
 
+// Oda Sahibinin saydığı Tur arası tek çubuk olarak akar: Tur Sonundan sonra Tur Açılışı da gelir.
+function roundBreakEndsAt(phase: MatchPhase, phaseEndsAt: Ms | null): Ms | null {
+    if (phaseEndsAt === null) return null;
+    if (phase === 'roundOver') return phaseEndsAt + ROUND_INTRO_MS;
+    if (phase === 'roundIntro') return phaseEndsAt;
+    return null;
+}
+
 export class MatchScreenMemory {
     // Bu cihazda bir kez yapılanlar (sesler, sekme uyarısı, Sayı animasyonu, Geri Bildirim): sahne yeniden açılınca
     // tekrarlanmasın.
@@ -61,32 +72,28 @@ export class MatchScreenMemory {
     private played: { match: string; games: string[] } = { match: '', games: [] };
 
     /**
-     * Ekranda çizilecek aşama. Maç Hedef Sayıyla bittiyse önce ROUND_END_MS boyunca finalRound, sonra matchOver;
-     * süre bu Maç için stage'in ilk sorulduğu andan sayılır.
-     */
-    stage(match: MatchSnapshot, now: Ms): Stage {
-        if (match.endReason !== 'target_reached') return match.phase;
-        if (!this.finalRoundSince.has(match.id)) this.finalRoundSince.set(match.id, now);
-        return this.finalRoundEnded(match, now) ? 'matchOver' : 'finalRound';
-    }
-
-    /**
-     * Tur arası çubuğunun bittiği an (epoch ms): Tur Sonu ve Tur Açılışında yarışın başlaması, Final Turunda Maç
-     * sonucu. Tur arası değilse ya da bitiş bilinmiyorsa null.
+     * Ekran bu kareyi çiziyor: ne çizileceğini döner. Maç Hedef Sayıyla bittiyse önce ROUND_END_MS boyunca
+     * finalRound, sonra matchOver; Final Turunun süresini Oda Sahibi saymaz, bu cihazda ilk gösterildiği an (ilk
+     * showFrame) hatırlanır ve süre oradan sayılır. Tur arası çubuğu Tur Sonu ve Tur Açılışında yarışın başlamasına,
+     * Final Turunda Maç sonucuna kadar akar.
      * @param phaseEndsAt Oda Sahibinin saydığı Tur Açılışının ya da Tur Sonunun bu cihazın saatiyle bitişi
-     *   (RoomSession.phaseEndsAt). Final Turunu Oda Sahibi saymaz: o, bu cihazda ilk gösterildiği andan sayılır.
+     *   (RoomSession.phaseEndsAt).
      */
-    breakEndsAt(match: MatchSnapshot, stage: Stage, phaseEndsAt: Ms | null): Ms | null {
-        if (stage === 'finalRound') {
-            const since = this.finalRoundSince.get(match.id);
-            return since === undefined ? null : since + ROUND_END_MS;
-        }
-        if (phaseEndsAt === null) return null;
-        if (stage === 'roundOver') return phaseEndsAt + ROUND_INTRO_MS;
-        if (stage === 'roundIntro') return phaseEndsAt;
-        return null;
+    showFrame(match: MatchSnapshot, now: Ms, phaseEndsAt: Ms | null): Frame {
+        if (match.endReason !== 'target_reached')
+            return { stage: match.phase, breakEndsAt: roundBreakEndsAt(match.phase, phaseEndsAt) };
+        const since = this.finalRoundShownSince(match, now);
+        if (now - since >= ROUND_END_MS) return { stage: 'matchOver', breakEndsAt: null };
+        return { stage: 'finalRound', breakEndsAt: since + ROUND_END_MS };
     }
 
+    private finalRoundShownSince(match: MatchSnapshot, now: Ms): Ms {
+        const since = this.finalRoundSince.get(match.id) ?? now;
+        this.finalRoundSince.set(match.id, since);
+        return since;
+    }
+
+    // Final Turu ekranda gösterilmeye başlamadıysa (showFrame) bitmemiştir.
     private finalRoundEnded(match: MatchSnapshot, now: Ms) {
         const since = this.finalRoundSince.get(match.id);
         return since !== undefined && now - since >= ROUND_END_MS;
@@ -95,9 +102,10 @@ export class MatchScreenMemory {
     /**
      * Şimdi çalınacak sesler ve uyarılar; her biri bu cihazda bir kez döner. Ekran açık olmasa da (sekme arka planda,
      * ağdan gelen her değişiklikte) sorulabilir. BAŞLA yalnızca Tur Açılışından yarışa geçiş görülünce; Tur ve Maç
-     * sesi yalnızca Takımdaki Oyuncuya; Hedef Sayıyla biten Maçın sesi Final Turu gösterildikten sonra.
+     * sesi yalnızca Takımdaki Oyuncuya; Hedef Sayıyla biten Maçın sesi Final Turu ekranda (showFrame) ROUND_END_MS
+     * gösterildikten sonra.
      */
-    cues(match: MatchSnapshot, me: Me, now: Ms): Cue[] {
+    takeCues(match: MatchSnapshot, me: Me, now: Ms): Cue[] {
         const cues: Cue[] = [];
         if (this.raceJustStarted(match, me)) cues.push('go');
         const leg = this.legToPlay(match, me.id);

@@ -1,5 +1,5 @@
 // Maç ekranının Tur arası çubuğu: yarışın başlamasına (Final Turunda Maç sonucuna) kalan süre. Tur Sonu
-// ve Tur Açılışı boyunca tek çubuk olarak akar; bitişi Oda Sahibinin saati belirler (MatchScreenMemory.breakEndsAt).
+// ve Tur Açılışı boyunca tek çubuk olarak akar; bitişi Oda Sahibinin saati belirler (MatchScreenMemory.showFrame).
 
 import { GameObjects, Scene } from 'phaser';
 import type { Ms } from './domain.ts';

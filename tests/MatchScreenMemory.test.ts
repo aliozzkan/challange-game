@@ -24,9 +24,9 @@ function introThenRace(memory: MatchScreenMemory, me: Me, options: { target?: nu
     const room = roomWithTeams(TEAMS, { spectators: ['s1'] });
     room.setTargetScore(options.target ?? 3);
     room.startMatch(GAME_POOL);
-    const intro = memory.cues(room.snapshot().match!, me, NOW);
+    const intro = memory.takeCues(room.snapshot().match!, me, NOW);
     room.beginRace(room.currentRound!);
-    const race = memory.cues(room.snapshot().match!, me, NOW);
+    const race = memory.takeCues(room.snapshot().match!, me, NOW);
     return { room, intro, race };
 }
 
@@ -34,13 +34,13 @@ test('BAŞLA Tur Açılışından yarışa geçişte bir kez çalar', () => {
     const memory = new MatchScreenMemory();
     const { room, intro, race } = introThenRace(memory, SPECTATOR);
     assert.deepEqual([intro, race], [[], ['go']]);
-    assert.deepEqual(memory.cues(room.snapshot().match!, SPECTATOR, NOW), []);
+    assert.deepEqual(memory.takeCues(room.snapshot().match!, SPECTATOR, NOW), []);
 });
 
 test('Tur Açılışını görmeden yarışa gelen cihazda BAŞLA çalmaz', () => {
     const memory = new MatchScreenMemory();
     const room = racingRoom(TEAMS, { spectators: ['s1'] });
-    assert.deepEqual(memory.cues(room.snapshot().match!, SPECTATOR, NOW), []);
+    assert.deepEqual(memory.takeCues(room.snapshot().match!, SPECTATOR, NOW), []);
 });
 
 test('Sırası gelen Oyuncuya sekme uyarısı; Turun ilk Etabında sıra sesi yok (BAŞLA yeter)', () => {
@@ -54,8 +54,8 @@ test('Devirle sırası gelen Oyuncuya sekme uyarısı ve sıra sesi bir kez', ()
     const room = racingRoom(TEAMS);
     room.completeLeg('r1', 3000);
     const r2: Me = { id: 'r2', teamId: 0 };
-    assert.deepEqual(memory.cues(room.snapshot().match!, r2, NOW), ['tabAlert', 'turn']);
-    assert.deepEqual(memory.cues(room.snapshot().match!, r2, NOW), []);
+    assert.deepEqual(memory.takeCues(room.snapshot().match!, r2, NOW), ['tabAlert', 'turn']);
+    assert.deepEqual(memory.takeCues(room.snapshot().match!, r2, NOW), []);
 });
 
 test('Tur Sonunda Turu alan Takımda zafer, diğerinde kayıp sesi bir kez; İzleyicide ses yok', () => {
@@ -65,7 +65,7 @@ test('Tur Sonunda Turu alan Takımda zafer, diğerinde kayıp sesi bir kez; İzl
     const match = room.snapshot().match!;
     const [blue, red, spectator] = [B1, R1, SPECTATOR].map(me => {
         const memory = new MatchScreenMemory();
-        return [memory.cues(match, me, NOW), memory.cues(match, me, NOW)];
+        return [memory.takeCues(match, me, NOW), memory.takeCues(match, me, NOW)];
     });
     assert.deepEqual(blue, [['roundWin'], []]);
     assert.deepEqual(red, [['roundLose'], []]);
@@ -78,8 +78,8 @@ test('Diğer Takımlar ayrılınca Maç sesi hemen ve bir kez çalar', () => {
     room.remove('b1');
     room.remove('b2');
     const match = room.snapshot().match!;
-    assert.deepEqual(memory.stage(match, NOW), 'matchOver');
-    assert.deepEqual([memory.cues(match, R1, NOW), memory.cues(match, R1, NOW)], [['victory'], []]);
+    assert.deepEqual(memory.showFrame(match, NOW, null).stage, 'matchOver');
+    assert.deepEqual([memory.takeCues(match, R1, NOW), memory.takeCues(match, R1, NOW)], [['victory'], []]);
 });
 
 function wonByBlue(memory: MatchScreenMemory, me: Me) {
@@ -92,27 +92,27 @@ function wonByBlue(memory: MatchScreenMemory, me: Me) {
 test('Hedef Sayıyla biten Maçta önce son Turun Tur Sonu (Final Turu) gösterilir, süresi dolunca Maç sonu', () => {
     const memory = new MatchScreenMemory();
     const match = wonByBlue(memory, R1);
-    assert.equal(memory.stage(match, NOW), 'finalRound');
-    assert.equal(memory.stage(match, NOW + ROUND_END_MS - 1), 'finalRound');
-    assert.equal(memory.stage(match, NOW + ROUND_END_MS), 'matchOver');
+    assert.equal(memory.showFrame(match, NOW, null).stage, 'finalRound');
+    assert.equal(memory.showFrame(match, NOW + ROUND_END_MS - 1, null).stage, 'finalRound');
+    assert.equal(memory.showFrame(match, NOW + ROUND_END_MS, null).stage, 'matchOver');
 });
 
 test('Final Turunun süresi ekranın onu ilk gösterdiği andan sayılır', () => {
     const memory = new MatchScreenMemory();
     const match = wonByBlue(memory, R1);
     const later = NOW + 60_000;
-    assert.equal(memory.stage(match, later), 'finalRound');
-    assert.equal(memory.stage(match, later + ROUND_END_MS), 'matchOver');
+    assert.equal(memory.showFrame(match, later, null).stage, 'finalRound');
+    assert.equal(memory.showFrame(match, later + ROUND_END_MS, null).stage, 'matchOver');
 });
 
 test('Hedef Sayıyla biten Maçta önce Tur sesi, Maç sesi Maç sonu gösterilince', () => {
     const memory = new MatchScreenMemory();
     const match = wonByBlue(memory, B1);
-    assert.deepEqual(memory.cues(match, B1, NOW), ['roundWin']);
-    memory.stage(match, NOW);
-    assert.deepEqual(memory.cues(match, B1, NOW + 1), []);
-    assert.equal(memory.stage(match, NOW + ROUND_END_MS), 'matchOver');
-    assert.deepEqual(memory.cues(match, B1, NOW + ROUND_END_MS), ['victory']);
+    assert.deepEqual(memory.takeCues(match, B1, NOW), ['roundWin']);
+    memory.showFrame(match, NOW, null);
+    assert.deepEqual(memory.takeCues(match, B1, NOW + 1), []);
+    assert.equal(memory.showFrame(match, NOW + ROUND_END_MS, null).stage, 'matchOver');
+    assert.deepEqual(memory.takeCues(match, B1, NOW + ROUND_END_MS), ['victory']);
 });
 
 test('Yarış başlarken ilk Etabı oynayan Oyuncunun Mini Oyunu geri sayımsız açılır', () => {
