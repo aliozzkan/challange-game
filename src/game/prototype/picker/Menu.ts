@@ -26,7 +26,8 @@ export class Menu extends Scene {
 
             row.on('pointerover', () => row.setFillStyle(0x4d566b));
             row.on('pointerout', () => row.setFillStyle(0x3a4152));
-            row.on('pointerdown', () => this.scene.start(game.key));
+            // Boş veri şart: Phaser veri verilmeyince sahnenin önceki verisini (Maç Etabıysa MatchRun) saklar.
+            row.on('pointerdown', () => this.scene.start(game.key, {}));
         });
 
         this.add
