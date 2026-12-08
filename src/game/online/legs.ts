@@ -2,6 +2,7 @@
 // cevabı buradan alır. Ağ ya da ekran kodu yok (ADR 0001).
 
 import type { MatchSnapshot, TeamRace } from './MatchState.ts';
+import type { PlayerId } from './domain.ts';
 
 /** token: o Etabın anahtarı (legToken); gameKey: Etabın Mini Oyununun sahne anahtarı. */
 export type LegToPlay = { token: string; race: TeamRace; gameKey: string };
@@ -14,12 +15,12 @@ export const legToken = (match: MatchSnapshot, race: Pick<TeamRace, 'teamId' | '
     `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
 
 /** Yarış sürüyor ve elenmemiş bir Takımın sırası bu Oyuncuda mı (o an bir Etabın Mini Oyununu oynuyor mu)? */
-export function isRunning(match: MatchSnapshot | null, playerId: string): boolean {
+export function isRunning(match: MatchSnapshot | null, playerId: PlayerId): boolean {
     return currentLeg(match, playerId) !== null;
 }
 
 /** Yarış sürüyorsa ve elenmemiş Takımının sırası bu Oyuncudaysa oynadığı Etap; değilse null. */
-export function currentLeg(match: MatchSnapshot | null, playerId: string): LegToPlay | null {
+export function currentLeg(match: MatchSnapshot | null, playerId: PlayerId): LegToPlay | null {
     if (match?.phase !== 'racing') return null;
     const race = match.races.find(r => r.runner === playerId && !r.out);
     if (!race) return null;
@@ -31,7 +32,7 @@ export function currentLeg(match: MatchSnapshot | null, playerId: string): LegTo
  * @param lastFinished Bu cihazda en son bitirilen Etabın anahtarı. Etap bitince Oda Sahibinin onayı gelene kadar
  *   sıra hâlâ bu Oyuncuda görünür; o Etap ikinci kez açılmasın diye atlanır.
  */
-export function legToPlayNow(match: MatchSnapshot | null, myId: string, lastFinished: string): LegToPlay | null {
+export function legToPlayNow(match: MatchSnapshot | null, myId: PlayerId, lastFinished: string): LegToPlay | null {
     const leg = currentLeg(match, myId);
     if (!leg || leg.token === lastFinished) return null;
     return leg;
@@ -41,7 +42,7 @@ export function legToPlayNow(match: MatchSnapshot | null, myId: string, lastFini
  * Takımın o Etabını kim oynadı, oynuyor ya da oynayacak. Biten Etabı bitiren Oyuncu (Devir olmadıysa sıradaki
  * değil), süren Etabı sırası gelen Oyuncu (sıradaki bağlı değilse başkası), gelecek Etabı Etap sırasındaki Oyuncu.
  */
-export function playerOfLeg(match: MatchSnapshot, race: TeamRace, leg: number): string {
+export function playerOfLeg(match: MatchSnapshot, race: TeamRace, leg: number): PlayerId {
     if (leg < race.leg) {
         const finished = match.legs.find(record => record.leg === leg && record.teamId === race.teamId);
         return finished?.player ?? race.order[leg];

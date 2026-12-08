@@ -2,6 +2,7 @@
 // Ağ ya da ekran kodu yok (ADR 0001).
 
 import type { RoomSnapshot } from './RoomState.ts';
+import type { PlayerId, TeamId } from './domain.ts';
 import { playerById, teamName, teamOf } from './roomLookup.ts';
 import { ACCENT, ALERT, MUTED, teamColor } from '../ui/palette.ts';
 
@@ -11,10 +12,10 @@ export const SPECTATOR_TEXT = 'İzleyicisin: yarışı izle, Tepki gönder';
 export type GameName = (key: string | undefined) => string;
 
 /** teamId: bant bu Takımın renginde; null ise nötr (İzleyici ya da elenmiş Takım). */
-export type StatusBand = { text: string; teamId: number | null };
+export type StatusBand = { text: string; teamId: TeamId | null };
 
 /** Yarışta bu Oyuncunun durumu: sırası mı, kim oynuyor, sırası kaç Etap sonra. */
-export function statusBand(room: RoomSnapshot, myId: string, gameName: GameName): StatusBand {
+export function statusBand(room: RoomSnapshot, myId: PlayerId, gameName: GameName): StatusBand {
     const match = room.match!;
     const race = match.races.find(r => r.order.includes(myId));
     if (!race) return { text: SPECTATOR_TEXT, teamId: null };
@@ -32,7 +33,7 @@ export function statusBand(room: RoomSnapshot, myId: string, gameName: GameName)
 export type MatchOverSummary = { headline: string; detail: string; color: number };
 
 /** Maç sonu: Takımdaki Oyuncuya ZAFER ya da MAĞLUBİYET, İzleyiciye kazanan; altında Maçın neden bittiği. */
-export function matchOverSummary(room: RoomSnapshot, myId: string): MatchOverSummary {
+export function matchOverSummary(room: RoomSnapshot, myId: PlayerId): MatchOverSummary {
     const match = room.match!;
     const winner = match.winner;
     const myTeam = teamOf(room, myId);

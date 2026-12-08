@@ -3,6 +3,7 @@
 
 import { legResult, winsMatchWithRound, type TeamRace } from './MatchState.ts';
 import type { RoomSnapshot } from './RoomState.ts';
+import type { Ms, PlayerId } from './domain.ts';
 import type { Card } from '../minigames/LegHost.ts';
 import { legToken } from './legs.ts';
 import { playerById, teamName, teamOf } from './roomLookup.ts';
@@ -30,7 +31,7 @@ export const short = (value: string, max: number) =>
  * @param race Oyuncunun Takımının, Etap bitmeden önceki yarışı.
  * @param legMs Oyuncunun ölçtüğü Etap Süresi.
  */
-export function legResultCard(room: RoomSnapshot, myId: string, race: TeamRace, legMs: number): LegResultCard {
+export function legResultCard(room: RoomSnapshot, myId: PlayerId, race: TeamRace, legMs: Ms): LegResultCard {
     const match = room.match!;
     const time = seconds(legMs);
     const nextLeg = race.leg + 1;
@@ -56,7 +57,7 @@ export function legResultCard(room: RoomSnapshot, myId: string, race: TeamRace, 
  * Mini Oyunun ortasındaki Oyuncuya: Turu (ya da Maçı) başka bir Takım bitirdi ya da diğer Takımlar Odadan ayrıldı.
  * Kaybettiğini renkli şeritte söyler.
  */
-export function roundEndCard(room: RoomSnapshot, myId: string): Card {
+export function roundEndCard(room: RoomSnapshot, myId: PlayerId): Card {
     const match = room.match!;
     const over = match.phase === 'matchOver';
     const myTeam = teamOf(room, myId);

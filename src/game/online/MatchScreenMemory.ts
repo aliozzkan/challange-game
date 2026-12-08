@@ -4,7 +4,7 @@
 // çizer. Ağ ya da ekran kodu yok (ADR 0001).
 
 import { COUNTDOWN_MS, ROUND_END_MS, ROUND_INTRO_MS, type MatchPhase, type MatchSnapshot } from './MatchState.ts';
-import type { Ms } from './domain.ts';
+import type { Ms, PlayerId, TeamId } from './domain.ts';
 import type { Card } from '../minigames/LegHost.ts';
 import { currentLeg, legToPlayNow, type LegToPlay } from './legs.ts';
 import type { LegResultCard } from './matchCards.ts';
@@ -19,13 +19,13 @@ export type Stage = MatchPhase | 'finalRound';
 export type ViewKey = { stage: Stage; matchId: string; round: number };
 
 /** Bu cihazın Oyuncusu; teamId: İzleyiciyse null. */
-export type Me = { id: string; teamId: number | null };
+export type Me = { id: PlayerId; teamId: TeamId | null };
 
 /** tabAlert: sekme arka plandaysa başlık yanıp söner (sound.ts alertTurn). Diğerleri sound.ts'teki ses adları. */
 export type Cue = 'go' | 'turn' | 'roundWin' | 'roundLose' | 'victory' | 'defeat' | 'tabAlert';
 
-/** Mini Oyunun açılışı: geri sayım (ms; 0 ise yok) ve geri sayım sırasında gösterilecek kart. */
-export type LegStart = { countdownMs: number; notice?: Card };
+/** Mini Oyunun açılışı: geri sayım (0 ise yok) ve geri sayım sırasında gösterilecek kart. */
+export type LegStart = { countdownMs: Ms; notice?: Card };
 
 export const viewKeyOf = (match: MatchSnapshot, stage: Stage): ViewKey => ({
     stage,
@@ -57,15 +57,14 @@ export class MatchScreenMemory {
     private introCountdownLeg = '';
     private lastFinishedLeg = '';
     private notice: { token: string; card: Card } | null = null;
-    private readonly finalRoundSince = new Map<string, number>();
+    private readonly finalRoundSince = new Map<string, Ms>();
     private played: { match: string; games: string[] } = { match: '', games: [] };
 
     /**
      * Ekranda çizilecek aşama. Maç Hedef Sayıyla bittiyse önce ROUND_END_MS boyunca finalRound, sonra matchOver;
      * süre bu Maç için stage'in ilk sorulduğu andan sayılır.
-     * @param now epoch milisaniye
      */
-    stage(match: MatchSnapshot, now: number): Stage {
+    stage(match: MatchSnapshot, now: Ms): Stage {
         if (match.endReason !== 'target_reached') return match.phase;
         if (!this.finalRoundSince.has(match.id)) this.finalRoundSince.set(match.id, now);
         return this.finalRoundEnded(match, now) ? 'matchOver' : 'finalRound';
@@ -88,7 +87,7 @@ export class MatchScreenMemory {
         return null;
     }
 
-    private finalRoundEnded(match: MatchSnapshot, now: number) {
+    private finalRoundEnded(match: MatchSnapshot, now: Ms) {
         const since = this.finalRoundSince.get(match.id);
         return since !== undefined && now - since >= ROUND_END_MS;
     }
@@ -97,9 +96,8 @@ export class MatchScreenMemory {
      * Şimdi çalınacak sesler ve uyarılar; her biri bu cihazda bir kez döner. Ekran açık olmasa da (sekme arka planda,
      * ağdan gelen her değişiklikte) sorulabilir. BAŞLA yalnızca Tur Açılışından yarışa geçiş görülünce; Tur ve Maç
      * sesi yalnızca Takımdaki Oyuncuya; Hedef Sayıyla biten Maçın sesi Final Turu gösterildikten sonra.
-     * @param now epoch milisaniye
      */
-    cues(match: MatchSnapshot, me: Me, now: number): Cue[] {
+    cues(match: MatchSnapshot, me: Me, now: Ms): Cue[] {
         const cues: Cue[] = [];
         if (this.raceJustStarted(match, me)) cues.push('go');
         const leg = this.legToPlay(match, me.id);
@@ -132,7 +130,7 @@ export class MatchScreenMemory {
     }
 
     /** Bu Oyuncunun şimdi açması gereken Etap; bu cihazda bitirilmiş ve Oda Sahibinin onayı bekleyen Etap değil. */
-    legToPlay(match: MatchSnapshot | null, myId: string): LegToPlay | null {
+    legToPlay(match: MatchSnapshot | null, myId: PlayerId): LegToPlay | null {
         return legToPlayNow(match, myId, this.lastFinishedLeg);
     }
 

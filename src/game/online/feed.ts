@@ -4,19 +4,20 @@
 import { isRunning } from './legs.ts';
 import type { MatchSnapshot } from './MatchState.ts';
 import type { RoomSnapshot } from './RoomState.ts';
+import type { PlayerId, TeamId } from './domain.ts';
 import { playerById } from './roomLookup.ts';
 
 /** off: Oyuncu Canlı Yayını kapattı (cihazda hatırlanır). teamId: İzleyicinin seçtiği Takım; null ise lider. */
-export type FeedPrefs = { off: boolean; teamId: number | null };
+export type FeedPrefs = { off: boolean; teamId: TeamId | null };
 
 /**
  * İzlenen: hangi Takımın hangi Oyuncusu. live false ise o Oyuncunun Canlı Yayını olamaz (ör. bot);
  * ekran yine onu gösterir ama bağlantı kurulmaz.
  */
-export type WatchTarget = { teamId: number; runner: string; live: boolean };
+export type WatchTarget = { teamId: TeamId; runner: PlayerId; live: boolean };
 
 /** Bu Oyuncu şu an kimi izlemeli? Kimseyi izlemiyorsa null. */
-export function watchTarget(room: RoomSnapshot, me: string, prefs: FeedPrefs): WatchTarget | null {
+export function watchTarget(room: RoomSnapshot, me: PlayerId, prefs: FeedPrefs): WatchTarget | null {
     if (prefs.off) return null;
     // Canlı Yayın yalnızca yarış sırasında var; Tur Açılışında, Tur Sonunda ve Maç sonunda herkes aynı ekranı görür.
     const match = room.match;
@@ -24,7 +25,7 @@ export function watchTarget(room: RoomSnapshot, me: string, prefs: FeedPrefs): W
     const player = playerById(room, me);
     if (!player) return null;
     // Takım üyesi yalnızca kendi Takımını izler; İzleyici seçtiği Takımı, seçmediyse ya da o Takım elendiyse lideri.
-    const alive = (teamId: number | null) => match.races.find(r => r.teamId === teamId && !r.out);
+    const alive = (teamId: TeamId | null) => match.races.find(r => r.teamId === teamId && !r.out);
     const race = player.teamId !== null ? alive(player.teamId) : (alive(prefs.teamId) ?? alive(leader(match)));
     if (!race || race.runner === me) return null;
     const bot = playerById(room, race.runner)?.bot === true;
@@ -33,7 +34,7 @@ export function watchTarget(room: RoomSnapshot, me: string, prefs: FeedPrefs): W
 
 /** Bu cihazın Canlı Yayın tercihi ve İzleyicinin Takım seçimi. Ağ kodu yok; bağlantıları FeedViewer kurar. */
 export class FeedChoice {
-    private teamId: number | null = null;
+    private teamId: TeamId | null = null;
     private matchId = '';
 
     constructor(private off: boolean) {}
@@ -47,7 +48,7 @@ export class FeedChoice {
     }
 
     /** İzleyici başka bir Takımın Canlı Yayınına geçer. Takım üyesi için etkisizdir. */
-    chooseTeam(teamId: number) {
+    chooseTeam(teamId: TeamId) {
         this.teamId = teamId;
     }
 
@@ -55,7 +56,7 @@ export class FeedChoice {
      * Odanın bu hâlinde kimi izlemeli; İzleyicinin Takım seçimini de Odaya uydurur. Seçim her Maçta sıfırlanır.
      * Takım seçmemiş İzleyici lideri izler ve o Takım seçimi olur: lider sonra değişse de İzleyici aynı Takımda kalır.
      */
-    follow(room: RoomSnapshot, me: string): WatchTarget | null {
+    follow(room: RoomSnapshot, me: PlayerId): WatchTarget | null {
         const matchId = room.match?.id ?? '';
         if (matchId !== this.matchId) {
             this.matchId = matchId;
@@ -69,7 +70,7 @@ export class FeedChoice {
 }
 
 // En çok Sayısı olan, elenmemiş Takım. Berabere kalanlardan ilki.
-function leader(match: MatchSnapshot): number | null {
+function leader(match: MatchSnapshot): TeamId | null {
     const alive = match.races.filter(r => !r.out);
     if (alive.length === 0) return null;
     return alive.reduce((best, r) => (match.scores[r.teamId] > match.scores[best.teamId] ? r : best)).teamId;
@@ -79,7 +80,7 @@ function leader(match: MatchSnapshot): number | null {
  * Bu Oyuncunun isteği hiç kabul edilebilir mi? Rakip Takımlar birbirinin Canlı Yayınını görmez; Takım arkadaşı ve
  * İzleyici kabul edilir. Sıranın gelip gelmediğine bakmaz: istek, Etap başlamadan da gelebilir ve bekletilir.
  */
-export function mayAsk(room: RoomSnapshot, viewer: string, runner: string): boolean {
+export function mayAsk(room: RoomSnapshot, viewer: PlayerId, runner: PlayerId): boolean {
     const v = playerById(room, viewer);
     const r = playerById(room, runner);
     if (!v || !r || viewer === runner) return false;
@@ -87,29 +88,29 @@ export function mayAsk(room: RoomSnapshot, viewer: string, runner: string): bool
 }
 
 /** Oynayan, izlemek isteyen bu Oyuncuya şu an Canlı Yayınını vermeli mi? */
-export function mayWatch(room: RoomSnapshot, viewer: string, runner: string): boolean {
+export function mayWatch(room: RoomSnapshot, viewer: PlayerId, runner: PlayerId): boolean {
     return mayAsk(room, viewer, runner) && isRunning(room.match, runner);
 }
 
 /** İzleyen tarafın o anki hâli. streamFrom: görüntüsü gelen Oyuncu; Devirde bir süre eski oynayan olabilir. */
-export type WatchState = { target: WatchTarget | null; streamFrom: string | null };
+export type WatchState = { target: WatchTarget | null; streamFrom: PlayerId | null };
 
 /**
  * Canlı Yayın penceresinin gösterdiği. runner: başlıktaki ve yedek görünümdeki Oyuncu; gameKey: onun Etabının Mini
  * Oyunu; stream: görüntü geliyor mu; teams: İzleyicinin Takım düğmeleri (Takım üyesine boş); progress: 0 ile 1 arası.
  */
 export type FeedView = {
-    teamId: number;
-    runner: string;
+    teamId: TeamId;
+    runner: PlayerId;
     gameKey: string;
     live: boolean;
     stream: boolean;
-    teams: number[];
+    teams: TeamId[];
     progress: number;
 };
 
 /** Pencerede ne görünmeli? Yarış sürmüyorsa ya da kimse izlenmiyorsa null. */
-export function feedView(room: RoomSnapshot, me: string, feed: WatchState): FeedView | null {
+export function feedView(room: RoomSnapshot, me: PlayerId, feed: WatchState): FeedView | null {
     const { target, streamFrom } = feed;
     const match = room.match;
     const race = match?.races.find(r => r.teamId === target?.teamId);

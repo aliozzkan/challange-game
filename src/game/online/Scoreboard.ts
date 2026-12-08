@@ -4,6 +4,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import type { RoomSnapshot } from './RoomState.ts';
+import type { Ms, PlayerId, Score, TeamId } from './domain.ts';
 import { isTeamOut, matchTeamIds, teamName, teamOf } from './roomLookup.ts';
 import { standings } from './standings.ts';
 import { ACCENT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../ui/palette.ts';
@@ -44,11 +45,11 @@ export type ScoreboardOptions = {
      * eklenir ve sıra değiştiyse satırlar yer değiştirir. Verilmezse ya da Turu alan Takım yoksa tablo son Sayılarla
      * çizilir.
      */
-    roundPointsAfter?: number;
+    roundPointsAfter?: Ms;
 };
 
 type Row = {
-    teamId: number;
+    teamId: TeamId;
     container: GameObjects.Container;
     rank: GameObjects.Text;
     score: GameObjects.Text;
@@ -57,9 +58,9 @@ type Row = {
 };
 
 // Eşit Sayılı Takımlar aynı sırayı paylaşır.
-const rankOf = (scores: Record<number, number>, ids: number[], id: number) =>
+const rankOf = (scores: Record<TeamId, Score>, ids: TeamId[], id: TeamId) =>
     1 + ids.filter(other => scores[other] > scores[id]).length;
-const gapText = (scores: Record<number, number>, ids: number[], id: number) => {
+const gapText = (scores: Record<TeamId, Score>, ids: TeamId[], id: TeamId) => {
     const gap = Math.max(...ids.map(other => scores[other])) - scores[id];
     return gap === 0 ? 'LİDER' : `-${gap}`;
 };
@@ -74,7 +75,7 @@ export function scoreboard(
     y: number,
     w: number,
     room: RoomSnapshot,
-    myId: string,
+    myId: PlayerId,
     options: ScoreboardOptions = {}
 ) {
     const match = room.match;
