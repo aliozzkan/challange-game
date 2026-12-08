@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { legResult, MatchState } from '../src/game/prototype/online/MatchState.ts';
+import { firstLegOf, legResult, MatchState } from '../src/game/prototype/online/MatchState.ts';
 
 // Takım başına Oyuncular (Kırmızı 0, Mavi 1, ...). Etap sırası karıştırılmasın diye random hep 0,999 döner.
 function match ({ teams = [['r1', 'r2'], ['b1', 'b2']], target = 3, offline = [] as string[] } = {}) {
@@ -89,4 +89,25 @@ test('Hiçbir Etap rakipli tamamlanmadıysa Etap Kralı yoktur', () => {
     state.beginRace();
     state.completeLeg('r1', 4000);
     assert.equal(state.snapshot().legKing, null);
+});
+
+test('Tur Açılışında Oyuncunun ilk Etabı, Etap sırasındaki yeridir', () => {
+    const { state } = match();
+    const { races } = state.snapshot();
+    assert.equal(firstLegOf(races, 'r1'), 0);
+    assert.equal(firstLegOf(races, 'r2'), 1);
+});
+
+test('Etap sırasındaki ilk Oyuncu bağlı değilse ilk Etabı ondan sonraki bağlı Oyuncu oynar', () => {
+    const { state } = match({ teams: [['r1', 'r2', 'r3'], ['b1', 'b2']], offline: ['r1'] });
+    const { races } = state.snapshot();
+    assert.equal(firstLegOf(races, 'r2'), 0);
+    assert.equal(firstLegOf(races, 'r3'), 2);
+});
+
+test('İzleyicinin ve elenmiş Takımın Oyuncusunun Etabı yoktur', () => {
+    const { state } = match({ teams: [['r1'], ['b1'], ['g1']], offline: ['g1'] });
+    const { races } = state.snapshot();
+    assert.equal(firstLegOf(races, 'izleyici'), null);
+    assert.equal(firstLegOf(races, 'g1'), null);
 });

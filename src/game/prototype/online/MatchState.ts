@@ -21,6 +21,17 @@ export type TeamRace = {
 };
 
 /**
+ * Oyuncunun bu Turda oynayacağı ilk Etap (0'dan); İzleyici ya da elenmiş Takımın Oyuncusuysa null.
+ * Etap sırasındaki yeri yetmez: sıradaki ilk Oyuncu bağlı değilse ilk Etabı ondan sonraki bağlı Oyuncu oynar
+ * (runner).
+ */
+export function firstLegOf (races: TeamRace[], playerId: string): number | null {
+    const race = races.find(r => r.order.includes(playerId) && !r.out);
+    if (!race) return null;
+    return race.runner === playerId ? race.leg : race.order.indexOf(playerId);
+}
+
+/**
  * Tamamlanan bir Etap. ms: Oyuncunun kendi cihazında ölçüp bildirdiği Etap Süresi (ADR 0002 eki);
  * bilinmiyorsa null ve o Etap Etap Sonucu sıralamasına girmez.
  */

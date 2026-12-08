@@ -15,7 +15,7 @@
 import { GameObjects, Scene, Time } from 'phaser';
 import { RoomSession } from './Room';
 import type { RoomSnapshot } from './RoomState';
-import { legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState';
+import { firstLegOf, legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState';
 import { gameName } from '../picker/games';
 import type { Card, MatchRun, MiniGame } from '../picker/MiniGame';
 import { STRIP_HEIGHT } from './RaceStrip';
@@ -466,12 +466,13 @@ export class Match extends Scene {
     // İlk Etabı oynayan kuralları burada okur; onun Mini Oyunu ayrı bir geri sayım olmadan açılır.
     private buildRoundIntro (match: MatchSnapshot) {
         const me = this.session.myId;
-        const myRace = match.races.find(r => r.order.includes(me) && !r.out);
-        const myIndex = myRace ? myRace.order.indexOf(me) : -1;
-        const myGame = gameName(match.games[myIndex]);
-        if (!myRace) this.band('İzleyicisin: yarışı izle, Tepki gönder', PANEL);
-        else this.band(myIndex === 0 ? `İlk Etap sende: ${myGame}` : `Sen ${myIndex + 1}. Etaptasın: ${myGame}`, ACCENT, { head: true });
-        const rules = myIndex === 0 ? this.rules(match.games[0]) : '';
+        const myLeg = firstLegOf(match.races, me);
+        if (myLeg === null) this.band('İzleyicisin: yarışı izle, Tepki gönder', PANEL);
+        else {
+            const myGame = gameName(match.games[myLeg]);
+            this.band(myLeg === 0 ? `İlk Etap sende: ${myGame}` : `Sen ${myLeg + 1}. Etaptasın: ${myGame}`, ACCENT, { head: true });
+        }
+        const rules = myLeg === 0 ? this.rules(match.games[0]) : '';
 
         const left = AREA_X;
         const nameWidth = 150;
