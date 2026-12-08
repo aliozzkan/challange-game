@@ -1,4 +1,4 @@
-// Karşıya Geç Mini Oyunu. Ok tuşlarıyla kare kare ilerle, 5 şeritli yolu 3 kez geç.
+// Karşıya Geç Mini Oyunu. Ok tuşlarıyla kare kare ilerle, şeritli yolu birkaç kez geç.
 // Başarısız olmak yok: araca çarpan kısa bir kilitten sonra yolun başına döner.
 // Trafik CrossingRules'ta; oyuncunun yürümesi ve çarpışma burada.
 
@@ -18,7 +18,7 @@ const FIRST_ROW_Y = 200;
 export const CROSSINGS_TO_WIN = 3;
 const CAR_H = 44;
 const PLAYER_SIZE = 40;
-// Çarpışmada oyuncu karesinin yarı boyu: çizilen kareden her yanda 2 piksel dar, araca sıyırmak çarpma sayılmaz.
+// Çarpışmada oyuncu karesinin yarı boyu: çizilen kareden biraz dar, araca sıyırmak çarpma sayılmaz.
 const PLAYER_HIT_HALF = 18;
 const PLAYER_DEPTH = 5;
 const ROAD = 0x2a2f3c;

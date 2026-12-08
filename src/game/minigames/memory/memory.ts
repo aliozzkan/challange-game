@@ -7,7 +7,7 @@ import { randomBelow } from '../../random.ts';
 import { YELLOW } from '../colors.ts';
 import { RoundGame } from '../RoundGame.ts';
 
-// 8. Sayıyı Aklında Tut: 6 haneli sayı 2 saniye görünür, sonra yaz.
+// 8. Sayıyı Aklında Tut: sayı kısa süre görünür, sonra yaz.
 export const NUMBER_MEMORY_ROUNDS = 3;
 const SIX_DIGITS = { min: 100_000, max: 999_999 } as const;
 const SHOW_MS = 2000;

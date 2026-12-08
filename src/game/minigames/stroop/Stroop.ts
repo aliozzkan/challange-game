@@ -47,7 +47,7 @@ export class Stroop extends MiniGame {
     }
 
     private choose(color: StroopColor) {
-        // Başarısız olmak yok ama yanlış cevap zaman kaybettirir: oyun 1 saniye kilitlenir.
+        // Başarısız olmak yok ama yanlış cevap zaman kaybettirir: oyun kilitlenir.
         if (this.rules.answer(color) === 'wrong') return this.miss(WRONG_PENALTY_MS);
         if (this.rules.isFinished) return this.win();
         this.renderQuestion();

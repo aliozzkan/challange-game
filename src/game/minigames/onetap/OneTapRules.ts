@@ -18,7 +18,7 @@ const PIN_GAP = 0.17; // iki iğne arasında olması gereken en küçük açı (
 const STARTING_PINS = 3;
 const STARTING_PIN_JITTER = 0.6; // hazır iğnelerin eşit aralıktan en çok ne kadar saptığı (radyan)
 
-/** Oyun boş daireyle başlamasın: aralıklı 3 iğne hazır gelir. Açılar daireye göre. */
+/** Oyun boş daireyle başlamasın: aralıklı birkaç iğne hazır gelir. Açılar daireye göre. */
 export function startingPins(random: Random = Math.random): number[] {
     const start = random() * TAU;
     return Array.from({ length: STARTING_PINS }, (_, i) =>

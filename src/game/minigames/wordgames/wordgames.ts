@@ -40,7 +40,7 @@ const upper = (s: string) => s.toLocaleUpperCase('tr');
 const MID_X = WIDTH / 2;
 const WORD_SIZE = 96;
 
-// 14. Karışık Harfler: harfleri karışık kelimeyi yaz. 4 saniye takılırsan sıradaki harf kendiliğinden açılır.
+// 14. Karışık Harfler: harfleri karışık kelimeyi yaz. Takılırsan bir süre sonra sıradaki harf kendiliğinden açılır.
 export const ANAGRAM_WORDS = 4;
 export const HINT_AFTER_MS = 4000;
 const ANAGRAM_MIN_LETTERS = 5;

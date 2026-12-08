@@ -1,4 +1,4 @@
-// Kutu İtme Mini Oyunu. Ok tuşlarıyla yürü, kutuları iterek sarı noktalara yerleştir. 2 bölüm.
+// Kutu İtme Mini Oyunu. Ok tuşlarıyla yürü, kutuları iterek sarı noktalara yerleştir.
 // Başarısız olmak yok: kutuyu köşeye sıkıştıran R ile bölümü baştan alır; bedeli kaybettiği zaman.
 // Kurallar SokobanRules'ta; bu dosya çizer ve girdiyi iletir.
 

@@ -12,7 +12,7 @@ import { MIDDLE } from '../../ui/widgets.ts';
 
 const MID_X = WIDTH / 2;
 
-// 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
+// 18. Tuşa Abanma: BOŞLUK'a art arda bas.
 export const MASH_PRESSES = 40;
 const MASH_Y = 400;
 const MASH_TRACK = { w: 608, h: 68 } as const;
@@ -42,7 +42,7 @@ export class Mash extends MiniGame {
     }
 }
 
-// 19. Ok Dizisi: 20 oku sırayla bas.
+// 19. Ok Dizisi: okları sırayla bas.
 export const ARROW_COUNT = 20;
 const ARROWS: Record<string, string> = { ArrowLeft: '←', ArrowUp: '↑', ArrowRight: '→', ArrowDown: '↓' };
 const ARROW_GRID = { columns: 10, pitchX: 84, pitchY: 130, top: 330, size: 64 } as const;

@@ -11,7 +11,7 @@ import { MIDDLE } from '../ui/widgets.ts';
 const ROWS_PER_COLUMN = 15;
 const ROW = { w: 320, h: 35, textInset: 12, textSize: 20 } as const;
 const COLUMN_W = 336;
-// Üç sütun, ekranın ortasında: 45 oyuna kadar sığar.
+// Üç sütun, ekranın ortasında.
 const FIRST_COLUMN_X = WIDTH / 2 - COLUMN_W;
 const FIRST_ROW_Y = 108;
 const ROW_PITCH = 41;

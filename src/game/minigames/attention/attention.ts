@@ -6,7 +6,7 @@ import { oddOneRound, ODD_ONE_CELLS, sameShapeRound, type Cell } from './Attenti
 import { BOX, HINT, WHITE, YELLOW } from '../colors.ts';
 import { RoundGame } from '../RoundGame.ts';
 
-// 1. Farklı Olanı Bul: 30 karakterden biri farklı.
+// 1. Farklı Olanı Bul: karakterlerden biri farklı.
 export const ODD_ONE_ROUNDS = 6;
 const ODD_ONE_GRID = { columns: 6, pitchX: 120, pitchY: 105, top: 200, size: 60 } as const;
 const ODD_ONE_LEFT = WIDTH / 2 - ((ODD_ONE_GRID.columns - 1) / 2) * ODD_ONE_GRID.pitchX;

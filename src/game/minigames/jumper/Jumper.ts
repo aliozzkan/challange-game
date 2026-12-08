@@ -16,7 +16,7 @@ const PLATFORM_W = 110;
 const PLATFORM_H = 18;
 const PLAYER_SIZE = 36;
 const PLAYER_DEPTH = 5;
-// Karakterin ortası platformun kenarından en çok bu kadar dışarıdayken basabilir; yarı boyundan (18) az, yani
+// Karakterin ortası platformun kenarından en çok bu kadar dışarıdayken basabilir; yarı boyundan az, yani
 // platformun ucuna yalnızca köşesiyle değen düşer.
 const LANDING_REACH = 14;
 const STEP = 135; // iki platform arası yükseklik

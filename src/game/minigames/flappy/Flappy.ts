@@ -1,4 +1,4 @@
-// Kanat Çırp Mini Oyunu. Tek tuşla havada kal, 5 kapının boşluğundan geç.
+// Kanat Çırp Mini Oyunu. Tek tuşla havada kal, kapıların boşluğundan geç.
 // Başarısız olmak yok: kapıya ya da yere çarpan kısa bir kilitten sonra o kapının biraz gerisinden devam eder.
 // Kapıların yeri sabit (rastgele değil): aynı Etapta bütün Takımlar aynı parkuru uçar.
 // Kural ve çizim aynı dosyada: durum alanlarda tutulur, render() çizer; ortak geometri arcade/geometry.ts'te.

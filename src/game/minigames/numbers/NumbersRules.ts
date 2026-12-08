@@ -6,7 +6,7 @@ import { pick, randomBelow, shuffle, type Random } from '../../random.ts';
 export type Question = { label: string; answer: number };
 
 const SMALLEST_OPERAND = 2;
-const OPERAND_CHOICES = 8; // işlenenler 2–9
+const OPERAND_CHOICES = 8;
 const OPERATIONS: ((a: number, b: number) => Question)[] = [
     (a, b) => ({ label: `${a} + ${b}`, answer: a + b }),
     (a, b) => ({ label: `${a} × ${b}`, answer: a * b }),
