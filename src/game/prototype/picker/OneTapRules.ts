@@ -4,10 +4,10 @@ import { randomBelow, type Random } from '../../random.ts';
 
 export const TAU = Math.PI * 2;
 
-export const normalizeAngle = (angle: number) => ((angle % TAU) + TAU) % TAU;
+const normalizeAngle = (angle: number) => ((angle % TAU) + TAU) % TAU;
 
-/** İki açı arasındaki en kısa uzaklık (350° ile 10° arası 20°'dir, 340° değil). */
-export const angleGap = (a: number, b: number) => {
+// İki açı arasındaki en kısa uzaklık (350° ile 10° arası 20°'dir, 340° değil).
+const angleGap = (a: number, b: number) => {
     const d = normalizeAngle(a - b);
     return Math.min(d, TAU - d);
 };
