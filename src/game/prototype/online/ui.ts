@@ -60,7 +60,13 @@ export function prepareArt (scene: Scene) {
     AVATARS.forEach((art, i) => pixelTexture(scene, `avatar-${i}`, art, PIXEL_BASE));
     REACTIONS.forEach((art, i) => pixelTexture(scene, `reaction-${i}`, art));
     pixelTexture(scene, 'crown', CROWN);
+    pixelTexture(scene, 'eye', EYE);
 }
+
+// Canlı Yayının izlenme sayacındaki göz.
+const EYE: PixelArt = { name: 'Göz', palette: { k: '#1b1b1b', w: '#fffaf0' }, rows: [
+    '...kkk...', '.kkwwwkk.', 'kwwkkkwwk', 'kwwkkkwwk', '.kkwwwkk.', '...kkk...'
+] };
 
 // Etap Kralının tacı.
 const CROWN: PixelArt = { name: 'Taç', palette: { y: '#e4a400', r: '#d7263d', k: '#1b1b1b', w: '#fff1c2' }, rows: [

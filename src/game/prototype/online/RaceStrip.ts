@@ -1,6 +1,7 @@
 // PROTOTİP: Yarış şeridi. Oyuncu Mini Oyun oynarken ekranın üstünde duran ince şerit:
 // her Takım bir kulvar, her nokta bir Etap, Takımın konum işareti o Etabı oynayan Oyuncunun Avatarı.
 // Oynayan Oyuncu göz ucuyla önde mi geride mi olduğunu görür; gelen Tepkiler şeridin sağında küçük uçuşur.
+// "Bitiş"in sağında izlenme sayacı (👁 N): Canlı Yayınını şu an kaç kişinin aldığı. Kimse izlemiyorsa görünmez.
 //
 // Bu ayrı bir sahne ve Mini Oyun sahnesiyle AYNI ANDA çalışır (Phaser birden fazla sahneyi üst üste çizebilir).
 // Böylece hiçbir Mini Oyunun şeritten haberi olması gerekmez.
@@ -12,11 +13,18 @@ import { ACCENT, avatar, enterScene, floatReaction, hex, INK, label, MUTED, PANE
 export const STRIP_HEIGHT = 88;   // şeridin yüksekliği; Mini Oyun bunun altına sığdırılır
 const TRACK_LEFT = 300;
 const TRACK_RIGHT = 770;
+const MID_Y = STRIP_HEIGHT / 2 - 2;  // "Bitiş" ve izlenme sayacının dikey ortası
+const FINISH_X = TRACK_RIGHT + 14;   // "Bitiş" yazısının solu
+const VIEWERS_X = 840;               // izlenme sayacının solu: "Bitiş"ten sonra; iki haneli sayıyla da ~894'te biter
+const REACTIONS_X = 910;             // gelen Tepkiler bu x'ten başlayıp REACTIONS_SPREAD kadar sağa dağılır (sayacın sağı)
+const REACTIONS_SPREAD = 50;
 
 export class RaceStrip extends Scene {
     private session!: RoomSession;
     private drawn: GameObjects.GameObject[] = [];
     private lastSeen = '';   // en son çizilen durumun özeti; değişmediyse yeniden çizmeyiz
+    private viewers!: GameObjects.Container;   // izlenme sayacı (Takım arkadaşları + İzleyiciler); yarış durumu değişince yeniden çizilmez
+    private viewerCount!: GameObjects.Text;
 
     constructor () {
         super('RaceStrip');
@@ -41,8 +49,21 @@ export class RaceStrip extends Scene {
         soundButton(this, 1012, 10, [1, 0]);
         // Oynayan Oyuncu Tepki gönderemez ama gelenleri burada küçük görür; oyunun alanına girmez.
         this.session.onReaction = (_from, reaction) => {
-            if (this.sys.isActive()) floatReaction(this, 900 + Math.random() * 60, STRIP_HEIGHT - 14, reaction, 2);
+            if (this.sys.isActive()) floatReaction(this, REACTIONS_X + Math.random() * REACTIONS_SPREAD, STRIP_HEIGHT - 14, reaction, 2);
         };
+        // İzlenme sayacı: sayı değişince yalnızca yazı değişir; ses ve animasyon yok.
+        this.viewerCount = label(this, 26, 0, '', 20, { head: true, origin: [0, 0.5] });
+        this.viewers = this.add.container(VIEWERS_X, MID_Y, [
+            this.add.image(0, 0, 'eye').setOrigin(0, 0.5).setScale(2.5), this.viewerCount
+        ]);
+        const feed = this.session.feed;
+        const showViewers = () => {
+            this.viewerCount.setText(String(feed.viewers));
+            this.viewers.setVisible(feed.viewers > 0);
+        };
+        feed.onViewers = showViewers;
+        showViewers();
+        this.events.once('shutdown', () => { feed.onViewers = () => {}; });
     }
 
     update () {
@@ -98,6 +119,6 @@ export class RaceStrip extends Scene {
             const runner = players.find(p => p.id === race.runner);
             this.keep(avatar(this, position, y, runner?.avatar ?? 0, icon, color).setAlpha(alpha));
         });
-        this.keep(label(this, TRACK_RIGHT + 14, STRIP_HEIGHT / 2 - 2, 'Bitiş', 20, { head: true, color: hex(MUTED), origin: [0, 0.5] }));
+        this.keep(label(this, FINISH_X, MID_Y, 'Bitiş', 20, { head: true, color: hex(MUTED), origin: [0, 0.5] }));
     }
 }
