@@ -13,16 +13,37 @@ import { prepareArt } from '../../ui/art.ts';
 import { ACCENT, hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { enterScene } from '../../ui/transitions.ts';
 import { avatar, floatReaction, label, soundButton } from '../../ui/widgets.ts';
+import { HEIGHT, WIDTH } from '../../display.ts';
 
 /** Mini Oyun bunun altına sığdırılır. */
 export const STRIP_HEIGHT = 88;
 const TRACK_LEFT = 300;
 const TRACK_RIGHT = 770;
 const MID_Y = STRIP_HEIGHT / 2 - 2; // "Bitiş" ve izlenme sayacının dikey ortası
-const FINISH_X = TRACK_RIGHT + 14; // "Bitiş" yazısının solu
+const FINISH_GAP = 14;
+const FINISH_X = TRACK_RIGHT + FINISH_GAP; // "Bitiş" yazısının solu
 const VIEWERS_X = 840; // izlenme sayacının solu: "Bitiş"ten sonra; iki haneli sayıyla da ~894'te biter
 const REACTIONS_X = 910; // gelen Tepkiler bu x'ten başlayıp REACTIONS_SPREAD kadar sağa dağılır (sayacın sağı)
 const REACTIONS_SPREAD = 50;
+const REACTION_BOTTOM = 14;
+const BORDER = 4; // şeridin alt çizgisi
+const SOUND_AT = { right: 12, y: 10 } as const;
+const VIEWER_TEXT = { x: 26, size: 20 } as const;
+const EYE_SCALE = 2.5;
+const PROGRESS_STEPS = 100; // ilerleme bu kadar adımda değişince şerit yeniden çizilir
+const HEADER = { x: 18, roundY: 28, roundSize: 26, targetY: 60, targetSize: 22 } as const;
+// Kulvarlar şeridin üstünden LANES.top aşağıda başlar; LANES.margin şerit yüksekliğinden kulvarlara kalmayan.
+const LANES = { top: 3, margin: 10 } as const;
+const TEAM_X = 160;
+const SCORE_X = 268;
+const TEXT_MAX = 22; // Takım adı ve Sayı; kulvar daha alçaksa onun boyunda
+const ICON_MAX = 28;
+const LINE_H = 4;
+const STEP_DOT = 8;
+const FINISH_SIZE = 20;
+const OUT_ALPHA = 0.35;
+const MIDDLE = 0.5;
+const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 export class RaceStrip extends Scene {
     private session!: RoomSession;
@@ -46,21 +67,23 @@ export class RaceStrip extends Scene {
         prepareArt(this);
         // Mini Oyun küçültülünce iki yanında boşluk kalır; onları koyu, şeridin zeminini krem renkle kapatıyoruz.
         // +1: yuvarlama yüzünden oyunla yan dolgu arasında ince bir çizgi kalmasın.
-        const side = Math.ceil((1024 - 1024 * ((768 - STRIP_HEIGHT) / 768)) / 2) + 1;
-        this.add.rectangle(0, 0, 1024, STRIP_HEIGHT, PANEL).setOrigin(0);
-        this.add.rectangle(0, STRIP_HEIGHT, side, 768, INK).setOrigin(0);
-        this.add.rectangle(1024 - side, STRIP_HEIGHT, side, 768, INK).setOrigin(0);
-        this.add.rectangle(0, STRIP_HEIGHT - 4, 1024, 4, INK).setOrigin(0);
-        soundButton(this, 1012, 10, [1, 0]);
+        const side = Math.ceil((WIDTH - WIDTH * ((HEIGHT - STRIP_HEIGHT) / HEIGHT)) / 2) + 1;
+        this.add.rectangle(0, 0, WIDTH, STRIP_HEIGHT, PANEL).setOrigin(0);
+        this.add.rectangle(0, STRIP_HEIGHT, side, HEIGHT, INK).setOrigin(0);
+        this.add.rectangle(WIDTH - side, STRIP_HEIGHT, side, HEIGHT, INK).setOrigin(0);
+        this.add.rectangle(0, STRIP_HEIGHT - BORDER, WIDTH, BORDER, INK).setOrigin(0);
+        soundButton(this, WIDTH - SOUND_AT.right, SOUND_AT.y, [1, 0]);
         // Oynayan Oyuncu Tepki gönderemez ama gelenleri burada küçük görür; oyunun alanına girmez.
         this.session.onReaction = (_from, reaction) => {
-            if (this.sys.isActive())
-                floatReaction(this, REACTIONS_X + Math.random() * REACTIONS_SPREAD, STRIP_HEIGHT - 14, reaction, 2);
+            if (this.sys.isActive()) {
+                const x = REACTIONS_X + Math.random() * REACTIONS_SPREAD;
+                floatReaction(this, x, STRIP_HEIGHT - REACTION_BOTTOM, reaction, 2);
+            }
         };
         // İzlenme sayacı: sayı değişince yalnızca yazı değişir; ses ve animasyon yok.
-        this.viewerCount = label(this, 26, 0, '', 20, { head: true, origin: [0, 0.5] });
+        this.viewerCount = label(this, VIEWER_TEXT.x, 0, '', VIEWER_TEXT.size, { head: true, origin: LEFT_MIDDLE });
         this.viewers = this.add.container(VIEWERS_X, MID_Y, [
-            this.add.image(0, 0, 'eye').setOrigin(0, 0.5).setScale(2.5),
+            this.add.image(0, 0, 'eye').setOrigin(0, MIDDLE).setScale(EYE_SCALE),
             this.viewerCount
         ]);
         const feed = this.session.feed;
@@ -82,7 +105,7 @@ export class RaceStrip extends Scene {
             match.round,
             match.phase,
             match.scores,
-            match.races.map(r => [r.leg, r.runner, r.out, Math.round(r.progress * 100)])
+            match.races.map(r => [r.leg, r.runner, r.out, Math.round(r.progress * PROGRESS_STEPS)])
         ]);
         if (seen === this.drawnStateKey) return;
         this.drawnStateKey = seen;
@@ -101,48 +124,59 @@ export class RaceStrip extends Scene {
         const room = this.session.room;
         const match = room.match;
         if (!match) return;
-        this.keep(label(this, 18, 28, `Tur ${match.round}`, 26, { head: true, origin: [0, 0.5] }));
-        this.keep(label(this, 18, 60, `Hedef ${match.targetScore} Sayı`, 22, { color: hex(MUTED), origin: [0, 0.5] }));
+        this.keep(
+            label(this, HEADER.x, HEADER.roundY, `Tur ${match.round}`, HEADER.roundSize, {
+                head: true,
+                origin: LEFT_MIDDLE
+            })
+        );
+        this.keep(
+            label(this, HEADER.x, HEADER.targetY, `Hedef ${match.targetScore} Sayı`, HEADER.targetSize, {
+                color: hex(MUTED),
+                origin: LEFT_MIDDLE
+            })
+        );
 
         // Kulvarlar: en fazla 4 Takım şeride eşit aralıkla sığar.
-        const laneHeight = (STRIP_HEIGHT - 10) / match.races.length;
+        const laneHeight = (STRIP_HEIGHT - LANES.margin) / match.races.length;
         const legs = match.games.length;
         const at = (step: number) => TRACK_LEFT + ((TRACK_RIGHT - TRACK_LEFT) * step) / legs;
-        const icon = Math.min(28, Math.floor(laneHeight) - 2);
+        const icon = Math.min(ICON_MAX, Math.floor(laneHeight) - 2);
+        const textSize = Math.min(TEXT_MAX, laneHeight);
         match.races.forEach((race, row) => {
-            const y = 3 + laneHeight * (row + 0.5);
+            const y = LANES.top + laneHeight * row + laneHeight / 2;
             const color = teamColor(race.teamId);
             const mine = race.order.includes(this.session.myId);
             const name = teamName(room, race.teamId);
-            const alpha = race.out ? 0.35 : 1;
+            const alpha = race.out ? OUT_ALPHA : 1;
 
             // Kendi Takımı ▶ ile ve altın renkle; Sayı Takımın renginde.
             this.keep(
-                label(this, 160, y + 1, `${mine ? '▶ ' : ''}${name}`, Math.min(22, laneHeight), {
-                    origin: [0, 0.5],
+                label(this, TEAM_X, y + 1, `${mine ? '▶ ' : ''}${name}`, textSize, {
+                    origin: LEFT_MIDDLE,
                     color: hex(race.out ? MUTED : mine ? ACCENT : INK)
                 })
             );
             this.keep(
-                label(this, 268, y, String(match.scores[race.teamId]), Math.min(22, laneHeight), {
+                label(this, SCORE_X, y, String(match.scores[race.teamId]), textSize, {
                     head: true,
                     color: hex(color)
                 }).setAlpha(alpha)
             );
 
             // Çizgi ve Etap noktaları. Çizginin sonu Turun bitişidir.
-            this.keep(this.add.rectangle(TRACK_LEFT, y, TRACK_RIGHT - TRACK_LEFT, 4, TRACK).setOrigin(0, 0.5));
+            this.keep(this.add.rectangle(TRACK_LEFT, y, TRACK_RIGHT - TRACK_LEFT, LINE_H, TRACK).setOrigin(0, MIDDLE));
             const position = at(Math.min(legs, race.leg + race.progress));
             this.keep(
                 this.add
-                    .rectangle(TRACK_LEFT, y, position - TRACK_LEFT, 4, color)
-                    .setOrigin(0, 0.5)
+                    .rectangle(TRACK_LEFT, y, position - TRACK_LEFT, LINE_H, color)
+                    .setOrigin(0, MIDDLE)
                     .setAlpha(alpha)
             );
             for (let step = 1; step <= legs; step++) {
                 this.keep(
                     this.add
-                        .rectangle(at(step), y, 8, 8, step <= race.leg ? color : TRACK)
+                        .rectangle(at(step), y, STEP_DOT, STEP_DOT, step <= race.leg ? color : TRACK)
                         .setStrokeStyle(2, INK)
                         .setAlpha(alpha)
                 );
@@ -151,6 +185,8 @@ export class RaceStrip extends Scene {
             const runner = playerById(room, race.runner);
             this.keep(avatar(this, position, y, runner?.avatar ?? 0, icon, color).setAlpha(alpha));
         });
-        this.keep(label(this, FINISH_X, MID_Y, 'Bitiş', 20, { head: true, color: hex(MUTED), origin: [0, 0.5] }));
+        this.keep(
+            label(this, FINISH_X, MID_Y, 'Bitiş', FINISH_SIZE, { head: true, color: hex(MUTED), origin: LEFT_MIDDLE })
+        );
     }
 }

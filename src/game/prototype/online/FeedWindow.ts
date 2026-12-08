@@ -14,22 +14,50 @@ import { GameObjects, Scene } from 'phaser';
 import { gameName } from '../picker/games.ts';
 import { feedView, type FeedView } from './feed.ts';
 import { isRunning } from './legs.ts';
+import { FEED_WIDTH } from './FeedBroadcaster.ts';
+import { STRIP_HEIGHT } from './RaceStrip.ts';
 import type { RoomSession } from './Room.ts';
 import type { Player } from './RoomState.ts';
 import { isTeamOut, playerById, teamOf } from './roomLookup.ts';
 import { up } from '../../ui/format.ts';
 import { hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { avatar, button, drawBox, label } from '../../ui/widgets.ts';
+import { HEIGHT, WIDTH } from '../../display.ts';
+import { BOX, SCREEN_BG } from '../picker/colors.ts';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
 const FEED_HEAD = 40; // başlık şeridinin yüksekliği
 const PAD = 8;
-const RATIO = 340 / 512; // görüntünün en-boy oranı (FeedBroadcaster: 512 piksel genişlik, şerit kırpılmış)
+const RATIO = (HEIGHT - STRIP_HEIGHT) / WIDTH; // görüntünün en-boy oranı: yarış şeridi kırpılmış oyun ekranı
 const FEED_MIN_VIDEO_H = 200; // görüntü bundan küçük olmasın
-const FEED_MAX_VIDEO_W = 512; // görüntü kendi boyutundan büyütülmez
+const FEED_MAX_VIDEO_W = FEED_WIDTH; // görüntü kendi boyutundan büyütülmez
 const FEED_MIN_H = FEED_HEAD + FEED_MIN_VIDEO_H + 2 * PAD; // başlık + görüntü + kenarlar
 const FEED_OPEN_H = 38; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesinin yüksekliği
+const OPEN_BUTTON_DEPTH = 5;
+const REACTION_INSET = { x: 30, top: 60 } as const; // Tepkilerin uçtuğu yer, görüntünün kenarlarından
+const HEAD_INSET = 4; // pencere çerçevesinin kalınlığı
+const HEAD_AVATAR_MARGIN = 10;
+// Başlık yazısı, düğmelerin soluna sığdığı kadar. charWidth: bu fontta harf başına yaklaşık piksel.
+const TITLE = { gap: 6, size: 20, minChars: 6, charWidth: 11 } as const;
+// İzleyicinin Takım düğmeleri: seçili olanın dışında açık renk bir halka, içinde siyah halka ve Takım rengi.
+const TEAM_BUTTON = { top: 9, size: 24, step: 30, ring: 2 } as const;
+// Sağ üstteki kapatma düğmesi; x'ler pencerenin sağından.
+const CLOSE = { area: 40, labelRight: 22, size: 24, zoneRight: 38, zoneW: 32, zoneTop: 6, zoneBottom: 2 } as const;
+// Yedek görünüm; oranlar görüntü alanının yüksekliğine (çubuğun genişliği genişliğine) göre.
+const FALLBACK = {
+    avatarY: 0.36,
+    avatarH: 0.4,
+    avatarMax: 84,
+    gameY: 0.66,
+    gameSize: 24,
+    barY: 0.8,
+    barW: 0.7,
+    barH: 12,
+    waitBottom: 14,
+    waitSize: 16
+} as const;
+const MIDDLE = 0.5;
 
 // Pencereye verilen alanın içinde görüntünün oranını koruyarak sığan pencere (ortalanmış).
 function fitFeed(area: Rect): Rect {
@@ -43,9 +71,6 @@ function fitFeed(area: Rect): Rect {
 }
 
 type Keep = <T extends GameObjects.GameObject>(obj: T) => T;
-
-const SCREEN = 0x1b1f2a; // yedek görünümün zemini: Mini Oyun ekranının rengi
-const BAR_EMPTY = 0x3a4152; // yedek görünümdeki ilerleme çubuğunun boş kısmı
 
 export class FeedWindow {
     private rect: Rect | null = null;
@@ -73,7 +98,7 @@ export class FeedWindow {
             { size: 20 }
         )
             .setVisible(false)
-            .setDepth(5);
+            .setDepth(OPEN_BUTTON_DEPTH);
     }
 
     /**
@@ -98,8 +123,8 @@ export class FeedWindow {
     reactionSpot(): { x: number; y: number } | null {
         if (!this.rect || !this.session.feed.target) return null;
         return {
-            x: this.rect.x + PAD + 30 + Math.random() * (this.rect.w - 2 * PAD - 60),
-            y: this.rect.y + FEED_HEAD + 60
+            x: this.rect.x + PAD + REACTION_INSET.x + Math.random() * (this.rect.w - 2 * PAD - 2 * REACTION_INSET.x),
+            y: this.rect.y + FEED_HEAD + REACTION_INSET.top
         };
     }
 
@@ -152,43 +177,56 @@ export class FeedWindow {
         const player = playerById(this.session.room, view.runner);
 
         add(drawBox(scene.add.graphics(), x, y, w, h, { fill: INK, shadow: 6 }));
-        add(scene.add.rectangle(x + 4, y + 4, w - 8, FEED_HEAD - 4, color).setOrigin(0));
-        add(avatar(scene, x + 4 + FEED_HEAD / 2, y + 2 + FEED_HEAD / 2, player?.avatar ?? 0, FEED_HEAD - 10, INK));
-        const buttons = view.teams.length * 30 + 40;
-        // Uzun başlık düğmelerin altına taşmasın (bu fontta harf başına ~11 piksel). Sığmazsa önce "CANLI ·" düşer,
-        // o da yetmezse sondan kısaltılır.
-        const fits = Math.max(6, Math.floor((w - FEED_HEAD - 12 - buttons) / 11));
+        const headMidY = y + (HEAD_INSET + FEED_HEAD) / 2;
+        add(
+            scene.add
+                .rectangle(x + HEAD_INSET, y + HEAD_INSET, w - 2 * HEAD_INSET, FEED_HEAD - HEAD_INSET, color)
+                .setOrigin(0)
+        );
+        const avatarSize = FEED_HEAD - HEAD_AVATAR_MARGIN;
+        add(avatar(scene, x + HEAD_INSET + FEED_HEAD / 2, headMidY, player?.avatar ?? 0, avatarSize, INK));
+        const buttons = view.teams.length * TEAM_BUTTON.step + CLOSE.area;
+        // Uzun başlık düğmelerin altına taşmasın. Sığmazsa önce "CANLI ·" düşer, o da yetmezse sondan kısaltılır.
+        const fits = Math.max(TITLE.minChars, Math.floor((w - FEED_HEAD - 2 * TITLE.gap - buttons) / TITLE.charWidth));
         const runner = `${player?.name ?? '?'} · ${gameName(view.gameKey)}`;
         const full = `CANLI · ${runner}`;
         const title = full.length <= fits ? full : runner.length <= fits ? runner : `${runner.slice(0, fits - 1)}…`;
         add(
-            label(scene, x + FEED_HEAD + 6, y + 2 + FEED_HEAD / 2, up(title), 20, {
+            label(scene, x + FEED_HEAD + TITLE.gap, headMidY, up(title), TITLE.size, {
                 head: true,
                 color: hex(PANEL),
-                origin: [0, 0.5]
+                origin: [0, MIDDLE]
             })
         );
 
         // İzleyici: Takım düğmeleri. Seçili olanın dışında açık renk bir çerçeve var (başlık da onun renginde).
-        let bx = x + w - 40 - view.teams.length * 30;
-        view.teams.forEach(teamId => {
+        const firstButtonX = x + w - CLOSE.area - view.teams.length * TEAM_BUTTON.step;
+        const buttonY = y + TEAM_BUTTON.top;
+        const { size } = TEAM_BUTTON;
+        view.teams.forEach((teamId, i) => {
+            const bx = firstButtonX + i * TEAM_BUTTON.step;
             const g = add(scene.add.graphics());
-            if (teamId === view.teamId) g.fillStyle(PANEL).fillRect(bx, y + 9, 24, 24);
-            g.fillStyle(INK).fillRect(bx + 2, y + 11, 20, 20);
-            g.fillStyle(teamColor(teamId)).fillRect(bx + 4, y + 13, 16, 16);
+            const square = (fill: number, inset: number) =>
+                g.fillStyle(fill).fillRect(bx + inset, buttonY + inset, size - 2 * inset, size - 2 * inset);
+            if (teamId === view.teamId) square(PANEL, 0);
+            square(INK, TEAM_BUTTON.ring);
+            square(teamColor(teamId), 2 * TEAM_BUTTON.ring);
             const zone = add(
-                scene.add
-                    .zone(bx, y + 9, 24, 24)
-                    .setOrigin(0)
-                    .setInteractive({ useHandCursor: true })
+                scene.add.zone(bx, buttonY, size, size).setOrigin(0).setInteractive({ useHandCursor: true })
             );
             zone.on('pointerdown', () => this.session.feed.chooseTeam(teamId));
-            bx += 30;
         });
-        const close = add(label(scene, x + w - 22, y + 2 + FEED_HEAD / 2, '✕', 24, { head: true, color: hex(PANEL) }));
+        const close = add(
+            label(scene, x + w - CLOSE.labelRight, headMidY, '✕', CLOSE.size, { head: true, color: hex(PANEL) })
+        );
         const closeZone = add(
             scene.add
-                .zone(x + w - 38, y + 6, 32, FEED_HEAD - 8)
+                .zone(
+                    x + w - CLOSE.zoneRight,
+                    y + CLOSE.zoneTop,
+                    CLOSE.zoneW,
+                    FEED_HEAD - CLOSE.zoneTop - CLOSE.zoneBottom
+                )
                 .setOrigin(0)
                 .setInteractive({ useHandCursor: true })
         );
@@ -204,18 +242,23 @@ export class FeedWindow {
     private drawFallback(add: Keep, view: FeedView, player: Player | undefined, color: number) {
         const scene = this.scene;
         const body = this.videoArea();
-        add(scene.add.rectangle(body.x, body.y, body.w, body.h, SCREEN).setOrigin(0));
+        const yAt = (share: number) => body.y + body.h * share;
+        add(scene.add.rectangle(body.x, body.y, body.w, body.h, SCREEN_BG).setOrigin(0));
         const cx = body.x + body.w / 2;
-        add(avatar(scene, cx, body.y + body.h * 0.36, player?.avatar ?? 0, Math.min(84, body.h * 0.4), color));
-        add(
-            label(scene, cx, body.y + body.h * 0.66, up(gameName(view.gameKey)), 24, { head: true, color: hex(PANEL) })
-        );
-        const width = body.w * 0.7;
-        add(scene.add.rectangle(cx - width / 2, body.y + body.h * 0.8, width, 12, BAR_EMPTY).setOrigin(0));
-        const fill = add(scene.add.rectangle(cx - width / 2, body.y + body.h * 0.8, 0, 12, color).setOrigin(0));
+        const avatarSize = Math.min(FALLBACK.avatarMax, body.h * FALLBACK.avatarH);
+        add(avatar(scene, cx, yAt(FALLBACK.avatarY), player?.avatar ?? 0, avatarSize, color));
+        const game = up(gameName(view.gameKey));
+        add(label(scene, cx, yAt(FALLBACK.gameY), game, FALLBACK.gameSize, { head: true, color: hex(PANEL) }));
+        const width = body.w * FALLBACK.barW;
+        const barX = cx - width / 2;
+        add(scene.add.rectangle(barX, yAt(FALLBACK.barY), width, FALLBACK.barH, BOX).setOrigin(0));
+        const fill = add(scene.add.rectangle(barX, yAt(FALLBACK.barY), 0, FALLBACK.barH, color).setOrigin(0));
         this.bar = { fill, width };
         // Bot oynuyorsa görüntü hiç gelmeyecek; beklendiği yazılmaz.
-        if (view.live) add(label(scene, cx, body.y + body.h - 14, 'Görüntü bekleniyor…', 16, { color: hex(MUTED) }));
+        if (view.live) {
+            const waitY = body.y + body.h - FALLBACK.waitBottom;
+            add(label(scene, cx, waitY, 'Görüntü bekleniyor…', FALLBACK.waitSize, { color: hex(MUTED) }));
+        }
     }
 
     private videoArea(): Rect {

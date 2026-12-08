@@ -12,11 +12,13 @@ import { mayAsk, mayWatch } from './feed.ts';
 import { FEED_MARK, isFeedConnection, LINGER_MS, WATCH, type FeedLink } from './feedLink.ts';
 import { isRunning } from './legs.ts';
 
-const FEED_WIDTH = 512; // görüntünün genişliği: oyun alanının yarısı
+/** Görüntünün genişliği (piksel): oyun alanının yarısı. */
+export const FEED_WIDTH = WIDTH / 2;
 const FPS = 15;
 const SLOW_FPS = 8; // oynayanın oyunu SLOW_GAME_FPS'in altına düşerse görüntü seyrekleşir
 const SLOW_GAME_FPS = 40;
 const MAX_BITRATE = 600_000; // izleyen Oyuncu başına; denemede ~250 kbps yetti
+const MS_PER_SECOND = 1000;
 
 type FeedSource = { stream: MediaStream; stop: () => void };
 
@@ -155,7 +157,7 @@ function captureCanvas(game: Game, topInset: number): FeedSource | null {
     // Çizimden hemen sonra kopyala: WebGL tuvali başka bir anda boş görünebilir.
     const take = () => {
         const now = performance.now();
-        if (now - last < 1000 / (game.loop.actualFps < SLOW_GAME_FPS ? SLOW_FPS : FPS)) return;
+        if (now - last < MS_PER_SECOND / (game.loop.actualFps < SLOW_GAME_FPS ? SLOW_FPS : FPS)) return;
         last = now;
         const scale = game.canvas.width / WIDTH;
         ctx.drawImage(

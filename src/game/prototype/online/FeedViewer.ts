@@ -9,9 +9,13 @@ import { FeedChoice, type WatchTarget } from './feed.ts';
 import { FEED_MARK, isFeedConnection, LINGER_MS, WATCH, type FeedLink } from './feedLink.ts';
 
 const NO_PICTURE_MS = 6000; // istekten bu kadar sonra görüntü yoksa yeniden dene
-const RETRY_MS = [2000, 4000, 8000, 15000]; // art arda denemeler arası bekleme; bitince hedef değişene kadar vazgeçilir
+// Art arda denemeler arası bekleme: her seferinde iki katı, en çok `maxMs` (2, 4, 8, 15 sn). Denemeler bitince hedef
+// değişene kadar vazgeçilir.
+const RETRY = { firstMs: 2000, maxMs: 15000, tries: 4 } as const;
+const RETRY_MS = Array.from({ length: RETRY.tries }, (_, i) => Math.min(RETRY.firstMs * 2 ** i, RETRY.maxMs));
 // Devirde eski görüntü, eski oynayan kapatmasa da en geç bu kadar sonra bırakılır.
-const PREVIOUS_KEPT_MS = LINGER_MS + 1000;
+const LINGER_SLACK_MS = 1000;
+const PREVIOUS_KEPT_MS = LINGER_MS + LINGER_SLACK_MS;
 const OFF_KEY = 'challange-race-feed-off';
 
 // Bir oynayandan istek. conn null: bir sonraki denemeyi bekliyor.
