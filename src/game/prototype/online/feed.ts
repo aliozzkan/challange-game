@@ -4,6 +4,7 @@
 import { isRunning } from './legs.ts';
 import type { MatchSnapshot } from './MatchState.ts';
 import type { RoomSnapshot } from './RoomState.ts';
+import { playerById } from './roomLookup.ts';
 
 /** off: Oyuncu Canlı Yayını kapattı (cihazda hatırlanır). teamId: İzleyicinin seçtiği Takım; null ise lider. */
 export type FeedPrefs = { off: boolean; teamId: number | null };
@@ -20,13 +21,13 @@ export function watchTarget(room: RoomSnapshot, me: string, prefs: FeedPrefs): W
     // Canlı Yayın yalnızca yarış sırasında var; Tur Açılışında, Tur Sonunda ve Maç sonunda herkes aynı ekranı görür.
     const match = room.match;
     if (match?.phase !== 'racing') return null;
-    const player = room.players.find(p => p.id === me);
+    const player = playerById(room, me);
     if (!player) return null;
     // Takım üyesi yalnızca kendi Takımını izler; İzleyici seçtiği Takımı, seçmediyse ya da o Takım elendiyse lideri.
     const alive = (teamId: number | null) => match.races.find(r => r.teamId === teamId && !r.out);
     const race = player.teamId !== null ? alive(player.teamId) : (alive(prefs.teamId) ?? alive(leader(match)));
     if (!race || race.runner === me) return null;
-    const bot = room.players.find(p => p.id === race.runner)?.bot === true;
+    const bot = playerById(room, race.runner)?.bot === true;
     return { teamId: race.teamId, runner: race.runner, live: !bot };
 }
 
@@ -61,7 +62,7 @@ export class FeedChoice {
             this.teamId = null;
         }
         const target = watchTarget(room, me, { off: this.off, teamId: this.teamId });
-        const spectator = room.players.find(p => p.id === me)?.teamId === null;
+        const spectator = playerById(room, me)?.teamId === null;
         if (target && spectator && this.teamId === null) this.teamId = target.teamId;
         return target;
     }
@@ -79,8 +80,8 @@ function leader(match: MatchSnapshot): number | null {
  * İzleyici kabul edilir. Sıranın gelip gelmediğine bakmaz: istek, Etap başlamadan da gelebilir ve bekletilir.
  */
 export function mayAsk(room: RoomSnapshot, viewer: string, runner: string): boolean {
-    const v = room.players.find(p => p.id === viewer);
-    const r = room.players.find(p => p.id === runner);
+    const v = playerById(room, viewer);
+    const r = playerById(room, runner);
     if (!v || !r || viewer === runner) return false;
     return v.teamId === null || v.teamId === r.teamId;
 }
@@ -115,7 +116,7 @@ export function feedView(room: RoomSnapshot, me: string, feed: WatchState): Feed
     if (match?.phase !== 'racing' || !target || !race) return null;
     // Devirde, yenisi gelene kadar eski oynayanın görüntüsü (Etap Sonucu kartı) gösterilir; başlık da onu yazar.
     const handover = streamFrom !== null && streamFrom !== target.runner;
-    const spectator = room.players.find(p => p.id === me)?.teamId === null;
+    const spectator = playerById(room, me)?.teamId === null;
     return {
         teamId: target.teamId,
         runner: handover ? streamFrom : target.runner,

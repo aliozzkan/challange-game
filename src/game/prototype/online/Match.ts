@@ -24,7 +24,7 @@ import { roomControls } from './roomControls.ts';
 import { currentLeg, playerOfLeg, type LegToPlay } from './legs.ts';
 import { alertTurn, play } from './sound.ts';
 import { scoreboard, type ScoreboardOptions } from './Scoreboard.ts';
-import { FEED_MIN_H, FEED_OPEN_H, FeedWindow, fitFeed } from './FeedWindow.ts';
+import { FeedWindow } from './FeedWindow.ts';
 import { legResultCard, roundEndCard, short } from './matchCards.ts';
 import {
     followsRoundEnd,
@@ -47,6 +47,7 @@ import { avatar, box, button, drawBox, floatReaction, label, medal, type Spot } 
 
 const FEEDBACK_AFTER_MS = 4000; // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
 const ROUND_POINTS_AFTER_MS = 600; // Tur Sonu açıldıktan sonra kazanılan Sayı Skor Tablosuna eklenir
+const FEED_OPEN_W = 300; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesi
 
 const playCue = (cue: Cue) => (cue === 'tabAlert' ? alertTurn() : play(cue));
 
@@ -104,11 +105,7 @@ export class Match extends Scene {
             .setPosition(110, 700)
             .setVisible(false);
         this.reactions = roomControls(this, this.session, (from, reaction) => this.showReaction(from, reaction));
-        this.feedWindow = new FeedWindow(this, this.session, {
-            x: AREA_X + AREA_W / 2,
-            y: FEED_TOP + FEED_OPEN_H / 2,
-            w: 300
-        });
+        this.feedWindow = new FeedWindow(this, this.session, { x: AREA_MID, top: FEED_TOP, w: FEED_OPEN_W });
 
         this.roundText = label(this, 24, 34, '', 40, { title: true, origin: [0, 0.5] });
         this.targetText = label(this, 26, 70, '', 22, { color: hex(MUTED), origin: [0, 0.5] });
@@ -258,7 +255,6 @@ export class Match extends Scene {
         this.view.removeAll(true);
         this.view.setPosition(0, 0).setAlpha(1);
         this.spots.clear();
-        this.feedWindow.place(null);
     }
 
     private build(match: MatchSnapshot, stage: Stage, fromRoundIntro: boolean) {
@@ -458,13 +454,9 @@ export class Match extends Scene {
         this.drawMyStatusBand();
 
         const legs = match.games.length;
-        // Canlı Yayın varsa sütunlar yalnızca pencere (en az FEED_MIN_H) sığmıyorsa kısalır; kapalıysa "aç" düğmesine
-        // yer kalır.
-        const feedOn = match.phase === 'racing' && this.session.feed.target !== null;
-        const feedSpace = feedOn ? FEED_MIN_H : this.feedWindow.offersOpen() ? FEED_OPEN_H : 0;
-        const layout = racingLayout({ teams: match.races.length, legs, feedSpace });
+        const layout = racingLayout({ teams: match.races.length, legs, feedSpace: this.feedWindow.minHeight() });
         const { columnWidth: width, head, cell, top, height } = layout;
-        this.feedWindow.place(feedOn ? fitFeed(layout.feedArea) : null);
+        this.feedWindow.layout(layout.feedArea);
 
         match.races.forEach((race, column) => {
             const x = layout.columnX(column);

@@ -16,6 +16,7 @@ import { feedView, type FeedView } from './feed.ts';
 import { isRunning } from './legs.ts';
 import type { RoomSession } from './Room.ts';
 import type { Player } from './RoomState.ts';
+import { isTeamOut, playerById, teamOf } from './roomLookup.ts';
 import { up } from '../../ui/format.ts';
 import { hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { avatar, button, drawBox, label } from '../../ui/widgets.ts';
@@ -27,13 +28,11 @@ const PAD = 8;
 const RATIO = 340 / 512; // görüntünün en-boy oranı (FeedBroadcaster: 512 piksel genişlik, şerit kırpılmış)
 const FEED_MIN_VIDEO_H = 200; // görüntü bundan küçük olmasın
 const FEED_MAX_VIDEO_W = 512; // görüntü kendi boyutundan büyütülmez
-/** Başlık + görüntü + kenarlar. */
-export const FEED_MIN_H = FEED_HEAD + FEED_MIN_VIDEO_H + 2 * PAD;
-/** Canlı Yayın kapalıyken yerinde duran "aç" düğmesinin yüksekliği */
-export const FEED_OPEN_H = 38;
+const FEED_MIN_H = FEED_HEAD + FEED_MIN_VIDEO_H + 2 * PAD; // başlık + görüntü + kenarlar
+const FEED_OPEN_H = 38; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesinin yüksekliği
 
-/** Pencereye verilen alanın içinde görüntünün oranını koruyarak sığan pencere (ortalanmış). */
-export function fitFeed(area: Rect): Rect {
+// Pencereye verilen alanın içinde görüntünün oranını koruyarak sığan pencere (ortalanmış).
+function fitFeed(area: Rect): Rect {
     const videoH = Math.min(
         area.h - FEED_HEAD - 2 * PAD,
         (Math.min(area.w, FEED_MAX_VIDEO_W + 2 * PAD) - 2 * PAD) * RATIO
@@ -57,16 +56,16 @@ export class FeedWindow {
     private shownStream: MediaStream | null = null;
     private openButton: GameObjects.Container;
 
-    /** @param openAt Canlı Yayın kapalıyken görünen "aç" düğmesinin ortası ve genişliği. */
+    /** @param openAt Canlı Yayın kapalıyken görünen "aç" düğmesinin ortası (x), üstü ve genişliği. */
     constructor(
         private readonly scene: Scene,
         private readonly session: RoomSession,
-        openAt: { x: number; y: number; w: number }
+        openAt: { x: number; top: number; w: number }
     ) {
         this.openButton = button(
             scene,
             openAt.x,
-            openAt.y,
+            openAt.top + FEED_OPEN_H / 2,
             openAt.w,
             FEED_OPEN_H,
             up('▶ Canlı Yayını aç'),
@@ -78,11 +77,21 @@ export class FeedWindow {
     }
 
     /**
-     * Yarış panosu her çizildiğinde çağrılır.
-     * @param rect Pencerenin yeri; null ise pencere yok.
+     * Yarış panosunun sütunların üstünde pencereye ayırması gereken en az yükseklik: biri izleniyorsa pencere, Canlı
+     * Yayın kapalıysa ve açılabilirse "aç" düğmesi, yoksa 0. Sütunlar yalnızca bu yer kalmıyorsa kısalır.
      */
-    place(rect: Rect | null) {
-        this.rect = rect;
+    minHeight(): number {
+        if (this.session.feed.target !== null) return FEED_MIN_H;
+        return this.offersOpen() ? FEED_OPEN_H : 0;
+    }
+
+    /**
+     * Yarış panosu her çizildiğinde, sütunların üstünde kalan alanla çağrılır. Biri izleniyorsa pencere bu alana,
+     * görüntünün oranını koruyarak ortalanır. Pencere yalnızca yarışta görünür (feedView); başka aşamada alan
+     * yok sayılır.
+     */
+    layout(area: Rect) {
+        this.rect = this.session.feed.target !== null ? fitFeed(area) : null;
     }
 
     /** Görüntünün ortası ve genişliği: Tepkiler pencerenin üstünde de uçuşsun diye. Pencere yoksa null. */
@@ -94,14 +103,12 @@ export class FeedWindow {
         };
     }
 
-    /**
-     * Canlı Yayın kapalı ve açılsa bir şey gösterecek mi (yarış sürüyor, bu Oyuncu oynamıyor, Takımı elenmemiş)?
-     * Öyleyse pencere yerine "aç" düğmesi durur.
-     */
-    offersOpen(): boolean {
+    // Canlı Yayın kapalı ve açılsa bir şey gösterecek mi (yarış sürüyor, bu Oyuncu oynamıyor, Takımı elenmemiş)?
+    // Öyleyse pencere yerine "aç" düğmesi durur.
+    private offersOpen(): boolean {
         const { feed, room, myId } = this.session;
-        const me = room.players.find(p => p.id === myId);
-        const myTeamOut = room.match?.races.find(r => r.teamId === me?.teamId)?.out === true;
+        const me = playerById(room, myId);
+        const myTeamOut = isTeamOut(room.match, teamOf(room, myId));
         return room.match?.phase === 'racing' && feed.off && !isRunning(room.match, myId) && !myTeamOut && !!me;
     }
 
@@ -142,7 +149,7 @@ export class FeedWindow {
             return obj;
         };
         const color = teamColor(view.teamId);
-        const player = this.session.room.players.find(p => p.id === view.runner);
+        const player = playerById(this.session.room, view.runner);
 
         add(drawBox(scene.add.graphics(), x, y, w, h, { fill: INK, shadow: 6 }));
         add(scene.add.rectangle(x + 4, y + 4, w - 8, FEED_HEAD - 4, color).setOrigin(0));
