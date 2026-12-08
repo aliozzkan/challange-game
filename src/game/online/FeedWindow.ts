@@ -21,7 +21,7 @@ import type { Player } from './RoomState.ts';
 import { isTeamOut, playerById, teamOf } from './roomLookup.ts';
 import { up } from '../ui/format.ts';
 import { hex, INK, MUTED, PANEL, teamColor, TRACK } from '../ui/palette.ts';
-import { avatar, button, drawBox, label, MIDDLE } from '../ui/widgets.ts';
+import { avatar, button, drawBox, label, ORIGIN } from '../ui/widgets.ts';
 import { HEIGHT, WIDTH } from '../screen.ts';
 import { BOX, SCREEN_BG } from '../minigames/colors.ts';
 
@@ -194,7 +194,7 @@ export class FeedWindow {
             label(scene, x + FEED_HEAD + TITLE.gap, headMidY, up(title), TITLE.size, {
                 head: true,
                 color: hex(PANEL),
-                origin: [0, MIDDLE]
+                origin: ORIGIN.leftMiddle
             })
         );
 

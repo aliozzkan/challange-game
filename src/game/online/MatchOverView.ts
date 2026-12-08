@@ -12,7 +12,7 @@ import { matchTeamIds, playerById, playerName, teamName } from './roomLookup.ts'
 import { podium } from './standings.ts';
 import { truncate } from '../ui/format.ts';
 import { GOOD, hex, HOVER, MUTED, PANEL, teamColor } from '../ui/palette.ts';
-import { avatar, box, button, drawBox, label, MIDDLE, ORIGIN } from '../ui/widgets.ts';
+import { avatar, box, button, drawBox, label, ORIGIN } from '../ui/widgets.ts';
 
 const FEEDBACK_AFTER_MS = 4000; // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
 // Sağ üst bandın üstüne binmesin diye sol altta, ses düğmesinin üstünde.
@@ -184,7 +184,7 @@ export class MatchOverView implements StageView {
         );
         canvas.keep(
             label(scene, x + KING.w - KING.rightPad, titleY, `${king.firsts} birincilik`, KING.textSize, {
-                origin: [1, MIDDLE],
+                origin: ORIGIN.rightMiddle,
                 color: hex(MUTED)
             })
         );

@@ -6,7 +6,7 @@ import type { Ms } from './domain.ts';
 import { AREA_W, AREA_X, BAR_Y } from './matchLayout.ts';
 import { up } from '../ui/format.ts';
 import { hex, INK, MUTED, TRACK } from '../ui/palette.ts';
-import { label, MIDDLE } from '../ui/widgets.ts';
+import { label, ORIGIN } from '../ui/widgets.ts';
 import { MS_PER_SECOND } from '../time.ts';
 
 const BAR_H = 10;
@@ -24,9 +24,12 @@ export class BreakBar {
     private total: Ms = 1;
 
     constructor(scene: Scene) {
-        this.title = label(scene, AREA_X, BAR_Y - TEXT_ABOVE, '', FONT.title, { head: true, origin: [0, MIDDLE] });
+        this.title = label(scene, AREA_X, BAR_Y - TEXT_ABOVE, '', FONT.title, {
+            head: true,
+            origin: ORIGIN.leftMiddle
+        });
         this.left = label(scene, AREA_X + AREA_W, BAR_Y - TEXT_ABOVE, '', FONT.left, {
-            origin: [1, MIDDLE],
+            origin: ORIGIN.rightMiddle,
             color: hex(MUTED)
         });
         this.fill = scene.add.rectangle(AREA_X, BAR_Y, AREA_W, BAR_H, INK).setOrigin(0);
