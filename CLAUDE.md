@@ -1,5 +1,10 @@
 # CLAUDE.md
 
+## Code quality
+
+All new and changed code, and every review, follows `CODING_STANDARDS.md` at the repo root. Read it before writing
+or reviewing code. Its comment rules matter most: remove a comment unless deleting it would lose information.
+
 ## Agent skills
 
 ### Issue tracker
