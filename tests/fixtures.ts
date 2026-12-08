@@ -28,10 +28,12 @@ export function matchOf(
 ) {
     const online = new Set(teams.flat().filter(playerId => !offline.includes(playerId)));
     const match = new MatchState(
-        teams.map((members, teamId) => ({ id: teamId, members })),
-        GAME_POOL,
-        target,
-        playerId => online.has(playerId),
+        {
+            teams: teams.map((members, teamId) => ({ id: teamId, members })),
+            pool: GAME_POOL,
+            targetScore: target,
+            isConnected: playerId => online.has(playerId)
+        },
         id === undefined ? unshuffled() : { ...unshuffled(), newId: () => id }
     );
     return { match, online };
@@ -42,7 +44,7 @@ export function matchOf(
  * atanır; Oda Sahibi de bir Takımda yer alabilir. spectators İzleyici olarak katılır. Oyuncunun adı kimliğidir.
  */
 export function roomWithTeams(teams: string[][], { spectators = [] as string[] } = {}) {
-    const room = new RoomState('owner', 'owner', 0, unshuffled());
+    const room = new RoomState({ id: 'owner', name: 'owner' }, unshuffled());
     teams.forEach((members, teamId) => {
         if (teamId >= room.snapshot().teams.length) room.addTeam();
         members.forEach(id => {

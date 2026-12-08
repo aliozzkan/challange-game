@@ -7,8 +7,8 @@
 
 import { DataConnection, Peer } from 'peerjs';
 import { RoomSnapshot, RoomState } from './RoomState.ts';
-import { COUNTDOWN_MS, ROUND_INTRO_MS, MatchState, ROUND_END_MS } from './MatchState.ts';
-import { canReact, isReaction, ReactionGate } from './reactions.ts';
+import { COUNTDOWN_MS, ROUND_INTRO_MS, ROUND_END_MS } from './MatchState.ts';
+import { isReaction, ReactionGate } from './reactions.ts';
 import { Recorder } from './Recorder.ts';
 import { deviceId, send, VERSION } from './Measure.ts';
 import { isFeedConnection, LiveFeed } from './LiveFeed.ts';
@@ -108,7 +108,7 @@ function openPeer(id?: string): Promise<Peer> {
 export async function hostRoom(ownerName: string, avatar: number): Promise<RoomSession> {
     const code = randomCode();
     const peer = await openPeer(ID_PREFIX + code);
-    const state = new RoomState(peer.id, ownerName, avatar);
+    const state = new RoomState({ id: peer.id, name: ownerName, avatar });
     const reactions = new ReactionGate();
     const connections = new Map<string, DataConnection>();
     const feed = new LiveFeed(peer, peer.id, () => session.room);
@@ -180,23 +180,20 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
     };
 
     function legProgress(playerId: string, value: number) {
-        if (state.match?.setProgress(playerId, value)) broadcast();
+        if (state.setProgress(playerId, value)) broadcast();
     }
 
     // setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
     function startRaceAfterRoundIntro() {
-        const match = state.match;
-        const round = match?.round;
+        const round = state.currentRound;
         setTimeout(() => {
-            if (state.match !== match || match?.round !== round || !match?.beginRace()) return;
-            broadcast();
+            if (round && state.beginRace(round)) broadcast();
         }, ROUND_INTRO_MS);
     }
 
     // Tepki: Oda Sahibi kurala uyanı (izinli an, 1,5 sn sınırı) herkese yayar. Ölçüm kaydına girmez.
     function react(playerId: string, reaction: unknown) {
-        if (!isReaction(reaction) || !state.players.some(p => p.id === playerId)) return;
-        if (!canReact(state.match?.snapshot() ?? null, playerId) || !reactions.allow(playerId, Date.now())) return;
+        if (!isReaction(reaction) || !state.canReact(playerId) || !reactions.allow(playerId, Date.now())) return;
         connections.forEach(connection =>
             connection.send({ type: 'reaction', from: playerId, reaction } satisfies ToPlayer)
         );
@@ -205,17 +202,16 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
 
     // Bir Oyuncu Etabını bitirdiğini bildirdi. Karar burada, Oda Sahibinin cihazında verilir.
     function legDone(playerId: string, legMs?: number) {
-        const match: MatchState | null = state.match;
-        if (!match || !match.completeLeg(playerId, legMs)) return;
+        if (!state.completeLeg(playerId, legMs)) return;
         // Oyuncunun ölçtüğü Etap Süresi; yalnızca geçerli bir bitişte, kayıt çıkmadan (broadcast) önce verilir.
         if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0)
             recorder.legTimeReported(playerId, Math.round(legMs));
         broadcast();
-        if (match.phase !== 'roundOver') return;
+        const round = state.currentRound;
+        if (!round || state.matchPhase !== 'roundOver') return;
         // Tur Sonu: birkaç saniye sonra yeni Turun Tur Açılışı, o da bitince yarış.
         setTimeout(() => {
-            if (state.match !== match || match.phase !== 'roundOver') return;
-            match.startRound();
+            if (!state.startNextRound(round)) return;
             broadcast();
             startRaceAfterRoundIntro();
         }, ROUND_END_MS);

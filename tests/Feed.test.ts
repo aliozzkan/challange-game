@@ -17,7 +17,7 @@ function room({ race = true, green = false } = {}) {
     ];
     const state = roomWithTeams(green ? [...teams, ['g1', 'g2']] : teams, { spectators: ['s1'] });
     state.startMatch(['Stroop', 'Typing']);
-    if (race) state.match!.beginRace();
+    if (race) state.beginRace(state.currentRound!);
     return state;
 }
 
@@ -40,7 +40,7 @@ test('O an Mini Oyun oynayan Oyuncu kimseyi izlemez', () => {
 test('Etabını bitirip Devir yapan Oyuncu Takımının yeni oynayan Oyuncusunu izler', () => {
     const state = room();
     const first = runnerOf(state, 0);
-    state.match!.completeLeg(first, 4000);
+    state.completeLeg(first, 4000);
     assert.deepEqual(watchTarget(state.snapshot(), first, ON), { teamId: 0, runner: runnerOf(state, 0), live: true });
     assert.notEqual(runnerOf(state, 0), first);
 });
@@ -51,8 +51,8 @@ test('Yarış sürmüyorsa (Tur Açılışı, Tur Sonu, Maç sonu, Lobi) yayın 
 
     const over = room();
     const watcher = waiting(over, 1);
-    over.match!.completeLeg(runnerOf(over, 0), 4000);
-    over.match!.completeLeg(runnerOf(over, 0), 4000); // Kırmızı Turu aldı: Tur Sonu
+    over.completeLeg(runnerOf(over, 0), 4000);
+    over.completeLeg(runnerOf(over, 0), 4000); // Kırmızı Turu aldı: Tur Sonu
     assert.equal(over.snapshot().match!.phase, 'roundOver');
     assert.equal(watchTarget(over.snapshot(), watcher, ON), null);
 
@@ -69,10 +69,10 @@ test('Canlı Yayını kapatan Oyuncu kimseyi izlemez', () => {
 // Mavi bir Tur alır, sonraki Turun yarışı başlar: lider Mavi.
 function blueLeads() {
     const state = room();
-    state.match!.completeLeg(runnerOf(state, 1), 4000);
-    state.match!.completeLeg(runnerOf(state, 1), 4000);
-    state.match!.startRound();
-    state.match!.beginRace();
+    state.completeLeg(runnerOf(state, 1), 4000);
+    state.completeLeg(runnerOf(state, 1), 4000);
+    state.startNextRound(state.currentRound!);
+    state.beginRace(state.currentRound!);
     return state;
 }
 
@@ -100,13 +100,13 @@ test('İzleyicinin seçtiği Takım elenirse lider Takımı izler; elenen Takım
 });
 
 test('Oynayan bir botsa onu gösterir ama yayın beklenmez (botun ekranı yok)', () => {
-    const state = new RoomState('owner', 'Ali', 0);
+    const state = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 });
     state.add('bot1', 'Bot', 0, true);
     state.add('s1', 's1');
     state.assign('bot1', 0);
     state.assign('owner', 1);
     state.startMatch(['Stroop']);
-    state.match!.beginRace();
+    state.beginRace(state.currentRound!);
     assert.deepEqual(watchTarget(state.snapshot(), 's1', { off: false, teamId: 0 }), {
         teamId: 0,
         runner: 'bot1',
@@ -128,7 +128,7 @@ test('İstenen Oyuncu artık oynamıyorsa yayın verilmez', () => {
     const state = room();
     const first = runnerOf(state, 0);
     const watcher = waiting(state, 0);
-    state.match!.completeLeg(first, 4000); // Devir: artık oynayan watcher
+    state.completeLeg(first, 4000); // Devir: artık oynayan watcher
     assert.equal(mayWatch(state.snapshot(), watcher, first), false);
     assert.equal(mayWatch(state.snapshot(), first, first), false);
 });

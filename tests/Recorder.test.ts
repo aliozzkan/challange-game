@@ -35,7 +35,7 @@ function setup({
         deviceOf: peer => devices[peer] ?? `d-${peer}`,
         isBot: peer => bots.includes(peer)
     });
-    const room = new RoomState('owner', 'owner');
+    const room = new RoomState({ id: 'owner', name: 'owner' });
     let fixture: ReturnType<typeof matchOf> | null = null;
     let now = 1_800_000_000_000;
 

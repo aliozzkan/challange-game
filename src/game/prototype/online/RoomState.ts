@@ -2,8 +2,16 @@
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
 import { MAX_PLAYERS, MAX_TARGET_SCORE, MAX_TEAMS, MIN_TARGET_SCORE, MIN_TEAMS } from '../../../shared/limits.ts';
-import { MatchState, randomId, type MatchSnapshot, type RandomSources } from './MatchState.ts';
+import {
+    MatchState,
+    randomId,
+    teamsProblem,
+    type MatchPhase,
+    type MatchSnapshot,
+    type RandomSources
+} from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
+import { canReact } from './reactions.ts';
 
 /**
  * teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir. avatar: Avatar havuzundaki sırası.
@@ -38,26 +46,33 @@ export const MAX_NAME_LENGTH = 12;
 /** Takımın id'si bu listedeki sırasıdır. */
 export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];
 
+/** Odayı açan Oda Sahibi. avatar ağdan değil cihazdan gelir ama yine doğrulanır; geçersizse ilk Avatar verilir. */
+export type RoomOwner = { id: string; name: string; avatar?: unknown };
+
+/**
+ * Bir Maçın bir Turu. Zamanlayıcılar kurulduğu Turu verir; o arada Maç bitip yenisi başladıysa ya da Tur
+ * ilerlediyse istek yok sayılır.
+ */
+export type RoundRef = { match: string; round: number };
+
 export class RoomState {
     readonly id: string;
-    readonly players: Player[] = [];
-    readonly teams: Team[] = [];
-    targetScore = 5;
-    match: MatchState | null = null;
+    private readonly players: Player[] = [];
+    private readonly teams: Team[] = [];
+    private targetScore = 5;
+    private match: MatchState | null = null;
 
     constructor(
-        ownerId: string,
-        ownerName: string,
-        ownerAvatar: unknown = 0,
+        { id, name, avatar = 0 }: RoomOwner,
         private readonly sources: RandomSources = {}
     ) {
         this.id = (sources.newId ?? randomId)();
         this.players.push({
-            id: ownerId,
-            name: playerName(ownerName, 'Oda Sahibi'),
+            id,
+            name: playerName(name, 'Oda Sahibi'),
             isOwner: true,
             teamId: null,
-            avatar: isAvatar(ownerAvatar) ? ownerAvatar : 0
+            avatar: isAvatar(avatar) ? avatar : 0
         });
         for (let i = 0; i < MIN_TEAMS; i++) this.addTeam();
     }
@@ -66,13 +81,18 @@ export class RoomState {
         return this.players.length >= MAX_PLAYERS;
     }
 
+    /** Maç yoksa Oda Lobidedir; Takımlar, Avatarlar ve Hedef Sayı yalnızca Lobide değişir. */
+    get inLobby() {
+        return this.match === null;
+    }
+
     /**
      * Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner; Odada zaten olan Oyuncu için Oda dolu olsa da
      * true döner. Yeni gelen Oyuncu İzleyici olarak başlar. Ad kırpılır ve MAX_NAME_LENGTH'e kısaltılır.
      * Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
      */
     add(id: string, name: string, avatar: unknown = 0, bot = false): boolean {
-        if (this.players.some(p => p.id === id)) return true;
+        if (this.has(id)) return true;
         if (this.isFull) return false;
         this.players.push({
             id,
@@ -85,10 +105,14 @@ export class RoomState {
         return true;
     }
 
+    private has(playerId: string) {
+        return this.players.some(p => p.id === playerId);
+    }
+
     /** Yalnızca Lobide; geçersiz Avatar yok sayılır. */
     setAvatar(playerId: string, avatar: unknown) {
         const player = this.players.find(p => p.id === playerId);
-        if (this.match || !player || !isAvatar(avatar)) return;
+        if (!this.inLobby || !player || !isAvatar(avatar)) return;
         player.avatar = avatar;
     }
 
@@ -99,22 +123,16 @@ export class RoomState {
     }
 
     setTargetScore(value: number) {
-        if (this.match) return;
+        if (!this.inLobby) return;
         this.targetScore = Math.max(MIN_TARGET_SCORE, Math.min(MAX_TARGET_SCORE, value));
     }
 
     /** Takımlar hazır değilse başlatmaz ve false döner. */
     startMatch(gamePool: string[]): boolean {
-        if (this.match || this.startProblem) return false;
-        const teams = this.teams.map(team => ({
-            id: team.id,
-            members: this.players.filter(p => p.teamId === team.id).map(p => p.id)
-        }));
+        if (!this.inLobby || this.startProblem) return false;
+        const teams = this.teams.map(team => ({ id: team.id, members: this.membersOf(team.id) }));
         this.match = new MatchState(
-            teams,
-            gamePool,
-            this.targetScore,
-            id => this.players.some(p => p.id === id),
+            { teams, pool: gamePool, targetScore: this.targetScore, isConnected: id => this.has(id) },
             this.sources
         );
         return true;
@@ -125,10 +143,51 @@ export class RoomState {
         this.match = null;
     }
 
-    // Maç sürerken Takımlar değiştirilemez.
+    /** Süren Maçın süren Turu; Lobide null. */
+    get currentRound(): RoundRef | null {
+        return this.match ? { match: this.match.id, round: this.match.round } : null;
+    }
+
+    /** Lobide null. */
+    get matchPhase(): MatchPhase | null {
+        return this.match?.phase ?? null;
+    }
+
+    /** Tur Açılışı bitti: yarış başlar. round süren Tur değilse ya da Tur Açılışında değilse false döner. */
+    beginRace(round: RoundRef): boolean {
+        return this.isCurrent(round) && this.match!.beginRace();
+    }
+
+    /** Tur Sonu bitti: yeni Turun Tur Açılışı başlar. round süren Tur değilse ya da Tur Sonunda değilse false döner. */
+    startNextRound(round: RoundRef): boolean {
+        if (!this.isCurrent(round) || this.match!.phase !== 'roundOver') return false;
+        this.match!.startRound();
+        return true;
+    }
+
+    private isCurrent(round: RoundRef) {
+        const current = this.currentRound;
+        return current?.match === round.match && current.round === round.round;
+    }
+
+    /** MatchState.completeLeg; Lobide false döner. */
+    completeLeg(playerId: string, legMs?: number): boolean {
+        return this.match?.completeLeg(playerId, legMs) ?? false;
+    }
+
+    /** MatchState.setProgress; Lobide false döner. */
+    setProgress(playerId: string, value: number): boolean {
+        return this.match?.setProgress(playerId, value) ?? false;
+    }
+
+    /** Odadaki Oyuncu Tepki gönderebilir mi (reactions.ts canReact). */
+    canReact(playerId: string): boolean {
+        return this.has(playerId) && canReact(this.match?.snapshot() ?? null, playerId);
+    }
+
     /** Boştaki ilk renkle yeni bir Takım açar. */
     addTeam() {
-        if (this.match || this.teams.length >= MAX_TEAMS) return;
+        if (!this.inLobby || this.teams.length >= MAX_TEAMS) return;
         const id = TEAM_NAMES.findIndex((_, i) => !this.teams.some(t => t.id === i));
         this.teams.push({ id, name: TEAM_NAMES[id] });
         this.teams.sort((a, b) => a.id - b.id);
@@ -137,7 +196,7 @@ export class RoomState {
     /** İçindeki Oyuncular İzleyici olur. */
     removeTeam(teamId: number) {
         const index = this.teams.findIndex(t => t.id === teamId);
-        if (this.match || index < 0) return;
+        if (!this.inLobby || index < 0) return;
         this.teams.splice(index, 1);
         this.players.forEach(p => {
             if (p.teamId === teamId) p.teamId = null;
@@ -147,18 +206,18 @@ export class RoomState {
     /** teamId null ise Oyuncuyu İzleyici yapar. */
     assign(playerId: string, teamId: number | null) {
         const player = this.players.find(p => p.id === playerId);
-        if (this.match || !player) return;
+        if (!this.inLobby || !player) return;
         if (teamId !== null && !this.teams.some(t => t.id === teamId)) return;
         player.teamId = teamId;
     }
 
     /** Maçın başlamasına engel olan ilk sorun; sorun yoksa null. */
     get startProblem(): string | null {
-        if (this.teams.length < MIN_TEAMS) return `En az ${MIN_TEAMS} Takım gerekli.`;
-        const sizes = this.teams.map(team => this.players.filter(p => p.teamId === team.id).length);
-        if (sizes.some(size => size === 0)) return 'Her Takımda en az bir Oyuncu olmalı.';
-        if (sizes.some(size => size !== sizes[0])) return 'Takımların Oyuncu sayısı eşit olmalı.';
-        return null;
+        return teamsProblem(this.teams.map(team => this.membersOf(team.id).length));
+    }
+
+    private membersOf(teamId: number) {
+        return this.players.filter(p => p.teamId === teamId).map(p => p.id);
     }
 
     snapshot(): RoomSnapshot {

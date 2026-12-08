@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { firstLegOf, legResult, type MatchState } from '../src/game/prototype/online/MatchState.ts';
-import { matchOf } from './fixtures.ts';
+import { GAME_POOL, matchOf } from './fixtures.ts';
 
 const TWO_PAIRS = [
     ['r1', 'r2'],
@@ -300,4 +300,18 @@ test('İzleyicinin ve elenmiş Takımın Oyuncusunun Etabı yoktur', () => {
     const { races } = match.snapshot();
     assert.equal(firstLegOf(races, 'izleyici'), null);
     assert.equal(firstLegOf(races, 'g1'), null);
+});
+
+test('Maç boş ya da eşit olmayan Takımlarla kurulamaz', () => {
+    assert.throws(() => matchOf([['r1'], []]), /en az bir Oyuncu/);
+    assert.throws(() => matchOf([['r1', 'r2'], ['b1']]), /eşit/);
+});
+
+test('Maç, her Etaba bir Mini Oyun yetmeyen havuzla kurulamaz', () => {
+    const fourEach = [
+        ['r1', 'r2', 'r3', 'r4'],
+        ['b1', 'b2', 'b3', 'b4']
+    ];
+    assert.equal(GAME_POOL.length, 3);
+    assert.throws(() => matchOf(fourEach), /Mini Oyun/);
 });

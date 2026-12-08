@@ -5,6 +5,8 @@
 //  - Turu kazanan Takım her zaman 1 Sayı alır (hıza göre artan Sayı henüz yok).
 //  - Tur Süresi, Maç Süresi ve Final Turu yok; Maç yalnızca Hedef Sayıyla biter.
 
+import { MIN_TEAMS } from '../../../shared/limits.ts';
+
 /** Bir Takımın o Turdaki yarışı. */
 export type TeamRace = {
     teamId: number;
@@ -102,35 +104,74 @@ export function randomId() {
  */
 export type RandomSources = { random?: () => number; newId?: () => string };
 
+/**
+ * Maçın kurulumu. teams: Takımlar ve Oyuncuları (Etap sırası her Tur karıştırılır). pool: Mini Oyun havuzu; her
+ * Turda Etap sayısı kadar Mini Oyun buradan seçilir. isConnected: Oyuncu Odaya hâlâ bağlı mı.
+ */
+export type MatchSetup = {
+    teams: { id: number; members: string[] }[];
+    pool: string[];
+    targetScore: number;
+    isConnected: (playerId: string) => boolean;
+};
+
+/** Takımlarla Maçın neden başlayamadığı; başlayabilirse null. teamSizes: her Takımın Oyuncu sayısı. */
+export function teamsProblem(teamSizes: number[]): string | null {
+    if (teamSizes.length < MIN_TEAMS) return `En az ${MIN_TEAMS} Takım gerekli.`;
+    if (teamSizes.some(size => size === 0)) return 'Her Takımda en az bir Oyuncu olmalı.';
+    if (teamSizes.some(size => size !== teamSizes[0])) return 'Takımların Oyuncu sayısı eşit olmalı.';
+    return null;
+}
+
 export class MatchState {
     readonly id: string;
-    round = 0;
-    games: string[] = [];
-    races: TeamRace[] = [];
-    scores: Record<number, number> = {};
-    phase: MatchPhase = 'roundIntro';
-    roundWinner: number | null = null;
-    winner: number | null = null;
+    private roundNumber = 0;
+    private games: string[] = [];
+    private races: TeamRace[] = [];
+    private readonly scores: Record<number, number> = {};
+    private currentPhase: MatchPhase = 'roundIntro';
+    private roundWinner: number | null = null;
+    private winner: number | null = null;
+    private king: LegKing | null = null;
 
+    private readonly teams: MatchSetup['teams'];
+    private readonly pool: string[];
+    private readonly targetScore: number;
+    private readonly isConnected: (playerId: string) => boolean;
     private readonly legCount: number; // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
     private readonly eliminated = new Set<number>(); // elenen Takımların id'leri; Maç boyunca geri gelmez
-    private finished: (LegRecord & { round: number })[] = []; // Maç boyunca tamamlanan bütün Etaplar
+    private readonly finished: (LegRecord & { round: number })[] = []; // Maç boyunca tamamlanan bütün Etaplar
     private readonly random: () => number;
 
+    /** Takımlar teamsProblem'e takılıyorsa ya da havuz her Etaba bir Mini Oyun yetmiyorsa hata fırlatır. */
     constructor(
-        private readonly teams: { id: number; members: string[] }[],
-        private readonly pool: string[], // Mini Oyun havuzu
-        readonly targetScore: number,
-        private readonly isConnected: (playerId: string) => boolean,
+        { teams, pool, targetScore, isConnected }: MatchSetup,
         { random = Math.random, newId = randomId }: RandomSources = {}
     ) {
-        this.id = newId();
-        this.random = random;
+        const problem = teamsProblem(teams.map(team => team.members.length));
+        if (problem) throw new Error(problem);
         this.legCount = teams[0].members.length;
+        if (pool.length < this.legCount)
+            throw new Error(`Mini Oyun havuzunda en az ${this.legCount} Mini Oyun olmalı.`);
+
+        this.id = newId();
+        this.teams = teams;
+        this.pool = pool;
+        this.targetScore = targetScore;
+        this.isConnected = isConnected;
+        this.random = random;
         teams.forEach(team => {
             this.scores[team.id] = 0;
         });
         this.startRound();
+    }
+
+    get round() {
+        return this.roundNumber;
+    }
+
+    get phase() {
+        return this.currentPhase;
     }
 
     private shuffle<T>(list: readonly T[]): T[] {
@@ -147,8 +188,8 @@ export class MatchState {
      * Tur, Tur Açılışıyla başlar; yarış beginRace() ile başlar.
      */
     startRound() {
-        this.round++;
-        this.phase = 'roundIntro';
+        this.roundNumber++;
+        this.currentPhase = 'roundIntro';
         this.roundWinner = null;
         this.games = this.shuffle(this.pool).slice(0, this.legCount);
         this.races = this.teams.map(team => {
@@ -174,7 +215,7 @@ export class MatchState {
     //  - hiç Takım kalmadıysa Maç kazananı olmadan biter.
     // Böylece kimsenin bitiremeyeceği bir Tur'da Maç sonsuza kadar beklemez.
     private eliminateEmptyTeams() {
-        if (this.phase === 'matchOver') return;
+        if (this.currentPhase === 'matchOver') return;
         this.races.forEach(race => {
             if (!race.out && !race.order.some(this.isConnected)) {
                 race.out = true;
@@ -183,15 +224,15 @@ export class MatchState {
         });
         const alive = this.races.filter(race => !race.out);
         if (alive.length > 1) return;
-        this.phase = 'matchOver';
+        this.currentPhase = 'matchOver';
         this.roundWinner = null;
         this.winner = alive[0]?.teamId ?? null;
     }
 
     /** Tur Açılışı bitti: yarış başlar. Tur Açılışında değilse false döner. */
     beginRace(): boolean {
-        if (this.phase !== 'roundIntro') return false;
-        this.phase = 'racing';
+        if (this.currentPhase !== 'roundIntro') return false;
+        this.currentPhase = 'racing';
         return true;
     }
 
@@ -200,12 +241,13 @@ export class MatchState {
      * @param legMs Oyuncunun ölçtüğü Etap Süresi; geçerli değilse Etap yine tamamlanır ama sıralamaya girmez.
      */
     completeLeg(playerId: string, legMs?: number): boolean {
-        if (this.phase !== 'racing') return false;
+        if (this.currentPhase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
         if (!race || race.out) return false;
 
         const ms = typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0 ? Math.round(legMs) : null;
-        this.finished.push({ round: this.round, leg: race.leg, teamId: race.teamId, player: playerId, ms });
+        this.finished.push({ round: this.roundNumber, leg: race.leg, teamId: race.teamId, player: playerId, ms });
+        this.king = this.legKing();
 
         race.leg++;
         race.progress = 0;
@@ -224,10 +266,10 @@ export class MatchState {
         this.scores[race.teamId] += 1;
         this.roundWinner = race.teamId;
         if (this.scores[race.teamId] >= this.targetScore) {
-            this.phase = 'matchOver';
+            this.currentPhase = 'matchOver';
             this.winner = race.teamId;
         } else {
-            this.phase = 'roundOver';
+            this.currentPhase = 'roundOver';
         }
     }
 
@@ -238,8 +280,7 @@ export class MatchState {
     playerLeft(playerId: string) {
         this.races.forEach(race => {
             if (race.runner !== playerId) return;
-            const substitute = race.order.find(this.isConnected);
-            if (substitute) race.runner = substitute;
+            race.runner = this.firstConnected(race.order);
             race.progress = 0; // devralan Oyuncu Etaba baştan başlar
         });
         this.eliminateEmptyTeams();
@@ -250,7 +291,7 @@ export class MatchState {
      * Durum değiştiyse true döner.
      */
     setProgress(playerId: string, value: number): boolean {
-        if (this.phase !== 'racing') return false;
+        if (this.currentPhase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
         const progress = Math.max(0, Math.min(1, value));
         if (!race || !Number.isFinite(progress) || race.progress === progress) return false;
@@ -277,15 +318,15 @@ export class MatchState {
         return {
             id: this.id,
             targetScore: this.targetScore,
-            round: this.round,
+            round: this.roundNumber,
             games: [...this.games],
             races: this.races.map(race => ({ ...race, order: [...race.order] })),
             scores: { ...this.scores },
-            phase: this.phase,
+            phase: this.currentPhase,
             roundWinner: this.roundWinner,
             winner: this.winner,
-            legs: this.finished.filter(l => l.round === this.round).map(({ round: _round, ...leg }) => leg),
-            legKing: this.legKing()
+            legs: this.finished.filter(l => l.round === this.roundNumber).map(({ round: _round, ...leg }) => leg),
+            legKing: this.king
         };
     }
 }
