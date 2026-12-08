@@ -1,5 +1,6 @@
 // Bu cihazda seçilen Avatar. Oyuncu bir sonraki ziyarette aynı Avatarla gelir.
 
+import { randomBelow } from '../../random.ts';
 import { AVATAR_COUNT, isAvatar } from './avatars.ts';
 
 const AVATAR_KEY = 'challange-race-avatar';
@@ -12,7 +13,7 @@ export function loadOrCreateAvatar(): number {
     } catch {
         /* localStorage yoksa her seferinde rastgele */
     }
-    const picked = Math.floor(Math.random() * AVATAR_COUNT);
+    const picked = randomBelow(AVATAR_COUNT);
     saveAvatar(picked);
     return picked;
 }

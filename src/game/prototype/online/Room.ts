@@ -6,6 +6,7 @@
 // Ekranlar hangi rolde olduklarını bilmek zorunda değil: ikisi de aynı RoomSession'ı alır.
 
 import { DataConnection, Peer } from 'peerjs';
+import { randomBelow } from '../../random.ts';
 import { RoomSnapshot, RoomState } from './RoomState.ts';
 import { COUNTDOWN_MS } from './MatchState.ts';
 import { MatchClock } from './MatchClock.ts';
@@ -75,7 +76,7 @@ export interface OwnerControls {
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
 function randomCode() {
     const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
-    return Array.from({ length: CODE_LENGTH }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+    return Array.from({ length: CODE_LENGTH }, () => letters[randomBelow(letters.length)]).join('');
 }
 
 // Tanıştırıcı sunucuya bağlanır.

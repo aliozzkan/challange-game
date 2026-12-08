@@ -2,6 +2,8 @@
 // Bu dosyada Phaser yok. Ekrana hiçbir şey çizmez, yalnızca "oyunun beyni"dir:
 // soruyu üretir, cevabın doğru olup olmadığına karar verir, ilerlemeyi sayar.
 
+import { pick, type Random } from '../../random.ts';
+
 export const STROOP_COLORS = ['KIRMIZI', 'MAVİ', 'YEŞİL', 'SARI'] as const;
 export type StroopColor = (typeof STROOP_COLORS)[number];
 
@@ -17,43 +19,46 @@ export interface StroopQuestion {
 }
 
 export class StroopRules {
-    correctCount = 0;
-    mistakeCount = 0;
-    current: StroopQuestion;
+    private correct = 0;
+    private question: StroopQuestion;
 
     constructor(
         readonly targetCorrect = 6,
-        private random: () => number = Math.random
+        private readonly random: Random = Math.random
     ) {
-        this.current = this.nextQuestion();
+        this.question = this.nextQuestion();
+    }
+
+    get correctCount(): number {
+        return this.correct;
+    }
+
+    get current(): StroopQuestion {
+        return this.question;
     }
 
     get isFinished(): boolean {
-        return this.correctCount >= this.targetCorrect;
+        return this.correct >= this.targetCorrect;
     }
 
     /**
      * Oyuncu bir renge bastığında çağrılır. Mini Oyunda başarısız olunmaz:
-     * yanlış cevap yalnızca sayılır, oyuncu aynı soruda kalır.
+     * yanlış cevapta oyuncu aynı soruda kalır.
      */
     answer(choice: StroopColor): 'correct' | 'wrong' {
-        const expected = this.current.askFor === 'YAZI' ? this.current.word : this.current.ink;
+        const expected = this.question.askFor === 'YAZI' ? this.question.word : this.question.ink;
+        if (choice !== expected) return 'wrong';
 
-        if (choice !== expected) {
-            this.mistakeCount++;
-            return 'wrong';
-        }
-
-        this.correctCount++;
+        this.correct++;
         if (!this.isFinished) {
-            this.current = this.nextQuestion();
+            this.question = this.nextQuestion();
         }
         return 'correct';
     }
 
     // Art arda aynı soru gelmesin; yoksa oyuncu cevabının sayılmadığını sanar.
     private nextQuestion(): StroopQuestion {
-        const previous = this.current as StroopQuestion | undefined;
+        const previous = this.question as StroopQuestion | undefined;
         let next = this.randomQuestion();
         while (
             previous &&
@@ -67,14 +72,11 @@ export class StroopRules {
     }
 
     private randomQuestion(): StroopQuestion {
-        const word = this.pick(STROOP_COLORS);
+        const word = pick(STROOP_COLORS, this.random);
         // Kelime ile rengi hiçbir zaman aynı yapmıyoruz; Stroop'u zor yapan bu çakışma.
-        const ink = this.pick(STROOP_COLORS.filter(c => c !== word));
+        const otherColors = STROOP_COLORS.filter(c => c !== word);
+        const ink = pick(otherColors, this.random);
         const askFor: AskFor = this.random() < 0.5 ? 'YAZI' : 'RENK';
         return { word, ink, askFor };
-    }
-
-    private pick<T>(items: readonly T[]): T {
-        return items[Math.floor(this.random() * items.length)];
     }
 }

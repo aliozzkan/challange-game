@@ -7,6 +7,8 @@
 
 import { MIN_TEAMS } from '../../../shared/limits.ts';
 import type { MatchEndReason } from '../../../shared/measure.ts';
+import { randomId } from '../../ids.ts';
+import { shuffle, type Random } from '../../random.ts';
 import type { Ms, PlayerId, Score, TeamId } from './domain.ts';
 
 /** Bir Takımın o Turdaki yarışı. */
@@ -112,16 +114,11 @@ export const ROUND_INTRO_MS: Ms = 5000;
 /** Tur Sonunun süresi. Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır. */
 export const ROUND_END_MS: Ms = 5000;
 
-/** Kısa, rastgele bir kimlik (Oda ve Maç kayıtları için). crypto.randomUUID her yerde yok (yalnızca https). */
-export function randomId() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-}
-
 /**
  * Oda ve Maç durumunun rastgelelik kaynakları; testler sabitler. random: Etap sırası ve Mini Oyun seçimi
  * (varsayılan Math.random). newId: Oda ve Maç kimlikleri (varsayılan randomId).
  */
-export type RandomSources = { random?: () => number; newId?: () => string };
+export type RandomSources = { random?: Random; newId?: () => string };
 
 /**
  * Maçın kurulumu. teams: Takımlar ve Oyuncuları (Etap sırası her Tur karıştırılır). pool: Mini Oyun havuzu; her
@@ -161,7 +158,7 @@ export class MatchState {
     private readonly legCount: number; // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
     private readonly eliminated = new Set<TeamId>(); // elenen Takım Maç boyunca geri gelmez
     private readonly finished: (LegRecord & { round: number })[] = []; // Maç boyunca tamamlanan bütün Etaplar
-    private readonly random: () => number;
+    private readonly random: Random;
 
     /** Takımlar teamsProblem'e takılıyorsa ya da havuz her Etaba bir Mini Oyun yetmiyorsa hata fırlatır. */
     constructor(
@@ -194,15 +191,6 @@ export class MatchState {
         return this.currentPhase;
     }
 
-    private shuffle<T>(list: readonly T[]): T[] {
-        const out = [...list];
-        for (let i = out.length - 1; i > 0; i--) {
-            const j = Math.floor(this.random() * (i + 1));
-            [out[i], out[j]] = [out[j], out[i]];
-        }
-        return out;
-    }
-
     /**
      * Yeni Tur: Etapların Mini Oyunları seçilir ve her Takımın Oyuncu sırası karıştırılır.
      * Tur, Tur Açılışıyla başlar; yarış beginRace() ile başlar.
@@ -211,9 +199,9 @@ export class MatchState {
         this.roundNumber++;
         this.currentPhase = 'roundIntro';
         this.roundWin = null;
-        this.games = this.shuffle(this.pool).slice(0, this.legCount);
+        this.games = shuffle(this.pool, this.random).slice(0, this.legCount);
         this.races = this.teams.map(team => {
-            const order = this.shuffle(team.members);
+            const order = shuffle(team.members, this.random);
             return {
                 teamId: team.id,
                 order,

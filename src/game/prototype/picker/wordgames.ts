@@ -1,7 +1,8 @@
 // PROTOTİP: Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
-import { LOCK_MS, MiniGame, randomBelow, shuffle } from './MiniGame.ts';
+import { randomBelow, shuffle } from '../../random.ts';
+import { LOCK_MS, MiniGame } from './MiniGame.ts';
 import { isCharacterKey } from '../typing/TypingRules.ts';
 
 const WORDS = [

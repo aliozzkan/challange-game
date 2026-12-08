@@ -3,11 +3,13 @@
 // (Takımlar, Devir, Tur geçişi, kopan Oyuncu) deneyebilirsin. Oyuna ya da yayına karışmaz.
 
 import { joinRoom, RoomSession } from '../game/prototype/online/Room.ts';
-import { randomId, type MatchSnapshot } from '../game/prototype/online/MatchState.ts';
+import { randomId } from '../game/ids.ts';
+import type { MatchSnapshot } from '../game/prototype/online/MatchState.ts';
 import type { RoomSnapshot } from '../game/prototype/online/RoomState.ts';
 import { AVATAR_COUNT } from '../game/prototype/online/avatars.ts';
 import { legToPlayNow, type LegToPlay } from '../game/prototype/online/legs.ts';
 import { REACTIONS } from '../game/prototype/online/reactions.ts';
+import { randomBelow } from '../game/random.ts';
 import { BOT_DEVICE_PREFIX } from '../shared/measure.ts';
 
 export type BotOptions = {
@@ -36,7 +38,7 @@ export class Bot {
     private stopped = false;
     // Ölçümde bot olarak ayrılsın; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
     private readonly device = `${BOT_DEVICE_PREFIX}${randomId()}`;
-    private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);
+    private readonly avatar = randomBelow(AVATAR_COUNT);
     private lastCheeredRoundOver = '';
 
     // Şu an "oynadığı" Etabın anahtarı ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
@@ -127,7 +129,7 @@ export class Bot {
         if (match.phase !== 'roundOver' || this.lastCheeredRoundOver === roundKey(match)) return;
         this.lastCheeredRoundOver = roundKey(match);
         if (Math.random() < REACT_CHANCE) {
-            const reaction = Math.floor(Math.random() * REACTIONS.length);
+            const reaction = randomBelow(REACTIONS.length);
             setTimeout(() => this.session?.react(reaction), randomBetween(...REACT_DELAY_MS));
         }
     }

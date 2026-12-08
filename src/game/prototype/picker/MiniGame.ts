@@ -19,19 +19,6 @@ import { StandaloneHost } from './StandaloneHost.ts';
 // Maç ekranı bu tipleri buradan okur.
 export type { Card, MatchRun } from './LegHost.ts';
 
-export const randomBelow = (n: number) => Math.floor(Math.random() * n);
-export const pick = <T>(list: readonly T[]): T => list[randomBelow(list.length)];
-
-/** Listenin karıştırılmış bir kopyası (Fisher–Yates). */
-export function shuffle<T>(list: readonly T[]): T[] {
-    const out = [...list];
-    for (let i = out.length - 1; i > 0; i--) {
-        const j = randomBelow(i + 1);
-        [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
-}
-
 const FONT = 'Arial Black';
 /** Nötr kutu rengi. */
 export const BOX = 0x3a4152;

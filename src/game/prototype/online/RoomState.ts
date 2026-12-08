@@ -2,14 +2,8 @@
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
 import { MAX_PLAYERS, MAX_TARGET_SCORE, MAX_TEAMS, MIN_TARGET_SCORE, MIN_TEAMS } from '../../../shared/limits.ts';
-import {
-    MatchState,
-    randomId,
-    teamsProblem,
-    type MatchPhase,
-    type MatchSnapshot,
-    type RandomSources
-} from './MatchState.ts';
+import { randomId } from '../../ids.ts';
+import { MatchState, teamsProblem, type MatchPhase, type MatchSnapshot, type RandomSources } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
 import type { AvatarIndex, Ms, PlayerId, ReactionIndex, Score, TeamId } from './domain.ts';
 import { canReact, isReaction, ReactionGate } from './reactions.ts';

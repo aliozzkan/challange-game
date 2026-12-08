@@ -1,6 +1,7 @@
 // PROTOTİP: Sayı ve mantık oyunları (11–13).
 
-import { BOX, GREEN, LOCK_MS, MiniGame, randomBelow, shuffle } from './MiniGame.ts';
+import { randomBelow, shuffle } from '../../random.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame } from './MiniGame.ts';
 
 type Question = { label: string; answer: number };
 

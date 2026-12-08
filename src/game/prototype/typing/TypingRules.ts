@@ -2,6 +2,8 @@
 // Stroop'ta olduğu gibi burada da Phaser yok: yalnızca metni üretir,
 // basılan harfin doğru olup olmadığına karar verir ve ilerlemeyi tutar.
 
+import { shuffle, type Random } from '../../random.ts';
+
 const WORDS = [
     'elma',
     'kitap',
@@ -39,51 +41,38 @@ export function isCharacterKey(key: string): boolean {
 
 export class TypingRules {
     readonly text: string;
-    /** Sıradaki yazılacak harfin yeri. */
-    position = 0;
-    mistakeCount = 0;
+    private cursor = 0;
 
-    constructor(
-        wordCount = 14,
-        private random: () => number = Math.random
-    ) {
-        this.text = this.pickWords(wordCount).join(' ');
+    constructor(wordCount = 14, random: Random = Math.random) {
+        // Havuzu karıştırıp baştan wordCount kelime alıyoruz; böylece bir oyunda hiçbir kelime tekrar etmez.
+        this.text = shuffle(WORDS, random).slice(0, wordCount).join(' ');
+    }
+
+    /** Sıradaki yazılacak harfin yeri. */
+    get position(): number {
+        return this.cursor;
     }
 
     get isFinished(): boolean {
-        return this.position >= this.text.length;
+        return this.cursor >= this.text.length;
     }
 
     get expectedChar(): string {
-        return this.text[this.position];
+        return this.text[this.cursor];
     }
 
     /**
      * Oyuncu bir tuşa bastığında çağrılır. Mini Oyunda başarısız olunmaz:
-     * yanlış harf yalnızca sayılır ve imleç ilerlemez; doğru harfi basana kadar aynı yerde kalınır.
+     * yanlış harfte imleç ilerlemez; doğru harfi basana kadar aynı yerde kalınır.
      */
     type(key: string): 'correct' | 'wrong' | 'ignored' {
         if (this.isFinished) return 'ignored';
         if (!isCharacterKey(key)) return 'ignored';
 
         // Büyük/küçük harf fark etmesin. 'tr' sayesinde "I" → "ı", "İ" → "i" doğru çevrilir.
-        if (key.toLocaleLowerCase('tr') !== this.expectedChar) {
-            this.mistakeCount++;
-            return 'wrong';
-        }
+        if (key.toLocaleLowerCase('tr') !== this.expectedChar) return 'wrong';
 
-        this.position++;
+        this.cursor++;
         return 'correct';
-    }
-
-    // Havuzu karıştırıp baştan `count` kelime alıyoruz; böylece bir oyunda hiçbir kelime tekrar etmez.
-    private pickWords(count: number): string[] {
-        const pool = [...WORDS];
-        // Fisher–Yates karıştırma.
-        for (let i = pool.length - 1; i > 0; i--) {
-            const j = Math.floor(this.random() * (i + 1));
-            [pool[i], pool[j]] = [pool[j], pool[i]];
-        }
-        return pool.slice(0, count);
     }
 }

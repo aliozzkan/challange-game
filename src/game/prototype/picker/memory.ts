@@ -2,7 +2,8 @@
 
 import { GameObjects } from 'phaser';
 import { DigitInput } from './DigitInput.ts';
-import { MiniGame, randomBelow } from './MiniGame.ts';
+import { randomBelow } from '../../random.ts';
+import { MiniGame } from './MiniGame.ts';
 
 // 8. Sayıyı Aklında Tut: 6 haneli sayı 2 saniye görünür, sonra yaz.
 export class NumberMemory extends MiniGame {

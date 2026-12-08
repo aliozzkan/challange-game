@@ -7,7 +7,7 @@
 // Gönderim Oyunu asla bozmaz: hata olursa kayıt düşer, yalnızca geliştirmede konsola yazılır.
 
 import { MAX_BATCH, parseRecord, type MeasureRecord } from '../../../shared/measure.ts';
-import { randomId } from './MatchState.ts';
+import { randomId } from '../../ids.ts';
 
 const ENDPOINT = import.meta.env.VITE_OLCUM_URL;
 const ENABLED = !!ENDPOINT;
