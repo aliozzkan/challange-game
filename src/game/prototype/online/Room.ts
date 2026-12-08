@@ -106,13 +106,11 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
 
     // Ölçüm (ADR 0002): Odanın her yeni hâlinden kayıt çıkarıp Worker'a yollar.
     const devices = new Map<string, string>([[peer.id, deviceId()]]); // peer kimliği → anonim cihaz kimliği
-    const bots = new Set<string>();
     const recorder = new Recorder({
         roomId: state.id,
         version: VERSION,
         countdownMs: COUNTDOWN_MS,
-        deviceOf: id => devices.get(id) ?? id,
-        isBot: id => bots.has(id)
+        deviceOf: id => devices.get(id) ?? id
     });
     send(recorder.opened(peer.id, state.snapshot(), Date.now()));
     let closed = false;
@@ -202,7 +200,6 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
         connections.set(connection.peer, connection);
         heartbeat.watch(connection.peer);
         if (device) devices.set(connection.peer, device);
-        if (bot) bots.add(connection.peer);
         broadcast();
     }
 
@@ -225,11 +222,7 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
 
     // Bir Oyuncu Etabını bitirdiğini bildirdi. Karar burada, Oda Sahibinin cihazında verilir.
     function legDone(playerId: string, legMs?: number) {
-        if (!state.completeLeg(playerId, legMs)) return;
-        // Oyuncunun ölçtüğü Etap Süresi; yalnızca geçerli bir bitişte, kayıt çıkmadan (broadcast) önce verilir.
-        if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0)
-            recorder.legTimeReported(playerId, Math.round(legMs));
-        broadcast();
+        if (state.completeLeg(playerId, legMs)) broadcast();
     }
 
     // Odanın her değişikliği buradan geçer: herkese yayılır, kaydedilir ve Maçın zamanlı adımları kurulur.

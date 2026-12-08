@@ -2,8 +2,9 @@
 // (bkz. ADR 0002, .scratch/olcumleme/spec.md). Yalnızca Oda Sahibinin cihazında çalışır (ADR 0001).
 // İçinde ağ yok: kayıtları döndürür, göndermek çağıranın işidir. Kayıt biçimi: src/shared/measure.ts.
 
-import type { LegResult, MeasureRecord, RecordOf } from '../../../shared/measure.ts';
-import type { RoomSnapshot } from './RoomState.ts';
+import type { LegResult, MatchEndReason, MeasureRecord, RecordOf } from '../../../shared/measure.ts';
+import type { MatchSnapshot, TeamRace } from './MatchState.ts';
+import type { Player, RoomSnapshot } from './RoomState.ts';
 
 export type RecorderContext = {
     roomId: string;
@@ -13,8 +14,6 @@ export type RecorderContext = {
     countdownMs: number;
     /** Oyuncunun anonim cihaz kimliği. */
     deviceOf: (peerId: string) => string;
-    /** Geliştirme botu mu. */
-    isBot: (peerId: string) => boolean;
 };
 
 // Bir Takımın şu an oynanan Etabı: kimde ve Oda Sahibinin saatine göre ne zamandan beri.
@@ -24,15 +23,10 @@ type Running = { runner: string; leg: number; since: number; countdown: boolean 
 export class Recorder {
     private last: RoomSnapshot | null = null;
     private running = new Map<number, Running>(); // Takım id'si → oynanan Etap
-    private reported = new Map<string, number>(); // Oyuncunun kendi ölçüp bildirdiği Etap Süresi
     private roundSince = 0; // süren Turun başladığı an
     private maxPlayers = 0; // Odanın en kalabalık olduğu an kaç kişiydi
 
     constructor(private readonly ctx: RecorderContext) {}
-
-    legTimeReported(peerId: string, ms: number) {
-        this.reported.set(peerId, ms);
-    }
 
     opened(ownerId: string, room: RoomSnapshot, now: number): MeasureRecord[] {
         this.last = room;
@@ -55,142 +49,62 @@ export class Recorder {
 
     /** Odanın yeni hâli: bir öncekine göre ne değiştiyse onun kayıtları. */
     observe(room: RoomSnapshot, now: number): MeasureRecord[] {
-        const records: MeasureRecord[] = [];
-        const playerRecord = (type: 'player_joined' | 'player_left', id: string) =>
-            ({ type, room: this.ctx.roomId, player: this.ctx.deviceOf(id), at: now }) satisfies MeasureRecord;
-        const was = new Set(this.last?.players.map(p => p.id));
-        const is = new Set(room.players.map(p => p.id));
-        room.players.forEach(p => {
-            if (!was.has(p.id)) records.push(playerRecord('player_joined', p.id));
-        });
-        this.last?.players.forEach(p => {
-            if (!is.has(p.id)) records.push(playerRecord('player_left', p.id));
-        });
+        const before = this.last;
+        this.last = room;
         this.maxPlayers = Math.max(this.maxPlayers, room.players.length);
-
-        const before = this.last?.match ?? null;
+        const records = this.playerChanges(before?.players ?? [], room.players, now);
         const match = room.match;
+        const was = before?.match ?? null;
         if (!match) {
             this.running.clear();
-        } else if (match.id !== before?.id) {
-            const teams = match.races.map(race => ({ team: race.teamId, players: race.order.map(this.ctx.deviceOf) }));
-            records.push({
-                type: 'match_started',
-                match: match.id,
-                room: this.ctx.roomId,
-                at: now,
-                teams,
-                targetScore: match.targetScore,
-                hasBots: match.races.some(race => race.order.some(this.ctx.isBot)) ? 1 : 0,
-                version: this.ctx.version
-            });
-            this.startRound(room, now);
-        } else if (match.round > before.round) {
-            this.startRound(room, now);
-        } else if (before.phase === 'roundIntro' && match.phase === 'racing') {
-            this.startRound(room, now); // Tur Açılışı bitti: Tur Süresi ve ilk Etaplar şimdi başlar
+        } else if (match.id !== was?.id) {
+            this.startRound(match, now);
+            records.push(this.matchStarted(match, room.players, now));
         } else {
-            match.races.forEach(race => {
-                const was = this.running.get(race.teamId);
-                if (!was) return;
-                if (race.leg > was.leg) {
-                    records.push(
-                        this.legEnded(
-                            match.id,
-                            match.round,
-                            race.teamId,
-                            match.games[was.leg],
-                            was,
-                            'completed',
-                            1,
-                            now
-                        )
-                    );
-                    this.running.delete(race.teamId);
-                    if (race.leg < match.games.length)
-                        this.running.set(race.teamId, {
-                            runner: race.runner,
-                            leg: race.leg,
-                            since: now,
-                            countdown: true
-                        });
-                } else if (race.out || race.runner !== was.runner) {
-                    // Etabı oynayan Oyuncu koptu: Etabı bir Takım arkadaşı baştan devralır ya da Takım elenir.
-                    // Devralanın ilerlemesi sıfırlandığı için kopanınkini bir önceki hâlden alıyoruz.
-                    const progress = before.races.find(r => r.teamId === race.teamId)?.progress ?? 0;
-                    records.push(
-                        this.legEnded(
-                            match.id,
-                            match.round,
-                            race.teamId,
-                            match.games[was.leg],
-                            was,
-                            'disconnected',
-                            progress,
-                            now
-                        )
-                    );
-                    this.running.delete(race.teamId);
-                    if (!race.out)
-                        this.running.set(race.teamId, {
-                            runner: race.runner,
-                            leg: race.leg,
-                            since: now,
-                            countdown: true
-                        });
-                }
-            });
-
-            const roundEnded = before.phase === 'racing' && match.phase !== 'racing';
-            if (roundEnded) {
-                this.running.forEach((leg, team) => {
-                    const race = match.races.find(r => r.teamId === team);
-                    records.push(
-                        this.legEnded(
-                            match.id,
-                            match.round,
-                            team,
-                            match.games[leg.leg],
-                            leg,
-                            'round_over',
-                            race?.progress ?? 0,
-                            now
-                        )
-                    );
-                });
-                this.running.clear();
-                const winner = match.roundWinner;
-                if (winner !== null)
-                    records.push({
-                        type: 'round_ended',
-                        match: match.id,
-                        round: match.round,
-                        startedAt: this.roundSince,
-                        roundMs: now - this.roundSince,
-                        winner,
-                        points: match.roundPoints
-                    });
-            }
+            records.push(...this.matchChanges({ before: was, match, now }));
         }
-
-        if (match && before?.id === match.id && before.endReason === null && match.endReason !== null) {
-            const winner = match.winner;
-            records.push({
-                type: 'match_ended',
-                match: match.id,
-                at: now,
-                reason: match.endReason,
-                ...(winner === null ? {} : { winner })
-            });
-        }
-        this.last = room;
         return records;
+    }
+
+    private playerChanges(before: Player[], players: Player[], now: number): MeasureRecord[] {
+        const was = new Set(before.map(p => p.id));
+        const is = new Set(players.map(p => p.id));
+        return [
+            ...players.filter(p => !was.has(p.id)).map(p => this.playerRecord('player_joined', p.id, now)),
+            ...before.filter(p => !is.has(p.id)).map(p => this.playerRecord('player_left', p.id, now))
+        ];
+    }
+
+    private playerRecord(type: 'player_joined' | 'player_left', id: string, now: number) {
+        return { type, room: this.ctx.roomId, player: this.ctx.deviceOf(id), at: now } satisfies MeasureRecord;
+    }
+
+    private matchChanges(step: MatchStep): MeasureRecord[] {
+        const { before, match, now } = step;
+        const records: MeasureRecord[] = [];
+        if (startsRound(before, match)) this.startRound(match, now);
+        else records.push(...this.legChanges(step), ...this.roundEnd(step));
+        const reason = match.endReason;
+        if (before.endReason === null && reason !== null) records.push(matchEnded(match, reason, now));
+        return records;
+    }
+
+    private matchStarted(match: MatchSnapshot, players: Player[], now: number): RecordOf<'match_started'> {
+        return {
+            type: 'match_started',
+            match: match.id,
+            room: this.ctx.roomId,
+            at: now,
+            teams: match.races.map(race => ({ team: race.teamId, players: race.order.map(this.ctx.deviceOf) })),
+            targetScore: match.targetScore,
+            hasBots: hasBots(match, players) ? 1 : 0,
+            version: this.ctx.version
+        };
     }
 
     // Yeni Tur (ya da Maçın ilk Turu) ya da Tur Açılışının bitişi. Tur Açılışı Tur Süresine girmez: Tur Süresi
     // ve elenmemiş her Takımın ilk Etabı yarış başlayınca (racing) başlar.
-    private startRound(room: RoomSnapshot, now: number) {
-        const match = room.match!;
+    private startRound(match: MatchSnapshot, now: number) {
         this.running.clear();
         if (match.phase !== 'racing') return;
         this.roundSince = now;
@@ -200,33 +114,113 @@ export class Recorder {
         });
     }
 
-    private legEnded(
-        match: string,
-        round: number,
-        team: number,
-        miniGame: string,
-        leg: Running,
-        result: LegResult,
-        progress: number,
-        now: number
-    ): RecordOf<'leg_ended'> {
+    private legChanges(step: MatchStep): MeasureRecord[] {
+        return step.match.races.flatMap(race => {
+            const leg = this.running.get(race.teamId);
+            if (!leg) return [];
+            if (race.leg > leg.leg) return [this.legCompleted(step, race, leg)];
+            if (race.out || race.runner !== leg.runner) return [this.legDisconnected(step, race, leg)];
+            return [];
+        });
+    }
+
+    private legCompleted({ match, now }: MatchStep, race: TeamRace, leg: Running) {
+        const measuredMs = match.legs.find(l => l.leg === leg.leg && l.teamId === race.teamId)?.ms ?? null;
+        this.handOver(match, race, now);
+        return this.legEnded({ match, team: race.teamId, leg, result: 'completed', progress: 1, measuredMs }, now);
+    }
+
+    // Etabı oynayan Oyuncu koptu: Etabı bir Takım arkadaşı baştan devralır ya da Takım elenir.
+    // Devralanın ilerlemesi sıfırlandığı için kopanınkini bir önceki hâlden alıyoruz.
+    private legDisconnected({ before, match, now }: MatchStep, race: TeamRace, leg: Running) {
+        const progress = before.races.find(r => r.teamId === race.teamId)?.progress ?? 0;
+        this.handOver(match, race, now);
+        return this.legEnded({ match, team: race.teamId, leg, result: 'disconnected', progress }, now);
+    }
+
+    // Etap sıradaki Oyuncuya geçti ya da Takım arkadaşı devraldı; o Mini Oyunu geri sayımla açar.
+    private handOver(match: MatchSnapshot, race: TeamRace, now: number) {
+        this.running.delete(race.teamId);
+        if (!race.out && race.leg < match.games.length)
+            this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now, countdown: true });
+    }
+
+    private roundEnd({ before, match, now }: MatchStep): MeasureRecord[] {
+        if (before.phase !== 'racing' || match.phase === 'racing') return [];
+        const cut = [...this.running].map(([team, leg]) => {
+            const progress = match.races.find(r => r.teamId === team)?.progress ?? 0;
+            return this.legEnded({ match, team, leg, result: 'round_over', progress }, now);
+        });
+        this.running.clear();
+        const winner = match.roundWinner;
+        if (winner === null) return cut;
+        return [
+            ...cut,
+            {
+                type: 'round_ended',
+                match: match.id,
+                round: match.round,
+                startedAt: this.roundSince,
+                roundMs: now - this.roundSince,
+                winner,
+                points: match.roundPoints
+            }
+        ];
+    }
+
+    private legEnded({ match, team, leg, result, progress, measuredMs = null }: LegEnd, now: number) {
         const startedAt = leg.since + (leg.countdown ? this.ctx.countdownMs : 0);
-        const reported = this.reported.get(leg.runner);
-        this.reported.delete(leg.runner);
-        // Bildirilen süre yoksa (Etap kesildi ya da eski sürüm) Oda Sahibinin saatinden tahmin edilir.
-        const legMs = result === 'completed' && reported !== undefined ? reported : Math.max(0, now - startedAt);
         return {
             type: 'leg_ended',
-            match,
-            round,
+            match: match.id,
+            round: match.round,
             leg: leg.leg + 1,
             team,
             player: this.ctx.deviceOf(leg.runner),
-            miniGame,
+            miniGame: match.games[leg.leg],
             startedAt,
-            legMs,
+            // Oyuncunun ölçtüğü süre yoksa (Etap kesildi, eski sürüm ya da geçersiz süre) Oda Sahibinin saatinden
+            // tahmin edilir.
+            legMs: measuredMs ?? Math.max(0, now - startedAt),
             result,
             progress
-        };
+        } satisfies RecordOf<'leg_ended'>;
     }
+}
+
+/** Aynı Maçın bir önceki hâlinden (before) yeni hâline (match) geçiş. */
+type MatchStep = { before: MatchSnapshot; match: MatchSnapshot; now: number };
+
+/**
+ * Biten bir Etap. measuredMs: Oyuncunun kendi ölçüp bildirdiği Etap Süresi (yalnızca tamamlanan Etapta, MatchState
+ * doğruladıktan sonra); yoksa null.
+ */
+type LegEnd = {
+    match: MatchSnapshot;
+    team: number;
+    leg: Running;
+    result: LegResult;
+    progress: number;
+    measuredMs?: number | null;
+};
+
+/** Aynı Maçta yeni Tur geldi ya da Tur Açılışı bitip yarış başladı. */
+function startsRound(before: MatchSnapshot, match: MatchSnapshot) {
+    return match.round > before.round || (before.phase === 'roundIntro' && match.phase === 'racing');
+}
+
+function hasBots(match: MatchSnapshot, players: Player[]) {
+    const bots = new Set(players.filter(p => p.bot).map(p => p.id));
+    return match.races.some(race => race.order.some(id => bots.has(id)));
+}
+
+function matchEnded(match: MatchSnapshot, reason: MatchEndReason, now: number): RecordOf<'match_ended'> {
+    const winner = match.winner;
+    return {
+        type: 'match_ended',
+        match: match.id,
+        at: now,
+        reason,
+        ...(winner === null ? {} : { winner })
+    };
 }

@@ -32,8 +32,7 @@ function setup({
         roomId: 'room1',
         version: 'v1',
         countdownMs: 3000,
-        deviceOf: peer => devices[peer] ?? `d-${peer}`,
-        isBot: peer => bots.includes(peer)
+        deviceOf: peer => devices[peer] ?? `d-${peer}`
     });
     const room = new RoomState({ id: 'owner', name: 'owner' });
     let fixture: ReturnType<typeof matchOf> | null = null;
@@ -42,7 +41,7 @@ function setup({
     const snapshot = () => ({ ...room.snapshot(), match: fixture?.match.snapshot() ?? null });
     // Oda yalnızca Oda Sahibiyle açılır; diğerleri hemen ardından katılır.
     const opened = accepted(recorder.opened('owner', snapshot(), now));
-    teams.flat().forEach(id => room.add(id, id));
+    teams.flat().forEach(id => room.add(id, id, 0, bots.includes(id)));
     const joined = accepted(recorder.observe(snapshot(), now));
     return {
         opened,
@@ -110,8 +109,7 @@ test('Tamamlanan Etap, Oyuncunun kendi ölçtüğü Etap Süresiyle kaydedilir',
     s.start();
     const assignedAt = s.now;
     s.tick(9000);
-    s.recorder.legTimeReported('p1', 5800);
-    s.match.completeLeg('p1');
+    s.match.completeLeg('p1', 5800);
     assert.deepEqual(s.observe(), [
         {
             type: 'leg_ended',

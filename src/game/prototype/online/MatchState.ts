@@ -81,7 +81,10 @@ export type MatchSnapshot = {
     winner: number | null;
     /** Maç bittiyse neden bitti; sürüyorsa null. */
     endReason: MatchEndReason | null;
-    /** Süren Turda tamamlanan Etaplar (Etap Sonucu için). */
+    /**
+     * Süren Turda tamamlanan Etaplar (Etap Sonucu için). Tur Sonunda da o Turunkileri taşır: Recorder Etap Süresini
+     * buradan okur.
+     */
     legs: LegRecord[];
     /** Şu ana kadarki Etap Kralı (ya da Kralları); birincilik yoksa null. */
     legKing: LegKing | null;
