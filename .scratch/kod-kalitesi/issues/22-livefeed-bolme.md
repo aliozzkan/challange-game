@@ -83,3 +83,10 @@ Boyut: M–L
   panel başka ajanların sekmeleri yüzünden gizlendi, Oyuncular nabız zaman aşımıyla düştü ve panel kapandı; ardından
   kullanıcı kararıyla tarayıcı doğrulaması atlandı. `hangUp` bölünmesinden sonra tarayıcı turu da kullanıcı kararıyla
   atlandı.
+
+### Sonradan (kod incelemesi)
+
+İnce `LiveFeed` cephesi kaldırıldı (`071eee7`): bırakılma nedeni (Room.ts ve Match.ts'te aynı anda çalışan ajanlar)
+artık yoktu. `RoomSession` `feedViewer` ve `feedBroadcaster`'ı doğrudan açıyor; dışarıdan atanan `onChange` /
+`onViewers` yerine `subscribe(listener)` var. Not: `GLOSSARY.md`'deki "Canlı Yayın (`LiveFeed`)" kod adı güncellenmeli
+(dosyada kullanıcının commit'lenmemiş değişikliği olduğu için dokunulmadı).
