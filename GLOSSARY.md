@@ -27,13 +27,13 @@ Odada bulunan ama o Maçta hiçbir Takıma atanmamış Oyuncu. Maç sırasında 
 _Avoid_: Seyirci, yedek
 
 **Takım** (`Team`):
-Aynı Sayı için birlikte yarışan Oyuncular grubu. Bir Maçta 2, 3 ya da 4 Takım olur. Bütün Takımların Oyuncu sayısı eşittir ve bir Takımda tek bir Oyuncu da olabilir.
+Aynı Sayı için birlikte yarışan Oyuncular grubu. Bir Maçta 2, 3 ya da 4 Takım olur. Bütün Takımların Oyuncu sayısı eşittir ve bir Takımda tek bir Oyuncu da olabilir. Maç sırasında bir Takımın bağlı hiçbir Oyuncusu kalmazsa Takım o Maçtan **elenir**: bir daha Tur oynamaz, Sayısı skor tablosunda kalır ve Maç boyunca geri dönmez. Elenmeyen tek Takım kaldığında Maçı o kazanır (Hedef Sayıya ulaşmamış olsa da).
 _Avoid_: Grup, ekip, taraf
 
 ### Maç
 
 **Maç** (`Match`):
-Lobide seçilen Hedef Sayı ve Maç Süresiyle oynanan, art arda gelen Turların bütünü. Hedef Sayıya ilk ulaşan Takım ya da Maç Süresi bittiğinde en çok Sayısı olan Takım kazanır.
+Lobide seçilen Hedef Sayı ve Maç Süresiyle oynanan, art arda gelen Turların bütünü. Hedef Sayıya ilk ulaşan Takım ya da Maç Süresi bittiğinde en çok Sayısı olan Takım kazanır. Kazanan belli olmadan Oda kapanırsa (Oda Sahibi ayrılırsa) Maç **yarım kalır**.
 _Avoid_: Oyun, oturum, karşılaşma
 
 **Hedef Sayı** (`TargetScore`):
@@ -41,7 +41,7 @@ Bir Takımın Maçı kazanmak için toplaması gereken Sayı miktarı.
 _Avoid_: Skor limiti, bitiş skoru
 
 **Maç Süresi** (`MatchDuration`):
-Maçın en fazla ne kadar süreceği. Bittiğinde o anda süren Tur tamamlanır, ardından en çok Sayısı olan Takım kazanır.
+Maçın en fazla ne kadar süreceği. Bittiğinde o anda süren Tur tamamlanır, ardından en çok Sayısı olan Takım kazanır. Bir Maçın gerçekte ne kadar sürdüğü Maç Süresi değildir.
 _Avoid_: Zaman limiti, sayaç
 
 **Final Turu** (`FinalRound`):
@@ -66,6 +66,20 @@ _Avoid_: Sıra, aşama, adım, challenge
 Bir Oyuncu Etabını tamamladığında yarışın Takımındaki bir sonraki Oyuncuya geçmesi. Sıradaki Oyuncu bağlı değilse Devir olmaz ve aynı Oyuncu sonraki Etabı da oynar.
 _Avoid_: Pas, transfer
 
+**Etap Süresi** (`LegTime`):
+Bir Oyuncunun bir Etabın Mini Oyununu açmasından bitirmesine kadar geçen süre; başlangıçtaki geri sayım dahil değildir. Etap tamamlanmadan biterse (Turu başka Takım kazandı ya da Oyuncu koptu) o ana kadar geçen süredir ve Etap **kesilmiş** sayılır.
+_Avoid_: Oyun süresi, skor süresi
+
+**Tur Süresi** (`RoundTime`):
+Bir Turun başlamasından bir Takımın son Etabını tamamlamasına kadar geçen süre. Sayının miktarını belirler.
+_Avoid_: Raund süresi, Maç Süresi
+
 **Mini Oyun** (`MiniGame`):
 Bir Etapta oynanan kısa beceri oyunu, örneğin hızlı yazma ya da yazının rengine göre seçim yapma. Başarısız olunmaz, yalnızca daha yavaş tamamlanır. Oyunda belirli bir Mini Oyun havuzu vardır.
 _Avoid_: Challenge, görev, bulmaca
+
+### Geri Bildirim
+
+**Geri Bildirim** (`Feedback`):
+Bir Oyuncunun Oyun hakkında isteğe bağlı olarak bildirdiği görüş. İki yolla verilir: Maç sonunda (1–5 puan, kısa yazı ve o Maçta oynadığı her Mini Oyun için beğendim/beğenmedim) ya da yarış dışındaki herhangi bir anda serbest yazıyla. Oyuncunun kim olduğunu söylemez.
+_Avoid_: Yorum, şikâyet, anket, değerlendirme

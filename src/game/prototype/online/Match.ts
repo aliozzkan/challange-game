@@ -130,8 +130,17 @@ export class Match extends Scene {
         let status = 'İzleyicisin.';
         let statusColor = '#aabbcc';
         if (match.phase === 'matchOver') {
-            status = `Maçı ${teamName(match.winner)} Takımı kazandı!`;
-            statusColor = '#6bd36b';
+            if (match.winner === null) {
+                status = 'Maç bitti: bütün Takımlar Odadan ayrıldı.';
+                statusColor = '#ffb86b';
+            } else if (match.scores[match.winner] < match.targetScore) {
+                // Hedef Sayıya ulaşılmadan bitti: diğer Takımların hepsi elendi.
+                status = `Diğer Takımlar ayrıldığı için Maçı ${teamName(match.winner)} Takımı kazandı!`;
+                statusColor = '#6bd36b';
+            } else {
+                status = `Maçı ${teamName(match.winner)} Takımı kazandı!`;
+                statusColor = '#6bd36b';
+            }
         } else if (match.phase === 'roundOver') {
             status = `Turu ${teamName(match.roundWinner)} Takımı kazandı. Yeni Tur birazdan başlıyor…`;
             statusColor = '#ffd166';
@@ -150,16 +159,19 @@ export class Match extends Scene {
             const color = TEAM_COLORS[race.teamId];
             const mine = race.order.includes(this.session.myId);
 
+            // Elenen Takımın kulvarı soluk çizilir; Sayısı yerinde kalır.
+            const alpha = race.out ? 0.35 : 1;
             this.keep(this.add.rectangle(512, y, 960, 100, mine ? 0x2d3346 : 0x242938));
-            this.keep(this.add.rectangle(38, y, 12, 100, color));
-            this.keep(this.add.text(62, y - 22, `${mine ? '▶ ' : ''}${teamName(race.teamId)}`, { fontFamily: FONT, fontSize: 22, color: '#ffffff' }).setOrigin(0, 0.5));
+            this.keep(this.add.rectangle(38, y, 12, 100, color).setAlpha(alpha));
+            this.keep(this.add.text(62, y - 22, `${mine ? '▶ ' : ''}${teamName(race.teamId)}${race.out ? '  (elendi)' : ''}`,
+                { fontFamily: FONT, fontSize: 22, color: race.out ? '#8a93a6' : '#ffffff' }).setOrigin(0, 0.5));
             this.keep(this.add.text(62, y + 16, String(match.scores[race.teamId]), { fontFamily: FONT, fontSize: 36, color: '#ffd166' }).setOrigin(0, 0.5));
             this.keep(this.add.text(104, y + 20, `/ ${match.targetScore} Sayı`, { fontFamily: 'Arial', fontSize: 16, color: '#aabbcc' }).setOrigin(0, 0.5));
 
             // Yol: gri çizgi bütün Tur, renkli kısım Takımın geldiği yer (biten Etaplar + Etap içi ilerleme).
             const position = at(Math.min(legs, race.leg + race.progress));
             this.keep(this.add.rectangle(TRACK_LEFT, trackY, TRACK_RIGHT - TRACK_LEFT, 6, 0x3a4152).setOrigin(0, 0.5));
-            this.keep(this.add.rectangle(TRACK_LEFT, trackY, position - TRACK_LEFT, 6, color).setOrigin(0, 0.5));
+            this.keep(this.add.rectangle(TRACK_LEFT, trackY, position - TRACK_LEFT, 6, color).setOrigin(0, 0.5).setAlpha(alpha));
 
             match.games.forEach((gameKey, leg) => {
                 const done = leg < race.leg;
@@ -172,8 +184,8 @@ export class Match extends Scene {
             this.keep(this.add.text(TRACK_RIGHT + 18, trackY, 'BİTİŞ', { fontFamily: 'Arial', fontSize: 12, color: '#aabbcc' }).setOrigin(0, 0.5));
 
             // Takımın işareti; yarış sürerken üstünde o Etabı oynayan Oyuncunun adı.
-            this.keep(this.add.circle(position, trackY, 13, color).setStrokeStyle(3, 0xffffff));
-            if (match.phase === 'racing') this.text(position, trackY - 28, playerName(race.runner), 14);
+            this.keep(this.add.circle(position, trackY, 13, color).setStrokeStyle(3, 0xffffff).setAlpha(alpha));
+            if (match.phase === 'racing' && !race.out) this.text(position, trackY - 28, playerName(race.runner), 14);
         });
 
         if (match.phase === 'matchOver' && this.session.isOwner) {

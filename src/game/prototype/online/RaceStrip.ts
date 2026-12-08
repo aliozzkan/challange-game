@@ -42,7 +42,7 @@ export class RaceStrip extends Scene {
         const match = this.session.room.match;
         if (!match) return;
         // Durumu kısa bir yazıya çevirip öncekiyle karşılaştırıyoruz: yalnızca değiştiyse yeniden çiz.
-        const seen = JSON.stringify([match.round, match.phase, match.scores, match.races.map(r => [r.leg, r.runner, Math.round(r.progress * 100)])]);
+        const seen = JSON.stringify([match.round, match.phase, match.scores, match.races.map(r => [r.leg, r.runner, r.out, Math.round(r.progress * 100)])]);
         if (seen === this.lastSeen) return;
         this.lastSeen = seen;
         this.render();
@@ -75,7 +75,7 @@ export class RaceStrip extends Scene {
             const name = teams.find(t => t.id === race.teamId)?.name ?? '?';
 
             // Kendi Takımının kulvarı parlak, diğerleri soluk.
-            label(170, y, `${mine ? '▶ ' : '   '}${name}`, 15, mine ? '#ffffff' : '#8a93a6');
+            label(170, y, `${mine ? '▶ ' : '   '}${name}`, 15, mine && !race.out ? '#ffffff' : '#8a93a6');
             label(280, y, String(match.scores[race.teamId]), 16, '#ffd166');
 
             // Çizgi ve Etap noktaları. Çizginin sonu Turun bitişidir.
@@ -83,11 +83,11 @@ export class RaceStrip extends Scene {
             this.keep(this.add.rectangle(TRACK_LEFT, y, TRACK_RIGHT - TRACK_LEFT, 4, 0x3a4152).setOrigin(0, 0.5));
             // Takımın yeri: biten Etaplar + oynanan Etabın içindeki ilerleme.
             const position = at(Math.min(legs, race.leg + race.progress));
-            this.keep(this.add.rectangle(TRACK_LEFT, y, position - TRACK_LEFT, 4, color).setOrigin(0, 0.5).setAlpha(mine ? 1 : 0.6));
+            this.keep(this.add.rectangle(TRACK_LEFT, y, position - TRACK_LEFT, 4, color).setOrigin(0, 0.5).setAlpha(race.out ? 0.25 : mine ? 1 : 0.6));
             for (let step = 1; step <= legs; step++) {
                 this.keep(this.add.circle(at(step), y, 6, step <= race.leg ? color : 0x3a4152).setAlpha(mine || step > race.leg ? 1 : 0.6));
             }
-            this.keep(this.add.circle(position, y, 8, color).setStrokeStyle(2, 0xffffff));
+            this.keep(this.add.circle(position, y, 8, color).setStrokeStyle(2, 0xffffff).setAlpha(race.out ? 0.35 : 1));
         });
         label(TRACK_RIGHT + 16, STRIP_HEIGHT / 2 - 2, 'BİTİŞ', 14, '#aabbcc', 'Arial');
     }

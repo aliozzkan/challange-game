@@ -12,6 +12,7 @@ export type TeamRace = {
     leg: number;       // Takımın şu an oynadığı Etabın sırası (0'dan başlar)
     runner: string;    // o Etabı şu an oynayan Oyuncu
     progress: number;  // oynanan Etabın ne kadarı bitti: 0 ile 1 arası. Yalnızca gösterim içindir.
+    out: boolean;      // Takım Maçtan elendi: bağlı hiçbir Oyuncusu kalmadı. Bir daha Tur oynamaz, Sayısı kalır.
 };
 
 export type MatchPhase = 'racing' | 'roundOver' | 'matchOver';
@@ -37,6 +38,7 @@ export class MatchState {
     winner: number | null = null;
 
     private readonly legCount: number;   // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
+    private readonly eliminated = new Set<number>();   // elenen Takımların id'leri; Maç boyunca geri gelmez
 
     constructor (
         private readonly teams: { id: number; members: string[] }[],
@@ -68,15 +70,38 @@ export class MatchState {
         this.races = this.teams.map(team => {
             const order = this.shuffle(team.members);
             // İlk Etabı sıradaki ilk bağlı Oyuncu oynar.
-            return { teamId: team.id, order, leg: 0, runner: order.find(this.isConnected) ?? order[0], progress: 0 };
+            return {
+                teamId: team.id, order, leg: 0, runner: order.find(this.isConnected) ?? order[0], progress: 0,
+                out: this.eliminated.has(team.id)
+            };
         });
+        this.eliminateEmptyTeams();
+    }
+
+    // Bağlı hiçbir Oyuncusu kalmayan Takımı Maçtan eler. Sonra Maçın bitip bitmediğine bakar:
+    //  - tek Takım kaldıysa Maçı o kazanır (Sayısı Hedef Sayıdan az olsa da),
+    //  - hiç Takım kalmadıysa Maç kazananı olmadan biter.
+    // Böylece kimsenin bitiremeyeceği bir Tur'da Maç sonsuza kadar beklemez.
+    private eliminateEmptyTeams () {
+        if (this.phase === 'matchOver') return;
+        this.races.forEach(race => {
+            if (!race.out && !race.order.some(this.isConnected)) {
+                race.out = true;
+                this.eliminated.add(race.teamId);
+            }
+        });
+        const alive = this.races.filter(race => !race.out);
+        if (alive.length > 1) return;
+        this.phase = 'matchOver';
+        this.roundWinner = null;
+        this.winner = alive[0]?.teamId ?? null;
     }
 
     // Bir Oyuncu Etabını bitirdi. Geçerli değilse (sırası değilse, Tur bittiyse) false döner.
     completeLeg (playerId: string): boolean {
         if (this.phase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
-        if (!race) return false;
+        if (!race || race.out) return false;
 
         race.leg++;
         race.progress = 0;
@@ -100,6 +125,7 @@ export class MatchState {
     }
 
     // Etabı oynayan Oyuncu Odadan çıktıysa Etabı bağlı bir Takım arkadaşı devralır.
+    // Takımda kimse kalmadıysa Takım elenir.
     playerLeft (playerId: string) {
         this.races.forEach(race => {
             if (race.runner !== playerId) return;
@@ -107,6 +133,7 @@ export class MatchState {
             if (substitute) race.runner = substitute;
             race.progress = 0;   // devralan Oyuncu Etaba baştan başlar
         });
+        this.eliminateEmptyTeams();
     }
 
     // Oyuncu Etabının içinde ne kadar ilerlediğini bildirdi. Kazananı etkilemez; yarış şeridi bunu gösterir.
