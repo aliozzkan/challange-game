@@ -19,6 +19,9 @@ const config: Types.Core.GameConfig = {
     backgroundColor: '#f2ead3',
     // Nesneleri tam piksele oturtur: yarım piksele düşen yazı ve kenarlar bulanıklaşmasın.
     roundPixels: true,
+    // Saniyede en çok 60 kare. ProMotion ekranlarda tarayıcı 120 kare ister; oyun buna gerek duymaz ama GPU iki kat
+    // çalışır ve dizüstü bilgisayar ısınır (ölçüm: Ana ekranda Mac GPU kullanımı %76 → %45).
+    fps: { limit: 60 },
     plugins: {
         scene: [{ key: 'Sharpness', plugin: Sharpness, mapping: 'sharpness' }]
     },
