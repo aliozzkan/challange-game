@@ -3,12 +3,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { hex, MUTED, teamColor } from '../src/game/ui/palette.ts';
-import { seconds, up } from '../src/game/ui/format.ts';
+import { seconds, truncate, up } from '../src/game/ui/format.ts';
 
 test('Etap Süresi saniyenin onda birine yuvarlanır ve virgülle yazılır', () => {
     assert.equal(seconds(4235), '4,2 SN');
     assert.equal(seconds(4250), '4,3 SN');
     assert.equal(seconds(0), '0,0 SN');
+});
+
+test('Uzun ad üç noktayla kısaltılır; sığan ad olduğu gibi kalır', () => {
+    assert.equal(truncate('Kırmızı Şimşekler', 8), 'Kırmızı…');
+    assert.equal(truncate('Mavi', 8), 'Mavi');
 });
 
 test('büyük harfe çevirme Türkçe kurala uyar', () => {

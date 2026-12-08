@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { legResultCard, roundEndCard, short } from '../src/game/online/matchCards.ts';
+import { legResultCard, roundEndCard } from '../src/game/online/matchCards.ts';
 import { legToken } from '../src/game/online/legs.ts';
 import { INK, teamColor } from '../src/game/ui/palette.ts';
 import { racingRoom } from './fixtures.ts';
@@ -94,9 +94,4 @@ test('Diğer Takımlar Odadan ayrılınca Mini Oyundaki Oyuncuya kart Maçı ald
         ms: 1200,
         color: teamColor(0)
     });
-});
-
-test('Uzun ad üç noktayla kısaltılır; sığan ad olduğu gibi kalır', () => {
-    assert.equal(short('Kırmızı Şimşekler', 8), 'Kırmızı…');
-    assert.equal(short('Mavi', 8), 'Mavi');
 });

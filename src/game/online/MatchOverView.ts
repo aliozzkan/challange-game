@@ -6,11 +6,11 @@ import { gameName } from '../minigames/games.ts';
 import { feedbackButton, openMatchFeedback } from './Feedback.ts';
 import type { MatchScreenMemory } from './MatchScreenMemory.ts';
 import type { StageCanvas, StageView } from './StageView.ts';
-import { short } from './matchCards.ts';
 import { matchOverSummary } from './matchText.ts';
 import { AREA_MID } from './matchLayout.ts';
 import { matchTeamIds, playerById, teamName } from './roomLookup.ts';
 import { podium } from './standings.ts';
+import { truncate } from '../ui/format.ts';
 import { GOOD, hex, HOVER, MUTED, PANEL, teamColor } from '../ui/palette.ts';
 import { avatar, box, button, drawBox, label, MIDDLE, ORIGIN } from '../ui/widgets.ts';
 
@@ -197,7 +197,7 @@ export class MatchOverView implements StageView {
             const ax = px + KING.avatarX;
             canvas.keep(avatar(scene, ax, avatarY, player?.avatar ?? 0, KING.avatarSize, teamColor(player?.teamId)));
             if (withNames) {
-                const name = short(player?.name ?? '(ayrıldı)', KING.nameChars);
+                const name = truncate(player?.name ?? '(ayrıldı)', KING.nameChars);
                 canvas.keep(label(scene, px + KING.nameX, avatarY, name, KING.textSize, { origin: ORIGIN.leftMiddle }));
             }
             if (player) canvas.spots.set(id, { x: ax, y: avatarY - KING.avatarSize / 2 });

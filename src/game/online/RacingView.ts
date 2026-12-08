@@ -9,10 +9,10 @@ import type { FeedWindow } from './FeedWindow.ts';
 import type { ViewKey } from './MatchScreenMemory.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
 import { playerOfLeg } from './legs.ts';
-import { short } from './matchCards.ts';
 import { statusBand } from './matchText.ts';
 import { AREA_MID, racingLayout, type RacingLayout } from './matchLayout.ts';
 import { playerById, teamName } from './roomLookup.ts';
+import { truncate } from '../ui/format.ts';
 import { GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../ui/palette.ts';
 import { avatar, drawBox, label, medal, ORIGIN } from '../ui/widgets.ts';
 import { HEIGHT } from '../screen.ts';
@@ -181,13 +181,13 @@ export class RacingView implements StageView {
         if (player) spots.set(playerId, { x: ax, y: ay - size / 2 });
         const textX = ax + size / 2 + LEG.textGap;
         parts.push(
-            label(scene, textX, cy + LEG.nameY, short(player?.name ?? '(ayrıldı)', chars), LEG.nameSize, {
+            label(scene, textX, cy + LEG.nameY, truncate(player?.name ?? '(ayrıldı)', chars), LEG.nameSize, {
                 origin: ORIGIN.leftMiddle,
                 color: hex(current || done ? INK : MUTED)
             })
         );
         parts.push(
-            label(scene, textX, cy + LEG.gameY, short(gameName(match.games[leg]), chars + 2), LEG.gameSize, {
+            label(scene, textX, cy + LEG.gameY, truncate(gameName(match.games[leg]), chars + 2), LEG.gameSize, {
                 origin: ORIGIN.leftMiddle,
                 color: hex(MUTED)
             })

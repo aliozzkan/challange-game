@@ -20,10 +20,6 @@ const ROUND_END_CARD_MS = 1200; // Mini Oyunun ortasındaki Oyuncuya "Tur bitti"
  */
 export type LegResultCard = { card: Card; continues: string | null };
 
-/** Sığmayan yazıyı max karaktere kısaltıp sonuna … koyar. */
-export const short = (value: string, max: number) =>
-    value.length > max ? `${value.slice(0, Math.max(1, max - 1))}…` : value;
-
 /**
  * Etabını bitiren Oyuncunun Etap Sonucu kartı. Sırayı Oda Sahibinin yaydığı Etaplardan ve bu Oyuncunun ölçtüğü
  * süreden hesaplar: haber Oda Sahibine henüz ulaşmadı. Turun son Etabını bitiren Turu (Hedef Sayıya ulaşıyorsa
