@@ -102,6 +102,10 @@ _Avoid_: Hazırlık ekranı, intro, lobi
 Bir Takım Turu bitirdiğinde herkese, o an Mini Oyun oynayanlara da, gösterilen an. Turu kimin aldığını ve kazanılan Sayıyı duyurur.
 _Avoid_: Ara, mola, Tur arası
 
+**Canlı Yayın** (`LiveFeed`):
+Bir Etabı oynayan Oyuncunun Mini Oyun ekranının, Takım arkadaşlarından o an Mini Oyun oynamayanlara ve İzleyicilere canlı gösterilmesi. Rakip Takımlar birbirinin Canlı Yayınını görmez; İzleyici istediği Takımınkini seçer.
+_Avoid_: İzleme, yayın, ekran paylaşımı, seyir
+
 **Mini Oyun** (`MiniGame`):
 Bir Etapta oynanan kısa beceri oyunu, örneğin hızlı yazma ya da yazının rengine göre seçim yapma. Başarısız olunmaz, yalnızca daha yavaş tamamlanır. Oyunda belirli bir Mini Oyun havuzu vardır.
 _Avoid_: Challenge, görev, bulmaca
