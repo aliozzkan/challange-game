@@ -12,7 +12,15 @@ function heartbeat(t: TestContext) {
     t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 1_000_000 });
     const pinged: string[] = [];
     const silent: string[] = [];
-    const beat = new Heartbeat({ ping: peer => pinged.push(peer), silent: peer => silent.push(peer) });
+    const beat = new Heartbeat({
+        ping: peer => pinged.push(peer),
+        silent: peer => silent.push(peer),
+        repeat: (ms, run) => {
+            const pulse = setInterval(run, ms);
+            return () => clearInterval(pulse);
+        },
+        now: () => Date.now()
+    });
     t.after(() => beat.stop());
     return { beat, pinged, silent, tick: (ms: number) => t.mock.timers.tick(ms) };
 }

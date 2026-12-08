@@ -10,7 +10,7 @@ import { randomBelow } from '../random.ts';
 import { RoomSnapshot, RoomState } from './RoomState.ts';
 import { COUNTDOWN_MS } from './MatchState.ts';
 import { MatchClock } from './MatchClock.ts';
-import { Heartbeat } from './Heartbeat.ts';
+import { Heartbeat, type HeartbeatOptions } from './Heartbeat.ts';
 import { throttle } from './throttle.ts';
 import { Recorder } from './Recorder.ts';
 import { deviceId, send, sendOnClose, VERSION } from './Measure.ts';
@@ -25,6 +25,15 @@ const ID_PREFIX = 'challange-race-';
 const CODE_LENGTH = 6;
 // Etap ilerlemesi en fazla bu sıklıkla yollanır: hızlı yazan bir Oyuncu ağı mesaja boğmasın.
 const PROGRESS_EVERY_MS: Ms = 200;
+
+// setInterval Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
+const REAL_TIME: Pick<HeartbeatOptions, 'repeat' | 'now'> = {
+    repeat: (ms, run) => {
+        const pulse = setInterval(run, ms);
+        return () => clearInterval(pulse);
+    },
+    now: () => Date.now()
+};
 
 /** Odaya katılan Oyuncunun ölçüm için kimliği. Botlar kendi kimliğini verir (aynı tarayıcıda çalıştıkları için). */
 export type Identity = { device: string; bot: boolean };
@@ -118,6 +127,7 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         onChange: () => broadcast()
     });
     const heartbeat = new Heartbeat({
+        ...REAL_TIME,
         ping: playerId => connections.get(playerId)?.send({ type: 'ping' } satisfies ToPlayer),
         silent: playerId => drop(playerId)
     });
@@ -311,6 +321,7 @@ export async function joinRoom(
         };
         // Oda Sahibi Odaya katılınca izlenir.
         const heartbeat = new Heartbeat({
+            ...REAL_TIME,
             ping: () => connection.send({ type: 'ping' } satisfies ToOwner),
             silent: () => close('Oda Sahibiyle bağlantı koptu.')
         });
