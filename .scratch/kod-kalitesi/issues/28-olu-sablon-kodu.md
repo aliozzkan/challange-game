@@ -58,3 +58,11 @@ Boyut: S
 - Tarayıcı (geliştirme sunucusu): kayıtlı sahne listesinde `Game` yok, sahne anahtarları değişmedi; Giriş ekranı
   (`Home`) açıldı, `Menu`'ye ve oradan bir Mini Oyuna (`StroopPrototype`) geçildi, ekran doğru çizildi. Konsolda hata
   yok.
+
+### Sonradan: log.js de silindi
+
+Issue 10'da `package.json`'daki paket adı şablonun `template-vite-ts`'inden `challange-race`'e geçince `log.js`'in
+`npm run dev`/`build`'de `gryzor.co`'ya gönderdiği ad projenin adı oldu. Kullanıcı bunun üzerine `log.js`'in
+silinmesine karar verdi. `dev` ve `build` artık doğrudan Vite'ı çalıştırıyor; aynı işi yapan `dev-nolog` ve
+`build-nolog` betikleri kalktı (`.claude/launch.json`, CI ve README güncellendi). README'nin "About log.js" bölümü de
+silindi.

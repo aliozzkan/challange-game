@@ -4,7 +4,7 @@
     {
       "name": "game",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev-nolog"],
+      "runtimeArgs": ["run", "dev"],
       "port": 8080
     }
   ]
