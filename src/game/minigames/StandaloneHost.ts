@@ -4,7 +4,7 @@ import { Scene } from 'phaser';
 import { HEIGHT, MARGIN_BOTTOM, WIDTH } from '../screen.ts';
 import { seconds } from '../ui/format.ts';
 import { hex, MUTED } from '../ui/palette.ts';
-import { label, MIDDLE } from '../ui/widgets.ts';
+import { label, ORIGIN } from '../ui/widgets.ts';
 import { LegCards } from './LegCards.ts';
 import type { LegControls, LegHost, RunResult } from './LegHost.ts';
 import { startsRun } from './legStart.ts';
@@ -25,7 +25,7 @@ export class StandaloneHost implements LegHost {
         this.cards = new LegCards(this.scene, this.controls.title, this.controls.help);
         label(this.scene, WIDTH / 2, HEIGHT - MARGIN_BOTTOM, 'ESC: menü', MENU_HINT_SIZE, {
             color: hex(MUTED),
-            origin: [MIDDLE, 1]
+            origin: ORIGIN.bottomCenter
         });
         const handleKeyDown = (event: KeyboardEvent) => this.keyDown(event);
         window.addEventListener('keydown', handleKeyDown);

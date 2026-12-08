@@ -8,7 +8,7 @@ import { BOX, DONE, GREEN, PENDING, WHITE, YELLOW } from '../colors.ts';
 import { GRID, PIPE_SIDES, PipesPuzzle } from './HandsRules.ts';
 import { LOCK_MS, MiniGame } from '../MiniGame.ts';
 import { RoundGame } from '../RoundGame.ts';
-import { MIDDLE } from '../../ui/widgets.ts';
+import { ORIGIN } from '../../ui/widgets.ts';
 
 const MID_X = WIDTH / 2;
 
@@ -29,7 +29,9 @@ export class Mash extends MiniGame {
         this.progress(0, MASH_PRESSES);
         this.rect(MID_X, MASH_Y, MASH_TRACK.w, MASH_TRACK.h, BOX);
         const barLeft = MID_X - MASH_BAR.w / 2;
-        this.bar = this.track(this.add.rectangle(barLeft, MASH_Y, 0, MASH_BAR.h, YELLOW).setOrigin(0, MIDDLE));
+        this.bar = this.track(
+            this.add.rectangle(barLeft, MASH_Y, 0, MASH_BAR.h, YELLOW).setOrigin(...ORIGIN.leftMiddle)
+        );
         this.text(MID_X, MASH_PROMPT.y, 'BOŞLUK!  BOŞLUK!  BOŞLUK!', MASH_PROMPT.size);
     }
 

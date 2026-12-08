@@ -6,7 +6,7 @@ import { WIDTH } from '../screen.ts';
 import { hex } from '../ui/palette.ts';
 import { BOX, HINT, SCREEN_BG, WHITE } from './colors.ts';
 import { GAMES } from './games.ts';
-import { MIDDLE } from '../ui/widgets.ts';
+import { MIDDLE, ORIGIN } from '../ui/widgets.ts';
 
 const ROWS_PER_COLUMN = 15;
 const ROW = { w: 320, h: 35, textInset: 12, textSize: 20 } as const;
@@ -44,7 +44,7 @@ export class Menu extends Scene {
                     fontSize: ROW.textSize,
                     color: hex(WHITE)
                 })
-                .setOrigin(0, MIDDLE);
+                .setOrigin(...ORIGIN.leftMiddle);
 
             row.on('pointerover', () => row.setFillStyle(ROW_HOVER));
             row.on('pointerout', () => row.setFillStyle(BOX));
