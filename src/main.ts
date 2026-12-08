@@ -1,4 +1,4 @@
-import startGame from './game/main';
+import startGame from './game/main.ts';
 
 // Phaser yazıyı ilk çizdiği anda font hazır değilse yedek fonta düşer ve öyle kalır.
 // Bu yüzden oyun piksel fontlar yüklenince açılır. İnternet yavaşsa en fazla 3 sn beklenir.

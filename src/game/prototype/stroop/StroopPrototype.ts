@@ -3,8 +3,8 @@
 // Süre, geri sayım, yanlışta kilit ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 
 import { GameObjects } from 'phaser';
-import { BOX, MiniGame } from '../picker/MiniGame';
-import { STROOP_COLORS, StroopColor, StroopRules } from './StroopRules';
+import { BOX, MiniGame } from '../picker/MiniGame.ts';
+import { STROOP_COLORS, StroopColor, StroopRules } from './StroopRules.ts';
 
 // Her renk adının ekrandaki karşılığı.
 const INK: Record<StroopColor, string> = {

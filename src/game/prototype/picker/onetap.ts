@@ -2,7 +2,7 @@
 // Hepsi "yanınca biter" türünden esinlendi; burada yanmak yok, yanlış yalnızca zaman kaybettirir.
 
 import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame';
+import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame.ts';
 
 const TAU = Math.PI * 2;
 const normalizeAngle = (angle: number) => ((angle % TAU) + TAU) % TAU;

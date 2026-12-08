@@ -1,8 +1,8 @@
 // PROTOTİP: Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
-import { MiniGame, randomBelow, shuffle } from './MiniGame';
-import { isCharacterKey } from '../typing/TypingRules';
+import { MiniGame, randomBelow, shuffle } from './MiniGame.ts';
+import { isCharacterKey } from '../typing/TypingRules.ts';
 
 const WORDS = [
     'elma', 'kitap', 'deniz', 'bulut', 'kalem', 'araba', 'masa', 'güneş', 'kapı', 'ağaç', 'çiçek', 'köprü',

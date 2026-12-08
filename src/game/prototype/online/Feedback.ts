@@ -11,8 +11,8 @@ import {
     MAX_TEXT, RATINGS, type FeedbackKind, type MeasureRecord, type Rating, type Vote
 } from '../../../shared/measure.ts';
 import { feedbackRecord, type FeedbackPlace, type FeedbackSender } from './feedbackRecords.ts';
-import { deviceId, sendNow, VERSION } from './Measure';
-import { button as uiButton } from './ui';
+import { deviceId, sendNow, VERSION } from './Measure.ts';
+import { button as uiButton } from './ui.ts';
 
 type PlayedGame = { key: string; name: string };
 

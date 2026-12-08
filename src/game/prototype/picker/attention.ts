@@ -1,6 +1,6 @@
 // PROTOTİP: Dikkat ve göz oyunları (1–5).
 
-import { BOX, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame';
+import { BOX, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame.ts';
 
 // 1. Farklı Olanı Bul: 30 karakterden biri farklı.
 const PAIRS = [['O', 'Q'], ['E', 'F'], ['b', 'd'], ['6', '9'], ['p', 'q'], ['M', 'N'], ['C', 'G'], ['8', 'B']];

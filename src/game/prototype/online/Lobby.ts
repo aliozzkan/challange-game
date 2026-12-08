@@ -4,16 +4,16 @@
 // Herkes kendi Avatarını sol üstteki seçiciden değiştirebilir ve Tepki gönderebilir.
 
 import { GameObjects, Scene } from 'phaser';
-import { RoomSession } from './Room';
-import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState';
-import { MATCH_GAMES } from '../picker/games';
-import { feedbackButton } from './Feedback';
-import { AVATAR_COUNT } from './avatars';
-import { REACTIONS } from './reactions';
+import { RoomSession } from './Room.ts';
+import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState.ts';
+import { MATCH_GAMES } from '../picker/games.ts';
+import { feedbackButton } from './Feedback.ts';
+import { AVATAR_COUNT } from './avatars.ts';
+import { REACTIONS } from './reactions.ts';
 import {
     ACCENT, ALERT, avatar, box, button, drawBox, enterScene, floatReaction, GOOD, hex, HOVER, INK, isLeaving, label, leaveScene, MUTED, PANEL, prepareArt,
     reactionBar, saveAvatar, soundButton, type Spot, teamColor, up
-} from './ui';
+} from './ui.ts';
 
 const COLUMN_WIDTH = 180;
 const COLUMN_GAP = 18;

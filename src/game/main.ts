@@ -1,10 +1,10 @@
-import { Menu } from './prototype/picker/Menu';
-import { GAMES } from './prototype/picker/games';
-import { Home } from './prototype/online/Home';
-import { Lobby } from './prototype/online/Lobby';
-import { Match } from './prototype/online/Match';
-import { RaceStrip } from './prototype/online/RaceStrip';
-import { HEIGHT, RESOLUTION, Sharpness, WIDTH } from './display';
+import { Menu } from './prototype/picker/Menu.ts';
+import { GAMES } from './prototype/picker/games.ts';
+import { Home } from './prototype/online/Home.ts';
+import { Lobby } from './prototype/online/Lobby.ts';
+import { Match } from './prototype/online/Match.ts';
+import { RaceStrip } from './prototype/online/RaceStrip.ts';
+import { HEIGHT, RESOLUTION, Sharpness, WIDTH } from './display.ts';
 import { AUTO, Game, Scale,Types } from 'phaser';
 
 // Find out more information about the Game Config at:

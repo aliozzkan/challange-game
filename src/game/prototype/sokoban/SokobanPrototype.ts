@@ -3,7 +3,7 @@
 // Bölümler sabit: aynı Etapta bütün Takımlar aynı bulmacayı çözer.
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
-import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame';
+import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 // #: duvar   @: oyuncu   $: kutu   .: hedef   boşluk: zemin
 const LEVELS = [

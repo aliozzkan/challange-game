@@ -4,7 +4,7 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
-import { MiniGame, YELLOW } from '../picker/MiniGame';
+import { MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const LEFT = 62;
 const RIGHT = 962;

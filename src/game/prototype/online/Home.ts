@@ -2,10 +2,10 @@
 // Seçilen Avatar cihazda hatırlanır.
 
 import { GameObjects, Scene } from 'phaser';
-import { hostRoom, joinRoom } from './Room';
-import { feedbackButton } from './Feedback';
-import { AVATAR_COUNT } from './avatars';
-import { ALERT, avatar, box, button, enterScene, hex, label, leaveScene, MUTED, prepareArt, saveAvatar, savedAvatar, soundButton, up } from './ui';
+import { hostRoom, joinRoom } from './Room.ts';
+import { feedbackButton } from './Feedback.ts';
+import { AVATAR_COUNT } from './avatars.ts';
+import { ALERT, avatar, box, button, enterScene, hex, label, leaveScene, MUTED, prepareArt, saveAvatar, savedAvatar, soundButton, up } from './ui.ts';
 
 export class Home extends Scene {
     private playerName = '';

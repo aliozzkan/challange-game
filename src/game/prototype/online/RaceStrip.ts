@@ -7,8 +7,8 @@
 // Böylece hiçbir Mini Oyunun şeritten haberi olması gerekmez.
 
 import { GameObjects, Scene } from 'phaser';
-import { RoomSession } from './Room';
-import { ACCENT, avatar, enterScene, floatReaction, hex, INK, label, MUTED, PANEL, prepareArt, soundButton, teamColor, TRACK } from './ui';
+import { RoomSession } from './Room.ts';
+import { ACCENT, avatar, enterScene, floatReaction, hex, INK, label, MUTED, PANEL, prepareArt, soundButton, teamColor, TRACK } from './ui.ts';
 
 /** Mini Oyun bunun altına sığdırılır. */
 export const STRIP_HEIGHT = 88;

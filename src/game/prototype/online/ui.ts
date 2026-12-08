@@ -5,9 +5,9 @@
 // Avatar ve Tepki ikonları dosya değil, avatars.ts ve reactions.ts'teki piksel verisinden üretilen dokulardır.
 
 import { GameObjects, Scene, Textures } from 'phaser';
-import { AVATAR_COUNT, AVATARS, isAvatar, PIXEL_BASE, type PixelArt } from './avatars';
-import { REACTIONS } from './reactions';
-import { isMuted, setMuted } from './sound';
+import { AVATAR_COUNT, AVATARS, isAvatar, PIXEL_BASE, type PixelArt } from './avatars.ts';
+import { REACTIONS } from './reactions.ts';
+import { isMuted, setMuted } from './sound.ts';
 
 /** Bir Oyuncunun Avatarının ekrandaki yeri (Tepkiler onun üstünde uçuşur). */
 export type Spot = { x: number; y: number };

@@ -1,8 +1,8 @@
 // GELİŞTİRME ARACI: Bot sayfası (bots.html). Oda kodunu ve bot sayısını alır, botları başlatır, durumlarını gösterir.
 // Adres parametreleri: ?oda=KOD&n=3&min=3&max=12&kop=0.1  (hepsi sayfadaki forma da yazılabilir)
 
-import { Bot } from './Bot';
-import { MAX_PLAYERS } from '../game/prototype/online/RoomState';
+import { Bot } from './Bot.ts';
+import { MAX_PLAYERS } from '../game/prototype/online/RoomState.ts';
 
 const MAX_BOTS = MAX_PLAYERS - 1;   // bir yer Oda Sahibinin
 const MIN_BOTS = 1;

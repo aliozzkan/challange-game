@@ -18,7 +18,9 @@ adı parantez içindedir.
 
 1. **Standart konvansiyonlara uy (Follow standard conventions).** TypeScript'in yaygın stili ve bu koddaki mevcut
    stil esastır: 4 boşluk girinti, tek tırnak, `camelCase` değişken ve fonksiyon, `PascalCase` tip ve sınıf,
-   `UPPER_SNAKE_CASE` sabit. Kod tanımlayıcıları İngilizce, yorumlar Türkçedir.
+   `UPPER_SNAKE_CASE` sabit. Kod tanımlayıcıları İngilizce, yorumlar Türkçedir. Biçimi Prettier belirler
+   (`.prettierrc.json`): `npm run format` uygular, `npm run lint` denetler. ESLint (`eslint.config.mjs`) bazı
+   **[kesin]** kuralları da denetler.
 2. **Basit tut (Keep it simple stupid).** Daha basit olan her zaman daha iyidir. Bugün ihtiyaç olmayan esneklik,
    soyutlama ve ayar ekleme.
 3. **İzci kuralı (Boy scout rule).** Kamp alanını bulduğundan temiz bırak (yukarıya bakın).
@@ -117,9 +119,10 @@ Varsayılan eğilim yorumu kaldırmaktır. Bir yorumun yerinde kalıp kalmayaca�
 4. **Birbirini çağıran fonksiyonlar yakın durur (Dependent functions should be close).**
 5. **Benzer fonksiyonlar yakın durur (Similar functions should be close).**
 6. **Yukarıdan aşağı sırala (Place functions in the downward direction).** Çağıran yukarıda, çağrılan aşağıda.
-7. **Satırları kısa tut (Keep lines short).** En çok 120 karakter.
+7. **Satırları kısa tut (Keep lines short).** En çok 120 karakter. Prettier kodu bu sınırda sarar; yorumları ve
+   dizeleri sarmaz, onlar elle kısa tutulur.
 8. **Yatay hizalama yapma (Don't use horizontal alignment).** Satır sonu yorumlarını ve atamaları boşluklarla
-   hizalama; tek boşluk yeter. Mevcut hizalamalar dokunulan satırlarda kaldırılır.
+   hizalama; tek boşluk yeter. Prettier hizalama boşluklarını kaldırır.
 9. **Boşlukla ilişkilendir (Use white space to associate related things).**
 10. **Girintiyi bozma (Don't break indentation).** Kısa da olsa `if` gövdesi tek satıra sıkıştırılmaz.
 

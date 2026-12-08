@@ -6,10 +6,10 @@
 // hızlıca deneyip eleyeceğimiz için kural ve ekran aynı dosyada. Seçilen oyunlar sonra o düzene ayrılır.
 
 import { GameObjects, Scene } from 'phaser';
-import { RESOLUTION } from '../../display';
-import { COUNTDOWN_MS } from '../online/MatchState';
-import { frameStepMs } from './frameStep';
-import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui';
+import { RESOLUTION } from '../../display.ts';
+import { COUNTDOWN_MS } from '../online/MatchState.ts';
+import { frameStepMs } from './frameStep.ts';
+import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui.ts';
 
 export const randomBelow = (n: number) => Math.floor(Math.random() * n);
 export const pick = <T>(list: readonly T[]): T => list[randomBelow(list.length)];

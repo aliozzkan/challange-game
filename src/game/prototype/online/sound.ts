@@ -44,13 +44,20 @@ function tone (note: number, delaySec: number, durationSec: number, slideToNote?
 const notes = (list: number[], step: number) => list.forEach((note, i) => tone(note, i * step, step * 0.9));
 
 const SOUNDS = {
-    turn: () => notes([76, 84], 0.09),                                       // sıran geldi
-    countdown: () => tone(69, 0, 0.1),                                       // Tur Açılışı: 3, 2, 1
-    go: () => { notes([72, 79], 0.06); tone(84, 0.12, 0.3); },              // BAŞLA!
-    roundWin: () => { notes([72, 76, 79], 0.08); tone(84, 0.24, 0.32); },   // Tur Sonu: Turu aldık
-    roundLose: () => { notes([67, 64], 0.12); tone(60, 0.24, 0.32, 55); },  // Tur Sonu: Turu kaçırdık
-    victory: () => { notes([72, 76, 79, 84], 0.08); tone(88, 0.32, 0.28); },// Maç sonu: zafer
-    defeat: () => { notes([64, 62], 0.15); tone(60, 0.3, 0.3, 52); }        // Maç sonu: mağlubiyet
+    // sıran geldi
+    turn: () => notes([76, 84], 0.09),
+    // Tur Açılışı: 3, 2, 1
+    countdown: () => tone(69, 0, 0.1),
+    // BAŞLA!
+    go: () => { notes([72, 79], 0.06); tone(84, 0.12, 0.3); },
+    // Tur Sonu: Turu aldık
+    roundWin: () => { notes([72, 76, 79], 0.08); tone(84, 0.24, 0.32); },
+    // Tur Sonu: Turu kaçırdık
+    roundLose: () => { notes([67, 64], 0.12); tone(60, 0.24, 0.32, 55); },
+    // Maç sonu: zafer
+    victory: () => { notes([72, 76, 79, 84], 0.08); tone(88, 0.32, 0.28); },
+    // Maç sonu: mağlubiyet
+    defeat: () => { notes([64, 62], 0.15); tone(60, 0.3, 0.3, 52); }
 };
 export type SoundName = keyof typeof SOUNDS;
 

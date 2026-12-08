@@ -3,8 +3,8 @@
 // Süre, geri sayım ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 
 import { GameObjects } from 'phaser';
-import { MiniGame } from '../picker/MiniGame';
-import { TypingRules } from './TypingRules';
+import { MiniGame } from '../picker/MiniGame.ts';
+import { TypingRules } from './TypingRules.ts';
 
 const FONT = { fontFamily: 'Courier New, monospace', fontSize: 44, fontStyle: 'bold' };
 const MAX_LINE_CHARS = 26;

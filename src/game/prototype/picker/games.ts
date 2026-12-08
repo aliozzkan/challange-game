@@ -1,22 +1,22 @@
 // PROTOTİP: Denenecek bütün Mini Oyunların listesi. Menü de oyun ayarları da buradan okur.
 
 import { Scene } from 'phaser';
-import { StroopPrototype } from '../stroop/StroopPrototype';
-import { TypingPrototype } from '../typing/TypingPrototype';
-import { OddOne, SameShape, Target } from './attention';
-import { NumberMemory } from './memory';
-import { Bigger, SortBars } from './numbers';
-import { Anagram, MissingLetter, Reverse } from './wordgames';
-import { Arrows, Mash, NarrowPath, Pipes, Timing } from './hands';
+import { StroopPrototype } from '../stroop/StroopPrototype.ts';
+import { TypingPrototype } from '../typing/TypingPrototype.ts';
+import { OddOne, SameShape, Target } from './attention.ts';
+import { NumberMemory } from './memory.ts';
+import { Bigger, SortBars } from './numbers.ts';
+import { Anagram, MissingLetter, Reverse } from './wordgames.ts';
+import { Arrows, Mash, NarrowPath, Pipes, Timing } from './hands.ts';
 // Klasik arcade mekaniklerinden uyarlananlar; her biri kendi klasöründe.
-import { ShooterPrototype } from '../shooter/ShooterPrototype';
-import { BreakoutPrototype } from '../breakout/BreakoutPrototype';
-import { CrossingPrototype } from '../crossing/CrossingPrototype';
-import { SokobanPrototype } from '../sokoban/SokobanPrototype';
-import { FlappyPrototype } from '../flappy/FlappyPrototype';
-import { RunnerPrototype } from '../runner/RunnerPrototype';
-import { JumperPrototype } from '../jumper/JumperPrototype';
-import { Bridge, ColorGate, LockDot, Lumberjack, Pins, Tower } from './onetap';
+import { ShooterPrototype } from '../shooter/ShooterPrototype.ts';
+import { BreakoutPrototype } from '../breakout/BreakoutPrototype.ts';
+import { CrossingPrototype } from '../crossing/CrossingPrototype.ts';
+import { SokobanPrototype } from '../sokoban/SokobanPrototype.ts';
+import { FlappyPrototype } from '../flappy/FlappyPrototype.ts';
+import { RunnerPrototype } from '../runner/RunnerPrototype.ts';
+import { JumperPrototype } from '../jumper/JumperPrototype.ts';
+import { Bridge, ColorGate, LockDot, Lumberjack, Pins, Tower } from './onetap.ts';
 
 export type GameEntry = { no: string; key: string; name: string; scene: new () => Scene };
 

@@ -6,13 +6,13 @@
 // Ekranlar hangi rolde olduklarını bilmek zorunda değil: ikisi de aynı RoomSession'ı alır.
 
 import { DataConnection, Peer } from 'peerjs';
-import { RoomSnapshot, RoomState } from './RoomState';
-import { COUNTDOWN_MS, ROUND_INTRO_MS, MatchState, ROUND_END_MS } from './MatchState';
-import { canReact, isReaction, ReactionGate } from './reactions';
-import { Recorder } from './Recorder';
-import { deviceId, send, VERSION } from './Measure';
-import { isFeedConnection, LiveFeed } from './LiveFeed';
-import { parseToOwner, parseToPlayer, ToOwner, ToPlayer } from './messages';
+import { RoomSnapshot, RoomState } from './RoomState.ts';
+import { COUNTDOWN_MS, ROUND_INTRO_MS, MatchState, ROUND_END_MS } from './MatchState.ts';
+import { canReact, isReaction, ReactionGate } from './reactions.ts';
+import { Recorder } from './Recorder.ts';
+import { deviceId, send, VERSION } from './Measure.ts';
+import { isFeedConnection, LiveFeed } from './LiveFeed.ts';
+import { parseToOwner, parseToPlayer, ToOwner, ToPlayer } from './messages.ts';
 
 // PeerJS'in ortak sunucusunda herkesin kimliği aynı havuzda; başkalarıyla çakışmasın diye önek koyuyoruz.
 const ID_PREFIX = 'challange-race-';

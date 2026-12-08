@@ -1,7 +1,7 @@
 // PROTOTİP: Denenecek Mini Oyunların listelendiği menü. Bir satıra tıklayınca o oyunun sahnesi açılır.
 
 import { Scene } from 'phaser';
-import { GAMES } from './games';
+import { GAMES } from './games.ts';
 
 const ROWS_PER_COLUMN = 15;
 

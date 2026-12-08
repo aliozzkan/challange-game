@@ -3,8 +3,8 @@
 // Maç ekranında sürekli, Tur Sonunda (kazanılan Sayı animasyonla eklenir) ve Maç sonunda gösterilir.
 
 import { GameObjects, Scene } from 'phaser';
-import type { RoomSnapshot } from './RoomState';
-import { ACCENT, avatar, drawBox, GOOD, hex, HOVER, INK, label, MUTED, PANEL, type Spot, teamColor, TRACK } from './ui';
+import type { RoomSnapshot } from './RoomState.ts';
+import { ACCENT, avatar, drawBox, GOOD, hex, HOVER, INK, label, MUTED, PANEL, type Spot, teamColor, TRACK } from './ui.ts';
 
 const ROW_GAP = 8;
 const MIN_ROW_HEIGHT = 70;   // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk

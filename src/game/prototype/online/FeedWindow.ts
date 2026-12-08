@@ -11,11 +11,11 @@
 // açılmasın diye bu sınıf yalnızca kendi durumu değişince yeniden çizer.
 
 import { GameObjects, Scene } from 'phaser';
-import { gameName } from '../picker/games';
-import { isRunning } from './legs';
-import type { RoomSession } from './Room';
-import type { Player } from './RoomState';
-import { avatar, button, drawBox, hex, INK, label, MUTED, PANEL, teamColor, TRACK, up } from './ui';
+import { gameName } from '../picker/games.ts';
+import { isRunning } from './legs.ts';
+import type { RoomSession } from './Room.ts';
+import type { Player } from './RoomState.ts';
+import { avatar, button, drawBox, hex, INK, label, MUTED, PANEL, teamColor, TRACK, up } from './ui.ts';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 

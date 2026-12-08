@@ -1,5 +1,5 @@
-# Her pull request'te ve main dalına her push'ta tipleri ve testleri denetler. main'de denetim geçerse oyunu derler
-# ve GitHub Pages'e yayınlar.
+# Her pull request'te ve main dalına her push'ta lint kurallarını, biçimi, tipleri ve testleri denetler. main'de
+# denetim geçerse oyunu derler ve GitHub Pages'e yayınlar.
 name: GitHub Pages'e yayınla
 
 on:
@@ -21,6 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       # worker-configuration.d.ts repoda tutulmuyor; Worker'ın tip denetimi ona ihtiyaç duyuyor.
       - run: npx --yes wrangler@4.171.1 types
         working-directory: worker

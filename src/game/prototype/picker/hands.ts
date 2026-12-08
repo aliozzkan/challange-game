@@ -1,7 +1,7 @@
 // PROTOTİP: El becerisi ve zamanlama oyunları (18–24).
 
 import { GameObjects, Input } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow } from './MiniGame';
+import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow } from './MiniGame.ts';
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
 export class Mash extends MiniGame {

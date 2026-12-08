@@ -1,0 +1,8 @@
+*.md
+.scratch/
+docs/
+worker/src/panel.html
+dist/
+package-lock.json
+worker/worker-configuration.d.ts
+worker/.wrangler/

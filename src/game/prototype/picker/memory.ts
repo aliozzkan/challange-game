@@ -1,7 +1,7 @@
 // PROTOTİP: Hafıza oyunları (7–9).
 
 import { GameObjects } from 'phaser';
-import { MiniGame, randomBelow } from './MiniGame';
+import { MiniGame, randomBelow } from './MiniGame.ts';
 
 // 8. Sayıyı Aklında Tut: 6 haneli sayı 2 saniye görünür, sonra yaz.
 export class NumberMemory extends MiniGame {

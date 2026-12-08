@@ -8,7 +8,7 @@
 // Gövde text/plain de olabilir: sendBeacon ve CORS preflight'sız gönderim için.
 
 import { MAX_TEXT, type MeasureRecord } from '../../src/shared/measure.ts';
-import { panel } from './panel';
+import { panel } from './panel.ts';
 import { readBatch, type Rejection } from './records.ts';
 
 export interface Env {

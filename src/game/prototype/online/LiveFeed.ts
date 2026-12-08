@@ -14,10 +14,10 @@
 
 import type { DataConnection, MediaConnection, Peer } from 'peerjs';
 import type { Game } from 'phaser';
-import { HEIGHT, WIDTH } from '../../display';
-import { mayAsk, mayWatch, watchTarget, type FeedPrefs, type WatchTarget } from './feed';
-import { isRunning } from './legs';
-import type { RoomSnapshot } from './RoomState';
+import { HEIGHT, WIDTH } from '../../display.ts';
+import { mayAsk, mayWatch, watchTarget, type FeedPrefs, type WatchTarget } from './feed.ts';
+import { isRunning } from './legs.ts';
+import type { RoomSnapshot } from './RoomState.ts';
 
 const FEED_WIDTH = 512;           // görüntünün genişliği: oyun alanının yarısı
 const FPS = 15;

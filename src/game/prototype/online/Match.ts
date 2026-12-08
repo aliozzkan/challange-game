@@ -13,22 +13,22 @@
 // Kararların hiçbiri burada verilmez: ekran yalnızca Oda Sahibinden gelen durumu çizer (ADR 0001).
 
 import { GameObjects, Scene, Time } from 'phaser';
-import { RoomSession } from './Room';
-import type { RoomSnapshot } from './RoomState';
-import { firstLegOf, legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState';
-import { gameName } from '../picker/games';
-import type { Card, MatchRun, MiniGame } from '../picker/MiniGame';
-import { STRIP_HEIGHT } from './RaceStrip';
-import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback';
-import { canReact, REACTIONS } from './reactions';
-import { legToken, legToPlayNow } from './legs';
-import { alertTurn, play } from './sound';
-import { scoreboard, type ScoreboardOptions } from './Scoreboard';
-import { FEED_MIN_H, FEED_OPEN_H, FeedWindow, fitFeed } from './FeedWindow';
+import { RoomSession } from './Room.ts';
+import type { RoomSnapshot } from './RoomState.ts';
+import { firstLegOf, legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState.ts';
+import { gameName } from '../picker/games.ts';
+import type { Card, MatchRun, MiniGame } from '../picker/MiniGame.ts';
+import { STRIP_HEIGHT } from './RaceStrip.ts';
+import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback.ts';
+import { canReact, REACTIONS } from './reactions.ts';
+import { legToken, legToPlayNow } from './legs.ts';
+import { alertTurn, play } from './sound.ts';
+import { scoreboard, type ScoreboardOptions } from './Scoreboard.ts';
+import { FEED_MIN_H, FEED_OPEN_H, FeedWindow, fitFeed } from './FeedWindow.ts';
 import {
     ACCENT, ALERT, avatar, box, button, drawBox, enterScene, floatReaction, GOOD, hex, HOVER, INK, isLeaving, label, leaveScene, medal,
     MUTED, PANEL, prepareArt, reactionBar, seconds, slideIn, soundButton, type Spot, teamColor, TRACK, up
-} from './ui';
+} from './ui.ts';
 
 const LEG_CARD_MS = 2500;        // Etap Sonucu kartı (Devir olduysa; Takım arkadaşı bu sırada oynamaya başlar)
 const LAST_LEG_CARD_MS = 1500;   // Turu bitiren Etabın kartı; ardından Tur Sonu
