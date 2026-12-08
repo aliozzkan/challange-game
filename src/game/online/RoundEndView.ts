@@ -12,6 +12,8 @@ import { hex, MUTED, teamColor } from '../ui/palette.ts';
 import { avatar, box, label, ORIGIN } from '../ui/widgets.ts';
 
 const NEXT = { y: 420, size: 26 } as const;
+// Bantta Turu alan Takım: büyükten küçülerek gelir.
+const WINNER = { size: 40, popFromScale: 1.5, popMs: 350 } as const;
 // Son Etabı bitirenin kutusu; x'ler AREA_X'ten.
 const FINISHER = {
     top: 110,
@@ -23,6 +25,7 @@ const FINISHER = {
     avatarY: 246,
     avatarSize: 132,
     avatarBob: 10,
+    avatarBobMs: 360,
     textX: 210,
     nameY: 226,
     nameSize: 44,
@@ -81,9 +84,14 @@ function drawRoundWinner(canvas: StageCanvas, match: MatchSnapshot) {
 
     const title = canvas.band(won ? 'Turu aldınız!' : `Turu ${teamName(room, winner)} aldı`, color, {
         head: true,
-        size: 40
+        size: WINNER.size
     });
-    canvas.scene.tweens.add({ targets: title, scale: { from: 1.5, to: 1 }, duration: 350, ease: 'Back.easeOut' });
+    canvas.scene.tweens.add({
+        targets: title,
+        scale: { from: WINNER.popFromScale, to: 1 },
+        duration: WINNER.popMs,
+        ease: 'Back.easeOut'
+    });
     drawFinisher(canvas, match, color);
 }
 
@@ -102,7 +110,14 @@ function drawFinisher(canvas: StageCanvas, match: MatchSnapshot, color: number) 
     const ax = AREA_X + FINISHER.avatarX;
     const face = canvas.keep(avatar(scene, ax, FINISHER.avatarY, finisher?.avatar ?? 0, FINISHER.avatarSize, color));
     const bobY = FINISHER.avatarY - FINISHER.avatarBob;
-    scene.tweens.add({ targets: face, y: bobY, duration: 360, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    scene.tweens.add({
+        targets: face,
+        y: bobY,
+        duration: FINISHER.avatarBobMs,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+    });
     if (finisher) canvas.spots.set(finisher.id, { x: ax, y: FINISHER.avatarY - FINISHER.avatarSize / 2 });
     const textX = AREA_X + FINISHER.textX;
     const name = playerName(canvas.session.room, last?.player);

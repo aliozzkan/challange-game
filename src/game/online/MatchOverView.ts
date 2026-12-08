@@ -17,6 +17,8 @@ import { avatar, box, button, drawBox, label, ORIGIN } from '../ui/widgets.ts';
 const FEEDBACK_AFTER_MS = 4000; // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
 // Sağ üst bandın üstüne binmesin diye sol altta, ses düğmesinin üstünde.
 const FEEDBACK_AT = { x: 110, y: 700 };
+// Bantta ZAFER / MAĞLUBİYET: büyükten küçülerek gelir.
+const HEADLINE = { size: 48, popFromScale: 2, popMs: 450 } as const;
 const DETAIL = { y: 108, size: 26 } as const;
 const NEXT = { y: 672, w: 280, h: 48, size: 24 } as const;
 // Podyum; base: basamakların alt kenarı.
@@ -32,6 +34,7 @@ const PODIUM = {
     avatarAbove: 26,
     avatarSize: 40,
     cheerJump: 10,
+    cheerMs: 300,
     cheerStaggerMs: 90
 } as const;
 // Etap Kralı kutusu; x'ler ve y'ler kutunun sol üst köşesinden.
@@ -71,8 +74,13 @@ export class MatchOverView implements StageView {
     draw(match: MatchSnapshot) {
         const { scene, session } = this.canvas;
         const { headline, detail, color } = matchOverSummary(session.room, session.myId);
-        const title = this.canvas.band(headline, color, { head: true, size: 48 });
-        scene.tweens.add({ targets: title, scale: { from: 2, to: 1 }, duration: 450, ease: 'Back.easeOut' });
+        const title = this.canvas.band(headline, color, { head: true, size: HEADLINE.size });
+        scene.tweens.add({
+            targets: title,
+            scale: { from: HEADLINE.popFromScale, to: 1 },
+            duration: HEADLINE.popMs,
+            ease: 'Back.easeOut'
+        });
         this.canvas.keep(label(scene, AREA_MID, DETAIL.y, detail, DETAIL.size));
 
         this.drawPodium(match);
@@ -159,7 +167,7 @@ export class MatchOverView implements StageView {
                     scene.tweens.add({
                         targets: face,
                         y: ay - PODIUM.cheerJump,
-                        duration: 300,
+                        duration: PODIUM.cheerMs,
                         delay: i * PODIUM.cheerStaggerMs,
                         yoyo: true,
                         repeat: -1,

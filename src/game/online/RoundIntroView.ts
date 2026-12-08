@@ -9,7 +9,7 @@ import { followsRoundEnd, viewKeyOf, type ViewKey } from './MatchScreenMemory.ts
 import type { BreakSpec } from './BreakBar.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
 import { SPECTATOR_TEXT } from './matchText.ts';
-import { AREA_MID, AREA_W, AREA_X } from './matchLayout.ts';
+import { AREA_MID, AREA_W, AREA_X, GAME_NAME_EXTRA_CHARS } from './matchLayout.ts';
 import { playerById, playerName, teamName } from './roomLookup.ts';
 import { play } from './sound.ts';
 import { truncate } from '../ui/format.ts';
@@ -39,6 +39,7 @@ const LEG_CELL = {
     avatarMargin: 50, // satır yüksekliğinden Avatara kalmayan
     avatarTop: 8,
     avatarBob: 6,
+    avatarBobMs: 300,
     charWidth: 10, // harf başına yaklaşık piksel
     nameGap: 12,
     nameSize: 20,
@@ -47,7 +48,8 @@ const LEG_CELL = {
 } as const;
 const RULES = { top: 556, h: 76, padding: 20, size: 22 } as const;
 const COUNTDOWN_FROM = 3;
-const COUNT_TEXT = { y: 340, size: 200 } as const;
+// 3-2-1'in her sayısı büyükten küçülerek gelir ve söner.
+const COUNT_TEXT = { y: 340, size: 200, popFromScale: 1.4, ms: 900 } as const;
 const FADED_ALPHA = 0.4;
 
 /** Satırların ölçüleri: Etap sütununun genişliği ve satır yüksekliği. */
@@ -164,13 +166,19 @@ export class RoundIntroView implements StageView {
                 avatar(scene, x, ay, player?.avatar ?? 0, size, color).setAlpha(player ? 1 : FADED_ALPHA)
             );
             if (playerId === me)
-                scene.tweens.add({ targets: face, y: ay - LEG_CELL.avatarBob, duration: 300, yoyo: true, repeat: -1 });
+                scene.tweens.add({
+                    targets: face,
+                    y: ay - LEG_CELL.avatarBob,
+                    duration: LEG_CELL.avatarBobMs,
+                    yoyo: true,
+                    repeat: -1
+                });
             if (player) canvas.spots.set(playerId, { x, y: ay - size / 2 });
             const chars = Math.floor(grid.cellWidth / LEG_CELL.charWidth);
             const below = ay + size / 2;
             const name = truncate(playerName(room, playerId), chars);
             canvas.keep(label(scene, x, below + LEG_CELL.nameGap, name, LEG_CELL.nameSize));
-            const game = truncate(gameName(match.games[leg]), chars + 2);
+            const game = truncate(gameName(match.games[leg]), chars + GAME_NAME_EXTRA_CHARS);
             canvas.keep(label(scene, x, below + LEG_CELL.gameGap, game, LEG_CELL.gameSize, { color: hex(MUTED) }));
         });
         // Elenen Takım bu Turu oynamaz: satırı soluk.
@@ -210,9 +218,9 @@ export class RoundIntroView implements StageView {
         );
         scene.tweens.add({
             targets: number,
-            scale: { from: 1.4, to: 1 },
+            scale: { from: COUNT_TEXT.popFromScale, to: 1 },
             alpha: { from: 1, to: 0 },
-            duration: 900,
+            duration: COUNT_TEXT.ms,
             ease: 'Quad.easeIn'
         });
     }

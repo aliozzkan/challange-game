@@ -10,15 +10,17 @@ import type { ViewKey } from './MatchScreenMemory.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
 import { playerOfLeg } from './legs.ts';
 import { statusBand } from './matchText.ts';
-import { AREA_MID, racingLayout, type RacingLayout } from './matchLayout.ts';
+import { AREA_MID, GAME_NAME_EXTRA_CHARS, racingLayout, type RacingLayout } from './matchLayout.ts';
 import { playerById, playerName, teamName } from './roomLookup.ts';
 import { truncate } from '../ui/format.ts';
-import { GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../ui/palette.ts';
+import { hex, HOVER, INK, MUTED, PANEL, teamColor } from '../ui/palette.ts';
+import { flashGo } from '../ui/transitions.ts';
 import { avatar, drawBox, label, medal, ORIGIN } from '../ui/widgets.ts';
 import { HEIGHT } from '../screen.ts';
 
-const GO_DEPTH = 50; // görünümün üstünde; pano yenilense de yarıda kalmaz
-const GO_SIZE = 130;
+// Tur Açılışından yarışa geçişte BAŞLA!: büyükten küçülerek gelir. depth: görünümün üstünde; pano yenilense de
+// yarıda kalmaz.
+const GO = { size: 130, depth: 50, holdMs: 650, popFromScale: 1.4, popMs: 250 } as const;
 const FINISH_SQUARE = 8;
 const COLUMN_INSET = 4; // sütun çerçevesinin kalınlığı
 const TEAM_NAME = { maxSize: 22, widthPerSize: 7 } as const;
@@ -36,6 +38,7 @@ const LEG = {
     avatarLeft: 14,
     avatarLift: 4,
     avatarBob: 5,
+    avatarBobMs: 280,
     textGap: 8,
     textMargin: 30, // sütun genişliğinden Avatar dışında yazıya kalmayan
     minChars: 4,
@@ -79,13 +82,13 @@ export class RacingView implements StageView {
 
     private playGoBanner() {
         const { scene } = this.canvas;
-        const go = label(scene, AREA_MID, HEIGHT / 2, 'BAŞLA!', GO_SIZE, {
-            head: true,
-            shadow: true,
-            color: hex(GOOD)
-        }).setDepth(GO_DEPTH);
-        scene.tweens.add({ targets: go, scale: { from: 1.4, to: 1 }, duration: 250, ease: 'Back.easeOut' });
-        scene.tweens.add({ targets: go, alpha: 0, delay: 650, duration: 350, onComplete: () => go.destroy() });
+        const go = flashGo(scene, { ...GO, x: AREA_MID, y: HEIGHT / 2 });
+        scene.tweens.add({
+            targets: go,
+            scale: { from: GO.popFromScale, to: 1 },
+            duration: GO.popMs,
+            ease: 'Back.easeOut'
+        });
     }
 
     private drawMyStatusBand() {
@@ -177,9 +180,17 @@ export class RacingView implements StageView {
         const ay = cy - LEG.avatarLift;
         const face = avatar(scene, ax, ay, player?.avatar ?? 0, size, color).setAlpha(player || done ? 1 : FADED_ALPHA);
         parts.push(face);
-        if (current) scene.tweens.add({ targets: face, y: ay - LEG.avatarBob, duration: 280, yoyo: true, repeat: -1 });
+        if (current)
+            scene.tweens.add({
+                targets: face,
+                y: ay - LEG.avatarBob,
+                duration: LEG.avatarBobMs,
+                yoyo: true,
+                repeat: -1
+            });
         if (player) spots.set(playerId, { x: ax, y: ay - size / 2 });
         const textX = ax + size / 2 + LEG.textGap;
+        const game = truncate(gameName(match.games[leg]), chars + GAME_NAME_EXTRA_CHARS);
         parts.push(
             label(scene, textX, cy + LEG.nameY, truncate(playerName(session.room, playerId), chars), LEG.nameSize, {
                 origin: ORIGIN.leftMiddle,
@@ -187,10 +198,7 @@ export class RacingView implements StageView {
             })
         );
         parts.push(
-            label(scene, textX, cy + LEG.gameY, truncate(gameName(match.games[leg]), chars + 2), LEG.gameSize, {
-                origin: ORIGIN.leftMiddle,
-                color: hex(MUTED)
-            })
+            label(scene, textX, cy + LEG.gameY, game, LEG.gameSize, { origin: ORIGIN.leftMiddle, color: hex(MUTED) })
         );
 
         // Etap Sonucu rozeti: rakipler bitirdikçe güncellenir; rakipsiz Etapta rozet yok.

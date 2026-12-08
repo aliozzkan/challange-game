@@ -4,14 +4,12 @@
 import { Scene } from 'phaser';
 import { RESOLUTION } from '../display.ts';
 import { HEIGHT, WIDTH } from '../screen.ts';
-import { GOOD, hex } from '../ui/palette.ts';
-import { FADE_MS, leaveScene } from '../ui/transitions.ts';
-import { label } from '../ui/widgets.ts';
+import { FADE_MS, flashGo, leaveScene } from '../ui/transitions.ts';
 import { LegCards } from './LegCards.ts';
 import type { LegControls, LegHost, MatchRun, NextScene, RunResult } from './LegHost.ts';
 import { LegCountdown } from './legStart.ts';
 
-const GO = { size: 96, delayMs: 250, fadeMs: 350, depth: 20 } as const;
+const GO = { size: 96, holdMs: 250, depth: 20 } as const;
 
 export class MatchLegHost implements LegHost {
     private cards!: LegCards;
@@ -69,24 +67,7 @@ export class MatchLegHost implements LegHost {
         this.started = true;
         this.cards.hide();
         this.controls.startRun();
-        if (this.countdown.flashesGo) this.flashGo();
-    }
-
-    private flashGo() {
-        const scene = this.scene;
-        const go = label(scene, WIDTH / 2, HEIGHT / 2, 'BAŞLA!', GO.size, {
-            head: true,
-            shadow: true,
-            color: hex(GOOD)
-        });
-        go.setDepth(GO.depth);
-        scene.tweens.add({
-            targets: go,
-            alpha: 0,
-            delay: GO.delayMs,
-            duration: GO.fadeMs,
-            onComplete: () => go.destroy()
-        });
+        if (this.countdown.flashesGo) flashGo(this.scene, { ...GO, x: WIDTH / 2, y: HEIGHT / 2 });
     }
 
     onProgress(fraction: number) {

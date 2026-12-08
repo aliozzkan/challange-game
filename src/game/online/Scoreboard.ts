@@ -35,8 +35,10 @@ const ROW = {
     avatarSize: 20
 } as const;
 const OUT_ALPHA = 0.45;
-// Turu alan Takımın satırında beliren "+Sayı".
-const ROUND_POINTS = { right: 80, size: 34, depth: 30, rise: 40 } as const;
+// Turu alan Takımın satırında beliren "+Sayı"; riseMs boyunca yükselip söner.
+const ROUND_POINTS = { right: 80, size: 34, depth: 30, rise: 40, riseMs: 1300 } as const;
+// Kazanılan Sayı eklenince çubuk dolar; sıra değiştiyse satırlar biraz sonra yeni yerlerine kayar.
+const ROUND_POINTS_MOVE = { barMs: 500, rowMs: 500, rowDelayMs: 300 } as const;
 
 export type ScoreboardOptions = {
     rowHeight?: number;
@@ -165,7 +167,7 @@ export function scoreboard(
         scene.tweens.add({
             targets: winnerRow.bar,
             width: barWidth * Math.min(1, final[winnerRow.teamId] / target),
-            duration: 500,
+            duration: ROUND_POINTS_MOVE.barMs,
             ease: 'Quad.easeOut'
         });
         const plusX = x + w - ROUND_POINTS.right;
@@ -177,7 +179,7 @@ export function scoreboard(
         }).setDepth(ROUND_POINTS.depth);
         objects.push(plus);
         const risenY = plus.y - ROUND_POINTS.rise;
-        scene.tweens.add({ targets: plus, y: risenY, alpha: 0, duration: 1300, ease: 'Quad.easeOut' });
+        scene.tweens.add({ targets: plus, y: risenY, alpha: 0, duration: ROUND_POINTS.riseMs, ease: 'Quad.easeOut' });
 
         const sorted = standings(final, ids);
         rows.forEach(row => {
@@ -185,7 +187,13 @@ export function scoreboard(
             row.gap.setText(isTeamOut(match, row.teamId) ? 'ELENDİ' : gapText(final, ids, row.teamId));
             const to = rowY(sorted.indexOf(row.teamId));
             if (to !== row.container.y)
-                scene.tweens.add({ targets: row.container, y: to, duration: 500, delay: 300, ease: 'Back.easeOut' });
+                scene.tweens.add({
+                    targets: row.container,
+                    y: to,
+                    duration: ROUND_POINTS_MOVE.rowMs,
+                    delay: ROUND_POINTS_MOVE.rowDelayMs,
+                    ease: 'Back.easeOut'
+                });
         });
     };
     scene.time.delayedCall(delay, addRoundPointAndReorder);

@@ -21,6 +21,9 @@ const FINISH_GAP = 12; // bitiş çizgisi ile son Etap arası
 const MAX_CELL = 104;
 const RACE_TOP = 108; // Canlı Yayın yokken sütunların en yüksek yeri: bandın biraz altı
 
+// Etap hücresinde Mini Oyunun adı Oyuncu adından küçük yazılır: aynı genişliğe bu kadar fazla harf sığar.
+export const GAME_NAME_EXTRA_CHARS = 2;
+
 export type Area = { x: number; y: number; w: number; h: number };
 
 /**
