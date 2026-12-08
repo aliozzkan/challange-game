@@ -9,8 +9,11 @@ import { RoundGame } from '../RoundGame.ts';
 
 // 8. Sayıyı Aklında Tut: sayı kısa süre görünür, sonra yaz.
 export const NUMBER_MEMORY_ROUNDS = 3;
-const SIX_DIGITS = { min: 100_000, max: 999_999 } as const;
-const SHOW_MS = 2000;
+export const DIGIT_COUNT = 6;
+export const SHOW_MS = 2000;
+const DECIMAL_BASE = 10;
+const ANSWER_RANGE = { min: DECIMAL_BASE ** (DIGIT_COUNT - 1), max: DECIMAL_BASE ** DIGIT_COUNT - 1 } as const;
+const HIDDEN_ANSWER = Array.from({ length: DIGIT_COUNT }, () => '?').join(' ');
 const SHOWN = { y: 320, size: 96 } as const;
 const TYPED = { y: 520, size: 72 } as const;
 
@@ -23,13 +26,13 @@ export class NumberMemory extends RoundGame {
 
     protected showRound() {
         this.hidden = false;
-        this.answer = String(SIX_DIGITS.min + randomBelow(SIX_DIGITS.max - SIX_DIGITS.min + 1));
+        this.answer = String(ANSWER_RANGE.min + randomBelow(ANSWER_RANGE.max - ANSWER_RANGE.min + 1));
         this.digits = new DigitInput(this.answer);
         const shown = this.text(WIDTH / 2, SHOWN.y, this.answer, SHOWN.size, YELLOW);
         this.typed = this.text(WIDTH / 2, TYPED.y, '', TYPED.size);
         this.time.delayedCall(SHOW_MS, () => {
             if (!shown.active) return;
-            shown.setText('? ? ? ? ? ?');
+            shown.setText(HIDDEN_ANSWER);
             this.typed.setText('_');
             this.hidden = true;
         });

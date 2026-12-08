@@ -2,11 +2,11 @@
 
 import { MS_PER_SECOND } from '../time.ts';
 import type { MiniGame, MiniGameInfo } from './MiniGame.ts';
-import { STROOP_TARGET_CORRECT } from './stroop/StroopRules.ts';
+import { STROOP_COLORS, STROOP_TARGET_CORRECT } from './stroop/StroopRules.ts';
 import { Stroop } from './stroop/Stroop.ts';
 import { Typing } from './typing/Typing.ts';
 import { ODD_ONE_ROUNDS, OddOne, SAME_SHAPE_ROUNDS, SameShape, Target, TARGET_HITS } from './attention/attention.ts';
-import { NUMBER_MEMORY_ROUNDS, NumberMemory } from './memory/memory.ts';
+import { DIGIT_COUNT, NUMBER_MEMORY_ROUNDS, NumberMemory, SHOW_MS } from './memory/memory.ts';
 import { Bigger, BIGGER_ROUNDS, SORT_BARS_ROUNDS, SortBars } from './numbers/numbers.ts';
 import {
     Anagram,
@@ -79,8 +79,8 @@ export const GAMES: GameEntry[] = [
         key: 'NumberMemory',
         name: 'Sayıyı Aklında Tut',
         help:
-            '6 haneli sayı 2 saniye görünür.\nKaybolunca yaz. Yanlışsa yeni sayı gelir.\n' +
-            `${NUMBER_MEMORY_ROUNDS} kez.`,
+            `${DIGIT_COUNT} haneli sayı ${SHOW_MS / MS_PER_SECOND} saniye görünür.\n` +
+            `Kaybolunca yaz. Yanlışsa yeni sayı gelir.\n${NUMBER_MEMORY_ROUNDS} kez.`,
         scene: NumberMemory
     },
     {
@@ -270,7 +270,7 @@ export const GAMES: GameEntry[] = [
         name: 'Stroop',
         help:
             'Üstte yazan talimata göre\nYAZININ anlamını ya da RENGİNİ seç.\n' +
-            `Tıkla ya da 1–4 tuşlarına bas. ${STROOP_TARGET_CORRECT} soru.`,
+            `Tıkla ya da 1–${STROOP_COLORS.length} tuşlarına bas. ${STROOP_TARGET_CORRECT} soru.`,
         scene: Stroop
     },
     {
