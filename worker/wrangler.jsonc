@@ -1,0 +1,19 @@
+// Ölçüm ve Geri Bildirim yazma ucu (ADR 0002). Yayın: `npx wrangler deploy` (bu klasörde).
+{
+    "name": "challenge-race-olcum",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-10-01",
+    "observability": { "enabled": true },
+    "vars": {
+        // Virgülle ayrılmış; yalnızca bu adreslerden gelen istekler kabul edilir.
+        // Yerel denemede .dev.vars dosyasıyla geçersiz kılınır.
+        "ALLOWED_ORIGINS": "https://aliozzkan.github.io"
+    },
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "challenge-race-olcum",
+            "database_id": "6cbb6165-7abd-4e01-900f-80fba838ef14"
+        }
+    ]
+}

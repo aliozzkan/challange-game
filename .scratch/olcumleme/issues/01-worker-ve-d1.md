@@ -1,6 +1,6 @@
 # Worker, D1 Şeması ve Yazma Ucu
 
-Status: ready-for-agent
+Status: resolved
 
 Ölçüm ve Geri Bildirim kayıtlarını alan Cloudflare Worker'ı ve D1 veritabanı (ADR 0002). Kararlar `../spec.md` içinde.
 
@@ -50,3 +50,27 @@ Status: ready-for-agent
 - Başka bir Origin'den gelen ya da bozuk kayıt reddediliyor.
 
 ## Comments
+
+- 2026-12-08 — Kod yazıldı (`worker/`), yayınlanmadı.
+  - Cloudflare girişi yapıldı. D1 `challenge-race-olcum` Batı Avrupa (WEUR) bölgesinde oluşturuldu ve `database_id` `worker/wrangler.jsonc`'ye yazıldı.
+  - Yerelde (`wrangler dev --local`) denendi:
+    - Bir Odanın baştan sona bütün kayıt türleri doğru tablolara düştü.
+    - Kesilen Etap `round_over` ve `progress` 0,6 ile kaydedildi.
+    - Aynı Maç için ikinci Maç sonu Geri Bildirimi yok sayıldı.
+    - 5.000 karakterlik yazı 1.000 karakterde kesildi.
+    - Yanlış ya da eksik Origin `403` aldı.
+    - Tanımsız alan, eksik alan, bozuk değer, bilinmeyen tür ve JSON olmayan gövde `400` aldı.
+    - `toString` / `__proto__` gibi türlerin 500 verdiği bir hata bulundu ve düzeltildi.
+  - Kalan iki adım:
+    - Tabloları uzakta oluşturmak (`npx wrangler d1 execute challenge-race-olcum --remote --file=schema.sql`)
+    - Yayınlamak (`npx wrangler deploy`)
+
+- 2026-12-08 — Yayınlandı.
+  - Tablolar uzaktaki D1'de oluşturuldu.
+  - Hesaba `challangerace.workers.dev` alt alan adı alındı.
+  - Worker adresi: `https://challenge-race-olcum.challangerace.workers.dev`.
+  - Yayındaki adreste denendi:
+    - Preflight `204` döndü.
+    - Yanlış Origin `403` aldı.
+    - Bozuk kayıt `400` aldı.
+    - Geçerli bir deneme Geri Bildirimi `204` döndü ve D1'de görüldü; ardından silindi.
