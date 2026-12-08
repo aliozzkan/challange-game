@@ -20,3 +20,5 @@ export const RED = 0xe57373;
 /** İkinci tür engel. */
 export const BLUE = 0x64b5f6;
 export const WHITE = 0xffffff;
+/** Renk ayırt ettiren oyunların (Stroop, Renk Kapısı) dört rengi. */
+export const PAINTS = { red: 0xe53935, blue: 0x1e88e5, green: 0x43a047, yellow: 0xfdd835 } as const;
