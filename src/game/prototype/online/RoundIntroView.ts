@@ -18,7 +18,39 @@ import { avatar, box, drawBox, label } from '../../ui/widgets.ts';
 
 const NAME_WIDTH = 150;
 const TOP = 96;
+const LEG_HEAD = { h: 24, y: 8, size: 18 } as const; // satırların üstündeki "N. Etap" şeridi
+const ROWS_BOTTOM = { withRules: 540, withoutRules: 628 } as const;
+const ROW = {
+    maxH: 118,
+    boxTop: 4,
+    boxBottom: 6,
+    line: 3,
+    stripeW: 12,
+    textLeft: 24,
+    nameY: -12,
+    scoreY: 14,
+    nameChars: 11,
+    textSize: 22
+} as const;
+// Etap sütunundaki Avatar ve altındaki yazılar; y'ler satırın üstünden ya da Avatarın altından.
+const LEG_CELL = {
+    avatarMax: 56,
+    avatarMargin: 50, // satır yüksekliğinden Avatara kalmayan
+    avatarTop: 8,
+    avatarBob: 6,
+    charWidth: 10, // harf başına yaklaşık piksel
+    nameGap: 12,
+    nameSize: 20,
+    gameGap: 30,
+    gameSize: 17
+} as const;
+const RULES = { top: 556, h: 76, padding: 20, size: 22 } as const;
 const COUNTDOWN_FROM = 3;
+const COUNT_TEXT = { y: 340, size: 200 } as const;
+const MS_PER_SECOND = 1000;
+const FADED_ALPHA = 0.4;
+const MIDDLE = 0.5;
+const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 /** Satırların ölçüleri: Etap sütununun genişliği ve satır yüksekliği. */
 type Grid = { cellWidth: number; rowHeight: number };
@@ -45,17 +77,17 @@ export class RoundIntroView implements StageView {
 
         const legs = match.games.length;
         const cellWidth = (AREA_W - NAME_WIDTH) / legs;
-        const bottom = rules ? 540 : 628;
-        const grid = { cellWidth, rowHeight: Math.min(118, (bottom - TOP - 24) / match.races.length) };
+        const bottom = rules ? ROWS_BOTTOM.withRules : ROWS_BOTTOM.withoutRules;
+        const grid = { cellWidth, rowHeight: Math.min(ROW.maxH, (bottom - TOP - LEG_HEAD.h) / match.races.length) };
         match.games.forEach((_, leg) => {
             this.canvas.keep(
-                label(this.canvas.scene, this.legX(grid, leg), TOP + 8, `${leg + 1}. Etap`, 18, {
+                label(this.canvas.scene, this.legX(grid, leg), TOP + LEG_HEAD.y, `${leg + 1}. Etap`, LEG_HEAD.size, {
                     head: true,
                     color: hex(MUTED)
                 })
             );
         });
-        match.races.forEach((race, row) => this.drawRace(match, race, TOP + 24 + row * grid.rowHeight, grid));
+        match.races.forEach((race, row) => this.drawRace(match, race, TOP + LEG_HEAD.h + row * grid.rowHeight, grid));
 
         if (rules) this.drawRules(rules);
         this.scheduleCountdown();
@@ -73,7 +105,7 @@ export class RoundIntroView implements StageView {
     }
 
     private legX(grid: Grid, leg: number) {
-        return AREA_X + NAME_WIDTH + (leg + 0.5) * grid.cellWidth;
+        return AREA_X + NAME_WIDTH + leg * grid.cellWidth + grid.cellWidth / 2;
     }
 
     private drawRace(match: MatchSnapshot, race: TeamRace, y: number, grid: Grid) {
@@ -85,24 +117,28 @@ export class RoundIntroView implements StageView {
         const color = teamColor(race.teamId);
         const mine = race.order.includes(me);
         const rowStart = canvas.container.list.length;
+        const boxY = y + ROW.boxTop;
+        const boxH = rowHeight - ROW.boxTop - ROW.boxBottom;
         canvas.keep(
-            drawBox(scene.add.graphics(), left, y + 4, AREA_W, rowHeight - 10, {
+            drawBox(scene.add.graphics(), left, boxY, AREA_W, boxH, {
                 fill: mine ? HOVER : PANEL,
                 shadow: 4,
-                line: 3
+                line: ROW.line
             })
         );
-        canvas.keep(scene.add.rectangle(left + 3, y + 7, 12, rowHeight - 16, color).setOrigin(0));
+        canvas.keep(
+            scene.add.rectangle(left + ROW.line, boxY + ROW.line, ROW.stripeW, boxH - 2 * ROW.line, color).setOrigin(0)
+        );
         canvas.keep(
             label(
                 scene,
-                left + 24,
-                y + rowHeight / 2 - 12,
-                short(`${mine ? '▶ ' : ''}${teamName(room, race.teamId)}`, 11),
-                22,
+                left + ROW.textLeft,
+                y + rowHeight / 2 + ROW.nameY,
+                short(`${mine ? '▶ ' : ''}${teamName(room, race.teamId)}`, ROW.nameChars),
+                ROW.textSize,
                 {
                     head: true,
-                    origin: [0, 0.5],
+                    origin: LEFT_MIDDLE,
                     color: hex(mine ? ACCENT : INK)
                 }
             )
@@ -110,41 +146,46 @@ export class RoundIntroView implements StageView {
         canvas.keep(
             label(
                 scene,
-                left + 24,
-                y + rowHeight / 2 + 14,
+                left + ROW.textLeft,
+                y + rowHeight / 2 + ROW.scoreY,
                 race.out ? 'elendi' : `${match.scores[race.teamId]} Sayı`,
-                22,
+                ROW.textSize,
                 {
-                    origin: [0, 0.5],
+                    origin: LEFT_MIDDLE,
                     color: hex(MUTED)
                 }
             )
         );
 
-        const size = Math.min(56, rowHeight - 50);
+        const size = Math.min(LEG_CELL.avatarMax, rowHeight - LEG_CELL.avatarMargin);
         race.order.forEach((playerId, leg) => {
             const x = this.legX(grid, leg);
             const player = playerById(room, playerId);
-            const ay = y + 8 + size / 2;
-            const face = canvas.keep(avatar(scene, x, ay, player?.avatar ?? 0, size, color).setAlpha(player ? 1 : 0.4));
-            if (playerId === me) scene.tweens.add({ targets: face, y: ay - 6, duration: 300, yoyo: true, repeat: -1 });
-            if (player) canvas.spots.set(playerId, { x, y: ay - size / 2 });
-            const chars = Math.floor(grid.cellWidth / 10);
-            canvas.keep(label(scene, x, ay + size / 2 + 12, short(player?.name ?? '(ayrıldı)', chars), 20));
-            canvas.keep(
-                label(scene, x, ay + size / 2 + 30, short(gameName(match.games[leg]), chars + 2), 17, {
-                    color: hex(MUTED)
-                })
+            const ay = y + LEG_CELL.avatarTop + size / 2;
+            const face = canvas.keep(
+                avatar(scene, x, ay, player?.avatar ?? 0, size, color).setAlpha(player ? 1 : FADED_ALPHA)
             );
+            if (playerId === me)
+                scene.tweens.add({ targets: face, y: ay - LEG_CELL.avatarBob, duration: 300, yoyo: true, repeat: -1 });
+            if (player) canvas.spots.set(playerId, { x, y: ay - size / 2 });
+            const chars = Math.floor(grid.cellWidth / LEG_CELL.charWidth);
+            const below = ay + size / 2;
+            const name = short(player?.name ?? '(ayrıldı)', chars);
+            canvas.keep(label(scene, x, below + LEG_CELL.nameGap, name, LEG_CELL.nameSize));
+            const game = short(gameName(match.games[leg]), chars + 2);
+            canvas.keep(label(scene, x, below + LEG_CELL.gameGap, game, LEG_CELL.gameSize, { color: hex(MUTED) }));
         });
         // Elenen Takım bu Turu oynamaz: satırı soluk.
-        if (race.out) canvas.container.list.slice(rowStart).forEach(obj => (obj as GameObjects.Image).setAlpha(0.4));
+        if (race.out)
+            canvas.container.list.slice(rowStart).forEach(obj => (obj as GameObjects.Image).setAlpha(FADED_ALPHA));
     }
 
     private drawRules(rules: string) {
         const { scene } = this.canvas;
-        this.canvas.keep(box(scene, AREA_X, 556, AREA_W, 76, { fill: HOVER, shadow: 4 }));
-        this.canvas.keep(label(scene, AREA_MID, 594, rules, 22, { wrap: AREA_W - 40 }));
+        this.canvas.keep(box(scene, AREA_X, RULES.top, AREA_W, RULES.h, { fill: HOVER, shadow: 4 }));
+        this.canvas.keep(
+            label(scene, AREA_MID, RULES.top + RULES.h / 2, rules, RULES.size, { wrap: AREA_W - 2 * RULES.padding })
+        );
     }
 
     // 3-2-1: Tur Açılışının (Oda Sahibinin saatiyle) son üç saniyesi; vakti geçmiş sayı gösterilmez. BAŞLA, yarış
@@ -154,7 +195,7 @@ export class RoundIntroView implements StageView {
         const endsAt = canvas.session.phaseEndsAt;
         if (endsAt === null) return;
         for (let count = COUNTDOWN_FROM; count >= 1; count--) {
-            const delay = endsAt - count * 1000 - Date.now();
+            const delay = endsAt - count * MS_PER_SECOND - Date.now();
             if (delay >= 0) canvas.later(delay, () => this.showCount(count));
         }
     }
@@ -163,7 +204,11 @@ export class RoundIntroView implements StageView {
         const { scene } = this.canvas;
         play('countdown');
         const number = this.canvas.keep(
-            label(scene, AREA_MID, 340, String(count), 200, { head: true, shadow: true, color: hex(ALERT) })
+            label(scene, AREA_MID, COUNT_TEXT.y, String(count), COUNT_TEXT.size, {
+                head: true,
+                shadow: true,
+                color: hex(ALERT)
+            })
         );
         scene.tweens.add({
             targets: number,

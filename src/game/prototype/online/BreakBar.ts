@@ -10,6 +10,9 @@ import { label } from '../../ui/widgets.ts';
 
 const BAR_H = 10;
 const TEXT_ABOVE = 16;
+const FONT = { title: 20, left: 24 } as const;
+const MIDDLE = 0.5;
+const MS_PER_SECOND = 1000;
 
 /** Görünümün çubuğu: etiket ve çubuğun dolu hâline karşılık gelen süre. */
 export type BreakSpec = { label: string; total: Ms };
@@ -22,8 +25,11 @@ export class BreakBar {
     private total: Ms = 1;
 
     constructor(scene: Scene) {
-        this.title = label(scene, AREA_X, BAR_Y - TEXT_ABOVE, '', 20, { head: true, origin: [0, 0.5] });
-        this.left = label(scene, AREA_X + AREA_W, BAR_Y - TEXT_ABOVE, '', 24, { origin: [1, 0.5], color: hex(MUTED) });
+        this.title = label(scene, AREA_X, BAR_Y - TEXT_ABOVE, '', FONT.title, { head: true, origin: [0, MIDDLE] });
+        this.left = label(scene, AREA_X + AREA_W, BAR_Y - TEXT_ABOVE, '', FONT.left, {
+            origin: [1, MIDDLE],
+            color: hex(MUTED)
+        });
         this.fill = scene.add.rectangle(AREA_X, BAR_Y, AREA_W, BAR_H, INK).setOrigin(0);
         this.bar = scene.add
             .container(0, 0, [
@@ -47,6 +53,6 @@ export class BreakBar {
         if (endsAt === null) return;
         const left = Math.max(0, endsAt - Date.now());
         this.fill.setSize(AREA_W * Math.min(1, left / this.total), BAR_H);
-        this.left.setText(up(`${Math.ceil(left / 1000)} sn`));
+        this.left.setText(up(`${Math.ceil(left / MS_PER_SECOND)} sn`));
     }
 }

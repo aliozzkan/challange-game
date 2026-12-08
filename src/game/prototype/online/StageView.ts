@@ -11,6 +11,8 @@ import { hex, HOVER, INK, PANEL } from '../../ui/palette.ts';
 import { killTweens } from '../../ui/transitions.ts';
 import { box, label, type Spot } from '../../ui/widgets.ts';
 
+const BAND_FONT_SIZE = 28;
+
 /** Bir aşamanın Maç ekranındaki görünümü. */
 export interface StageView {
     /** Sol üstteki başlık. */
@@ -65,7 +67,7 @@ export class StageCanvas {
         const scene = this.scene;
         this.keep(box(scene, AREA_X, BAND_Y, AREA_W, BAND_H, { fill }));
         return this.keep(
-            label(scene, AREA_MID, BAND_Y + BAND_H / 2, text, options.size ?? 28, {
+            label(scene, AREA_MID, BAND_Y + BAND_H / 2, text, options.size ?? BAND_FONT_SIZE, {
                 head: options.head,
                 shadow: options.head && fill !== PANEL,
                 color: hex(fill === PANEL || fill === HOVER ? INK : PANEL)

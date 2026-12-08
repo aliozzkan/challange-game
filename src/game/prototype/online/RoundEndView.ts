@@ -11,7 +11,26 @@ import { seconds } from '../../ui/format.ts';
 import { hex, MUTED, teamColor } from '../../ui/palette.ts';
 import { avatar, box, label } from '../../ui/widgets.ts';
 
-const NEXT_Y = 420;
+const NEXT = { y: 420, size: 26 } as const;
+// Son Etabı bitirenin kutusu; x'ler AREA_X'ten.
+const FINISHER = {
+    top: 110,
+    h: 240,
+    titleX: 24,
+    titleY: 140,
+    titleSize: 20,
+    avatarX: 110,
+    avatarY: 246,
+    avatarSize: 132,
+    avatarBob: 10,
+    textX: 210,
+    nameY: 226,
+    nameSize: 44,
+    timeY: 276,
+    timeSize: 30
+} as const;
+const MIDDLE = 0.5;
+const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 export class RoundOverView implements StageView {
     readonly redrawsOnChange = false;
@@ -74,19 +93,32 @@ function drawFinisher(canvas: StageCanvas, match: MatchSnapshot, color: number) 
     const { scene } = canvas;
     const last = [...match.legs].reverse().find(l => l.teamId === match.roundWinner);
     const finisher = playerById(canvas.session.room, last?.player);
-    canvas.keep(box(scene, AREA_X, 110, AREA_W, 240));
+    canvas.keep(box(scene, AREA_X, FINISHER.top, AREA_W, FINISHER.h));
     canvas.keep(
-        label(scene, AREA_X + 24, 140, 'Son Etabı bitiren', 20, { head: true, origin: [0, 0.5], color: hex(MUTED) })
+        label(scene, AREA_X + FINISHER.titleX, FINISHER.titleY, 'Son Etabı bitiren', FINISHER.titleSize, {
+            head: true,
+            origin: LEFT_MIDDLE,
+            color: hex(MUTED)
+        })
     );
-    const face = canvas.keep(avatar(scene, AREA_X + 110, 246, finisher?.avatar ?? 0, 132, color));
-    scene.tweens.add({ targets: face, y: 236, duration: 360, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    if (finisher) canvas.spots.set(finisher.id, { x: AREA_X + 110, y: 180 });
-    canvas.keep(label(scene, AREA_X + 210, 226, finisher?.name ?? '(ayrıldı)', 44, { head: true, origin: [0, 0.5] }));
+    const ax = AREA_X + FINISHER.avatarX;
+    const face = canvas.keep(avatar(scene, ax, FINISHER.avatarY, finisher?.avatar ?? 0, FINISHER.avatarSize, color));
+    const bobY = FINISHER.avatarY - FINISHER.avatarBob;
+    scene.tweens.add({ targets: face, y: bobY, duration: 360, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    if (finisher) canvas.spots.set(finisher.id, { x: ax, y: FINISHER.avatarY - FINISHER.avatarSize / 2 });
+    const textX = AREA_X + FINISHER.textX;
+    const name = finisher?.name ?? '(ayrıldı)';
+    canvas.keep(label(scene, textX, FINISHER.nameY, name, FINISHER.nameSize, { head: true, origin: LEFT_MIDDLE }));
     if (last?.ms != null)
-        canvas.keep(label(scene, AREA_X + 210, 276, seconds(last.ms), 30, { origin: [0, 0.5], color: hex(MUTED) }));
+        canvas.keep(
+            label(scene, textX, FINISHER.timeY, seconds(last.ms), FINISHER.timeSize, {
+                origin: LEFT_MIDDLE,
+                color: hex(MUTED)
+            })
+        );
 }
 
 // Sırada ne var: Etap sırası ya da Maç sonu aynı ekranda, birazdan burada.
 function drawNext(canvas: StageCanvas, text: string) {
-    canvas.keep(label(canvas.scene, AREA_MID, NEXT_Y, text, 26, { color: hex(MUTED) }));
+    canvas.keep(label(canvas.scene, AREA_MID, NEXT.y, text, NEXT.size, { color: hex(MUTED) }));
 }

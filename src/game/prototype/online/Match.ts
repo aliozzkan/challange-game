@@ -39,6 +39,14 @@ import { enterScene, isLeaving, leaveScene, slideIn } from '../../ui/transitions
 import { floatReaction, label } from '../../ui/widgets.ts';
 
 const FEED_OPEN_W = 300; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesi
+const ROUND_TEXT = { x: 24, y: 34, size: 40 } as const;
+const TARGET_TEXT = { x: 26, y: 70, size: 22 } as const;
+const MIDDLE = 0.5;
+const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
+const REACTION_ABOVE_AVATAR = 8;
+const REACTION_SCALE = { onAvatar: 3, elsewhere: 4 } as const;
+// Ekranda Avatarı olmayanın (ör. İzleyici) Tepkisi sağ altta bu aralıkta rastgele bir yerden uçar.
+const LOOSE_REACTION = { x: 760, spread: 160, y: 680 } as const;
 
 const playCue = (cue: Cue) => (cue === 'tabAlert' ? alertTurn() : play(cue));
 
@@ -82,8 +90,14 @@ export class Match extends Scene {
         this.board = new MatchBoard(this, this.session, this.memory);
         this.legs = new LegLauncher(this, this.session, this.memory);
 
-        this.roundText = label(this, 24, 34, '', 40, { title: true, origin: [0, 0.5] });
-        this.targetText = label(this, 26, 70, '', 22, { color: hex(MUTED), origin: [0, 0.5] });
+        this.roundText = label(this, ROUND_TEXT.x, ROUND_TEXT.y, '', ROUND_TEXT.size, {
+            title: true,
+            origin: LEFT_MIDDLE
+        });
+        this.targetText = label(this, TARGET_TEXT.x, TARGET_TEXT.y, '', TARGET_TEXT.size, {
+            color: hex(MUTED),
+            origin: LEFT_MIDDLE
+        });
         this.canvas = new StageCanvas(this, this.session);
         this.views = this.createViews();
         this.breakBar = new BreakBar(this);
@@ -175,9 +189,13 @@ export class Match extends Scene {
 
     private showReaction(from: string, reaction: number) {
         const spot = this.canvas.spots.get(from) ?? this.board.spotOf(from);
-        if (spot) floatReaction(this, spot.x, spot.y - 8, reaction, 3);
-        else floatReaction(this, 760 + Math.random() * 160, 680, reaction, 4); // ekranda Avatarı olmayan (ör. İzleyici)
+        if (spot) {
+            floatReaction(this, spot.x, spot.y - REACTION_ABOVE_AVATAR, reaction, REACTION_SCALE.onAvatar);
+        } else {
+            const x = LOOSE_REACTION.x + Math.random() * LOOSE_REACTION.spread;
+            floatReaction(this, x, LOOSE_REACTION.y, reaction, REACTION_SCALE.elsewhere);
+        }
         const feed = this.feedWindow.reactionSpot();
-        if (feed) floatReaction(this, feed.x, feed.y, reaction, 4);
+        if (feed) floatReaction(this, feed.x, feed.y, reaction, REACTION_SCALE.elsewhere);
     }
 }

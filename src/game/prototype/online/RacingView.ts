@@ -15,9 +15,40 @@ import { AREA_MID, racingLayout, type RacingLayout } from './matchLayout.ts';
 import { playerById, teamName } from './roomLookup.ts';
 import { GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
 import { avatar, drawBox, label, medal } from '../../ui/widgets.ts';
+import { HEIGHT } from '../../display.ts';
 
 const GO_DEPTH = 50; // görünümün üstünde; pano yenilense de yarıda kalmaz
+const GO_SIZE = 130;
 const FINISH_SQUARE = 8;
+const COLUMN_INSET = 4; // sütun çerçevesinin kalınlığı
+const TEAM_NAME = { maxSize: 22, widthPerSize: 7 } as const;
+const FADED_ALPHA = 0.4;
+const MIDDLE = 0.5;
+const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
+// Etap hücresi. x'ler sütunun solundan, y'ler hücrenin dikey ortasından.
+const LEG = {
+    insetX: 8,
+    insetY: 3,
+    doneAlpha: 0.18,
+    progressInset: 11,
+    progressBottom: 9,
+    progressH: 6,
+    avatarMax: 48,
+    avatarMargin: 22, // hücre yüksekliğinden Avatara kalmayan
+    avatarLeft: 14,
+    avatarLift: 4,
+    avatarBob: 5,
+    textGap: 8,
+    textMargin: 30, // sütun genişliğinden Avatar dışında yazıya kalmayan
+    minChars: 4,
+    charWidth: 10, // harf başına yaklaşık piksel
+    nameY: -12,
+    nameSize: 22,
+    gameY: 10,
+    gameSize: 18,
+    medalRight: 22,
+    medalY: -14
+} as const;
 
 /** Çizilen Takım sütunu; x: sütunun solu. */
 type Column = { match: MatchSnapshot; race: TeamRace; layout: RacingLayout; x: number };
@@ -50,9 +81,11 @@ export class RacingView implements StageView {
 
     private playGoBanner() {
         const { scene } = this.canvas;
-        const go = label(scene, AREA_MID, 384, 'BAŞLA!', 130, { head: true, shadow: true, color: hex(GOOD) }).setDepth(
-            GO_DEPTH
-        );
+        const go = label(scene, AREA_MID, HEIGHT / 2, 'BAŞLA!', GO_SIZE, {
+            head: true,
+            shadow: true,
+            color: hex(GOOD)
+        }).setDepth(GO_DEPTH);
         scene.tweens.add({ targets: go, scale: { from: 1.4, to: 1 }, duration: 250, ease: 'Back.easeOut' });
         scene.tweens.add({ targets: go, alpha: 0, delay: 650, duration: 350, onComplete: () => go.destroy() });
     }
@@ -71,29 +104,39 @@ export class RacingView implements StageView {
         const mine = race.order.includes(session.myId);
         const parts: GameObjects.GameObject[] = [];
         parts.push(drawBox(scene.add.graphics(), x, top, width, height, { fill: mine ? HOVER : PANEL, shadow: 5 }));
-        parts.push(scene.add.rectangle(x + 4, top + 4, width - 8, head - 4, color).setOrigin(0));
+        parts.push(
+            scene.add
+                .rectangle(x + COLUMN_INSET, top + COLUMN_INSET, width - 2 * COLUMN_INSET, head - COLUMN_INSET, color)
+                .setOrigin(0)
+        );
         parts.push(
             label(
                 scene,
                 x + width / 2,
                 top + head / 2 + 1,
                 `${mine ? '▶ ' : ''}${teamName(session.room, race.teamId)}${race.out ? ' (elendi)' : ''}`,
-                Math.min(22, width / 7),
+                Math.min(TEAM_NAME.maxSize, width / TEAM_NAME.widthPerSize),
                 { head: true, color: hex(PANEL) }
             )
         );
         this.drawFinishLine(parts, x, top + head, width);
         for (let leg = 0; leg < match.games.length; leg++) this.drawLeg(column, leg, parts);
-        this.canvas.keep(scene.add.container(0, 0, parts).setAlpha(race.out ? 0.4 : 1));
+        this.canvas.keep(scene.add.container(0, 0, parts).setAlpha(race.out ? FADED_ALPHA : 1));
     }
 
     private drawFinishLine(parts: GameObjects.GameObject[], x: number, y: number, width: number) {
         const { scene } = this.canvas;
-        const squares = Math.floor((width - 8) / FINISH_SQUARE);
+        const squares = Math.floor((width - 2 * COLUMN_INSET) / FINISH_SQUARE);
         for (let i = 0; i < squares; i++) {
             parts.push(
                 scene.add
-                    .rectangle(x + 4 + i * FINISH_SQUARE, y, FINISH_SQUARE, FINISH_SQUARE, i % 2 ? PANEL : INK)
+                    .rectangle(
+                        x + COLUMN_INSET + i * FINISH_SQUARE,
+                        y,
+                        FINISH_SQUARE,
+                        FINISH_SQUARE,
+                        i % 2 ? PANEL : INK
+                    )
                     .setOrigin(0)
             );
         }
@@ -104,48 +147,50 @@ export class RacingView implements StageView {
         const { scene, session, spots } = this.canvas;
         const { columnWidth: width, cell } = layout;
         const color = teamColor(race.teamId);
-        const size = Math.min(48, cell - 22);
-        const chars = Math.max(4, Math.floor((width - size - 30) / 10));
+        const size = Math.min(LEG.avatarMax, cell - LEG.avatarMargin);
+        const chars = Math.max(LEG.minChars, Math.floor((width - size - LEG.textMargin) / LEG.charWidth));
         const cy = layout.legY(leg);
         const done = leg < race.leg;
         const current = leg === race.leg && match.phase === 'racing' && !race.out;
         const playerId = playerOfLeg(match, race, leg);
         const player = playerById(session.room, playerId);
 
+        const cellX = x + LEG.insetX;
+        const cellY = cy - cell / 2 + LEG.insetY;
+        const cellW = width - 2 * LEG.insetX;
+        const cellH = cell - 2 * LEG.insetY;
         if (done)
-            parts.push(
-                scene.add
-                    .rectangle(x + 8, cy - cell / 2 + 3, width - 16, cell - 6, color)
-                    .setOrigin(0)
-                    .setAlpha(0.18)
-            );
+            parts.push(scene.add.rectangle(cellX, cellY, cellW, cellH, color).setOrigin(0).setAlpha(LEG.doneAlpha));
         if (current) {
             parts.push(
-                drawBox(scene.add.graphics(), x + 8, cy - cell / 2 + 3, width - 16, cell - 6, {
+                drawBox(scene.add.graphics(), cellX, cellY, cellW, cellH, {
                     fill: PANEL,
                     shadow: 0,
                     line: 3
                 })
             );
+            const progressW = (width - 2 * LEG.progressInset) * race.progress;
+            const progressY = cy + cell / 2 - LEG.progressBottom;
             parts.push(
-                scene.add.rectangle(x + 11, cy + cell / 2 - 9, (width - 22) * race.progress, 6, color).setOrigin(0)
+                scene.add.rectangle(x + LEG.progressInset, progressY, progressW, LEG.progressH, color).setOrigin(0)
             );
         }
-        const ax = x + 14 + size / 2;
-        const face = avatar(scene, ax, cy - 4, player?.avatar ?? 0, size, color).setAlpha(player || done ? 1 : 0.4);
+        const ax = x + LEG.avatarLeft + size / 2;
+        const ay = cy - LEG.avatarLift;
+        const face = avatar(scene, ax, ay, player?.avatar ?? 0, size, color).setAlpha(player || done ? 1 : FADED_ALPHA);
         parts.push(face);
-        if (current) scene.tweens.add({ targets: face, y: cy - 9, duration: 280, yoyo: true, repeat: -1 });
-        if (player) spots.set(playerId, { x: ax, y: cy - 4 - size / 2 });
-        const textX = ax + size / 2 + 8;
+        if (current) scene.tweens.add({ targets: face, y: ay - LEG.avatarBob, duration: 280, yoyo: true, repeat: -1 });
+        if (player) spots.set(playerId, { x: ax, y: ay - size / 2 });
+        const textX = ax + size / 2 + LEG.textGap;
         parts.push(
-            label(scene, textX, cy - 12, short(player?.name ?? '(ayrıldı)', chars), 22, {
-                origin: [0, 0.5],
+            label(scene, textX, cy + LEG.nameY, short(player?.name ?? '(ayrıldı)', chars), LEG.nameSize, {
+                origin: LEFT_MIDDLE,
                 color: hex(current || done ? INK : MUTED)
             })
         );
         parts.push(
-            label(scene, textX, cy + 10, short(gameName(match.games[leg]), chars + 2), 18, {
-                origin: [0, 0.5],
+            label(scene, textX, cy + LEG.gameY, short(gameName(match.games[leg]), chars + 2), LEG.gameSize, {
+                origin: LEFT_MIDDLE,
                 color: hex(MUTED)
             })
         );
@@ -153,7 +198,8 @@ export class RacingView implements StageView {
         // Etap Sonucu rozeti: rakipler bitirdikçe güncellenir; rakipsiz Etapta rozet yok.
         if (done) {
             const { rank, rivals } = legResult(match.legs, leg, race.teamId);
-            const badge = rank !== null && rivals > 0 ? medal(scene, x + width - 22, cy - 14, rank) : null;
+            const badge =
+                rank !== null && rivals > 0 ? medal(scene, x + width - LEG.medalRight, cy + LEG.medalY, rank) : null;
             if (badge) parts.push(badge);
         }
     }

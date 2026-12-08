@@ -11,6 +11,34 @@ import { avatar, drawBox, label, type Spot } from '../../ui/widgets.ts';
 
 const ROW_GAP = 8;
 const MIN_ROW_HEIGHT = 70; // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk
+const DEFAULT_ROW_HEIGHT = 78;
+const HEADER = { titleY: 10, size: 20, h: 34 } as const;
+// Satırın içi; x'ler satırın solundan, y'ler üstünden.
+const ROW = {
+    padX: 14,
+    firstLineY: 22,
+    secondLineY: 44,
+    rankSize: 24,
+    swatchX: 54,
+    swatchSize: 16,
+    swatchLine: 2,
+    nameX: 70,
+    nameY: 23,
+    nameSize: 20,
+    scoreSize: 26,
+    gapSize: 20,
+    barBottom: 12,
+    barH: 6,
+    avatarX: 26,
+    avatarStep: 24,
+    avatarSize: 20
+} as const;
+const OUT_ALPHA = 0.45;
+// Turu alan Takımın satırında beliren "+Sayı".
+const ROUND_POINTS = { right: 80, size: 34, depth: 30, rise: 40 } as const;
+const MIDDLE = 0.5;
+const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
+const RIGHT_MIDDLE: [number, number] = [1, MIDDLE];
 
 export type ScoreboardOptions = {
     rowHeight?: number;
@@ -57,7 +85,7 @@ export function scoreboard(
     const spots = new Map<string, Spot>();
     if (!match) return { objects, spots };
 
-    const rowHeight = Math.max(MIN_ROW_HEIGHT, options.rowHeight ?? 78);
+    const rowHeight = Math.max(MIN_ROW_HEIGHT, options.rowHeight ?? DEFAULT_ROW_HEIGHT);
     const ids = matchTeamIds(room);
     const final = match.scores;
     const roundWinner = match.roundWinner;
@@ -66,10 +94,10 @@ export function scoreboard(
     const start = animate ? { ...final, [roundWinner]: final[roundWinner] - match.roundPoints } : final;
     const target = match.targetScore;
     const myTeam = teamOf(room, myId);
-    const barWidth = w - 28;
-    const rowY = (index: number) => y + 34 + index * (rowHeight + ROW_GAP);
+    const barWidth = w - 2 * ROW.padX;
+    const rowY = (index: number) => y + HEADER.h + index * (rowHeight + ROW_GAP);
 
-    objects.push(label(scene, x, y + 10, 'Skor Tablosu', 20, { head: true, origin: [0, 0.5] }));
+    objects.push(label(scene, x, y + HEADER.titleY, 'Skor Tablosu', HEADER.size, { head: true, origin: LEFT_MIDDLE }));
 
     const rows: Row[] = standings(start, ids).map((teamId, index) => {
         const color = teamColor(teamId);
@@ -77,39 +105,50 @@ export function scoreboard(
         const mine = teamId === myTeam;
         const name = teamName(room, teamId);
         const g = drawBox(scene.add.graphics(), 0, 0, w, rowHeight, { fill: mine ? HOVER : PANEL, shadow: 4, line: 3 });
-        const rank = label(scene, 14, 22, `${rankOf(start, ids, teamId)}.`, 24, { head: true, origin: [0, 0.5] });
-        const swatch = scene.add.rectangle(54, 22, 16, 16, color).setStrokeStyle(2, INK);
-        const title = label(scene, 70, 23, `${mine ? '▶ ' : ''}${name}`, 20, {
+        const rankText = `${rankOf(start, ids, teamId)}.`;
+        const rank = label(scene, ROW.padX, ROW.firstLineY, rankText, ROW.rankSize, {
             head: true,
-            origin: [0, 0.5],
+            origin: LEFT_MIDDLE
+        });
+        const swatch = scene.add
+            .rectangle(ROW.swatchX, ROW.firstLineY, ROW.swatchSize, ROW.swatchSize, color)
+            .setStrokeStyle(ROW.swatchLine, INK);
+        const title = label(scene, ROW.nameX, ROW.nameY, `${mine ? '▶ ' : ''}${name}`, ROW.nameSize, {
+            head: true,
+            origin: LEFT_MIDDLE,
             color: hex(mine ? ACCENT : INK)
         });
-        const score = label(scene, w - 14, 22, `${start[teamId]}/${target}`, 26, {
+        const right = w - ROW.padX;
+        const score = label(scene, right, ROW.firstLineY, `${start[teamId]}/${target}`, ROW.scoreSize, {
             head: true,
-            origin: [1, 0.5],
+            origin: RIGHT_MIDDLE,
             color: hex(color)
         });
-        const gap = label(scene, w - 14, 44, out ? 'ELENDİ' : gapText(start, ids, teamId), 20, {
-            origin: [1, 0.5],
+        const gap = label(scene, right, ROW.secondLineY, out ? 'ELENDİ' : gapText(start, ids, teamId), ROW.gapSize, {
+            origin: RIGHT_MIDDLE,
             color: hex(MUTED)
         });
-        const track = scene.add.rectangle(14, rowHeight - 12, barWidth, 6, TRACK).setOrigin(0, 0.5);
+        const barY = rowHeight - ROW.barBottom;
+        const track = scene.add.rectangle(ROW.padX, barY, barWidth, ROW.barH, TRACK).setOrigin(0, MIDDLE);
         const bar = scene.add
-            .rectangle(14, rowHeight - 12, barWidth * Math.min(1, start[teamId] / target), 6, color)
-            .setOrigin(0, 0.5);
+            .rectangle(ROW.padX, barY, barWidth * Math.min(1, start[teamId] / target), ROW.barH, color)
+            .setOrigin(0, MIDDLE);
         const children: GameObjects.GameObject[] = [g, rank, swatch, title, score, gap, track, bar];
 
         // Üye Avatarları; Tepkiler bunların üstünde uçuşur.
         const members = room.players.filter(p => p.teamId === teamId);
-        members.forEach((player, i) => children.push(avatar(scene, 26 + i * 24, 44, player.avatar, 20, color)));
+        const avatarX = (i: number) => ROW.avatarX + i * ROW.avatarStep;
+        members.forEach((player, i) =>
+            children.push(avatar(scene, avatarX(i), ROW.secondLineY, player.avatar, ROW.avatarSize, color))
+        );
 
-        const container = scene.add.container(x, rowY(index), children).setAlpha(out ? 0.45 : 1);
+        const container = scene.add.container(x, rowY(index), children).setAlpha(out ? OUT_ALPHA : 1);
         // Satır Tur Sonunda yer değiştirebilir; yer her sorulduğunda satırın o anki konumundan hesaplanır.
         members.forEach((player, i) =>
             spots.set(player.id, {
-                x: x + 26 + i * 24,
+                x: x + avatarX(i),
                 get y() {
-                    return container.y + 34;
+                    return container.y + ROW.secondLineY - ROW.avatarSize / 2;
                 }
             })
         );
@@ -129,13 +168,16 @@ export function scoreboard(
             duration: 500,
             ease: 'Quad.easeOut'
         });
-        const plus = label(scene, x + w - 80, winnerRow.container.y + 22, `+${match.roundPoints}`, 34, {
+        const plusX = x + w - ROUND_POINTS.right;
+        const plusY = winnerRow.container.y + ROW.firstLineY;
+        const plus = label(scene, plusX, plusY, `+${match.roundPoints}`, ROUND_POINTS.size, {
             head: true,
             shadow: true,
             color: hex(GOOD)
-        }).setDepth(30);
+        }).setDepth(ROUND_POINTS.depth);
         objects.push(plus);
-        scene.tweens.add({ targets: plus, y: plus.y - 40, alpha: 0, duration: 1300, ease: 'Quad.easeOut' });
+        const risenY = plus.y - ROUND_POINTS.rise;
+        scene.tweens.add({ targets: plus, y: risenY, alpha: 0, duration: 1300, ease: 'Quad.easeOut' });
 
         const sorted = standings(final, ids);
         rows.forEach(row => {
