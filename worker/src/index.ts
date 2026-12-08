@@ -33,7 +33,8 @@ const isTeam = intIn(0, 3);
 const isMiniGame = shortText(40);
 const isVersion = shortText(40);
 const isProgress: Check = v => typeof v === 'number' && v >= 0 && v <= 1;
-// [{ team: 0, players: [...] }, ...]: Takım id'leri ardışık olmayabilir (silinen Takımın rengi boş kalır).
+type TeamRecord = { team: number; players: string[] };
+// TeamRecord[]: Takım id'leri ardışık olmayabilir (silinen Takımın rengi boş kalır).
 const isTeams: Check = v =>
     Array.isArray(v) && v.length >= 2 && v.length <= 4 &&
     v.every(t => typeof t === 'object' && t !== null && Object.keys(t).length === 2 && isTeam(t.team) &&
@@ -79,7 +80,7 @@ const EVENTS: Record<string, { fields: Fields; build: Build }> = {
     match_started: {
         fields: { match: isId, room: isId, at: isTime, teams: isTeams, targetScore: intIn(1, 100), hasBots: oneOf(0, 1), version: isVersion },
         build: (r, db, now) => {
-            const teams = r.teams as { team: number; players: string[] }[];
+            const teams = r.teams as TeamRecord[];
             return [
                 db.prepare(
                     `INSERT OR IGNORE INTO matches (match_id, room_id, started_at, team_count, players_per_team, target_score, has_bots, version, received_at)

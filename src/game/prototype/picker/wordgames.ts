@@ -1,7 +1,8 @@
 // PROTOTİP: Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
-import { MiniGame, rnd, shuffle } from './MiniGame';
+import { MiniGame, randomBelow, shuffle } from './MiniGame';
+import { isCharacterKey } from '../typing/TypingRules';
 
 const WORDS = [
     'elma', 'kitap', 'deniz', 'bulut', 'kalem', 'araba', 'masa', 'güneş', 'kapı', 'ağaç', 'çiçek', 'köprü',
@@ -56,7 +57,7 @@ export class Anagram extends MiniGame {
     }
 
     protected onKey (key: string) {
-        if (key.length !== 1) return;   // Shift, Enter gibi tuşlar tek karakter değildir
+        if (!isCharacterKey(key)) return;
         if (lower(key) === this.word[this.position]) return this.advance();
         this.mistakes++;
         this.cameras.main.shake(80, 0.004);
@@ -87,14 +88,14 @@ export class MissingLetter extends MiniGame {
         this.clear();
         this.progress(this.round, 8);
         const letters = [...this.words[this.round]];
-        const gap = rnd(letters.length);
+        const gap = randomBelow(letters.length);
         this.missing = letters[gap];
         letters[gap] = '_';
         this.text(512, 380, upper(letters.join(' ')), 96);
     }
 
     protected onKey (key: string) {
-        if (key.length !== 1) return;
+        if (!isCharacterKey(key)) return;
         if (lower(key) !== this.missing) return this.miss(500);
         if (++this.round >= 8) this.win(); else this.next();
     }
@@ -129,7 +130,7 @@ export class Reverse extends MiniGame {
     }
 
     protected onKey (key: string) {
-        if (key.length !== 1) return;
+        if (!isCharacterKey(key)) return;
         if (lower(key) !== this.target[this.position]) {
             this.mistakes++;
             this.cameras.main.shake(80, 0.004);

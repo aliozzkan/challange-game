@@ -8,6 +8,14 @@ const WORDS = [
     'şehir', 'orman', 'nehir', 'bahçe', 'pencere', 'yol', 'ışık', 'bardak'
 ];
 
+/**
+ * Harf, rakam ya da boşluk gibi yazı üreten bir tuş mu?
+ * Shift, Enter gibi tuşların adı birden uzundur ("Shift").
+ */
+export function isCharacterKey (key: string): boolean {
+    return key.length === 1;
+}
+
 export class TypingRules {
     readonly text: string;
     position = 0;      // sıradaki yazılacak harfin yeri
@@ -32,8 +40,7 @@ export class TypingRules {
     // yanlış harf yalnızca sayılır ve imleç ilerlemez; doğru harfi basana kadar aynı yerde kalınır.
     type (key: string): 'correct' | 'wrong' | 'ignored' {
         if (this.isFinished) return 'ignored';
-        // Shift, Alt gibi tuşların adı birden uzundur ("Shift"); bunlar harf değil, yok sayılır.
-        if (key.length !== 1) return 'ignored';
+        if (!isCharacterKey(key)) return 'ignored';
 
         // Büyük/küçük harf fark etmesin. 'tr' sayesinde "I" → "ı", "İ" → "i" doğru çevrilir.
         if (key.toLocaleLowerCase('tr') !== this.expectedChar) {

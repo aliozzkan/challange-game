@@ -25,10 +25,10 @@ const COLUMN_HEIGHT = HEADER + 12 + MAX_PLAYERS * ROW;
 export class Lobby extends Scene {
     private session!: RoomSession;
     private selectedId: string | null = null;     // Oda Sahibinin taşımak için seçtiği Oyuncu
-    private dynamic: GameObjects.GameObject[] = [];   // her yenilemede silinip baştan çizilen nesneler
+    private redrawnObjects: GameObjects.GameObject[] = [];
     private spots = new Map<string, Spot>();   // Oyuncunun Avatarının ekrandaki yeri (Tepkiler için)
     private statusText!: GameObjects.Text;
-    private dirty = true;   // ekranın yeniden çizilmesi gerekiyor mu
+    private needsRedraw = true;
 
     constructor () {
         super('Lobby');
@@ -37,8 +37,8 @@ export class Lobby extends Scene {
     init (data: { session: RoomSession }) {
         this.session = data.session;
         this.selectedId = null;
-        this.dynamic = [];
-        this.dirty = true;
+        this.redrawnObjects = [];
+        this.needsRedraw = true;
     }
 
     create () {
@@ -64,8 +64,7 @@ export class Lobby extends Scene {
             { color: hex(MUTED), origin: [0.5, 1] });
         reactionBar(this, 1004 - 163, 718, reaction => this.session.react(reaction));
 
-        // Ağdan haber geldikçe ekranı yenile.
-        this.session.onChange = () => { this.dirty = true; };
+        this.session.onChange = () => { this.needsRedraw = true; };
         this.session.onClosed = reason => leaveScene(this, 'Home', { message: reason });
         // Ekranlar sırayla bu üç dinleyiciyi kendine bağlar; kapanmış bir sahne çizmeye çalışmasın.
         this.session.onReaction = (from, reaction) => { if (this.sys.isActive()) this.showReaction(from, reaction); };
@@ -87,13 +86,13 @@ export class Lobby extends Scene {
     update () {
         if (isLeaving(this)) return;
         if (this.session.room.match) return void leaveScene(this, 'Match', { session: this.session });
-        if (!this.dirty) return;
-        this.dirty = false;
+        if (!this.needsRedraw) return;
+        this.needsRedraw = false;
         this.render();
     }
 
     private keep<T extends GameObjects.GameObject> (obj: T): T {
-        this.dynamic.push(obj);
+        this.redrawnObjects.push(obj);
         return obj;
     }
 
@@ -103,8 +102,8 @@ export class Lobby extends Scene {
     }
 
     private render () {
-        this.dynamic.forEach(obj => obj.destroy());
-        this.dynamic = [];
+        this.redrawnObjects.forEach(obj => obj.destroy());
+        this.redrawnObjects = [];
         this.spots.clear();
 
         const { players, teams, startProblem } = this.session.room;
@@ -113,23 +112,22 @@ export class Lobby extends Scene {
 
         this.drawAvatarPicker();
 
-        // Sütunlar ekranda ortalanır.
         const columns = [
             { teamId: null as number | null, title: 'İzleyiciler' },
             ...teams.map(team => ({ teamId: team.id as number | null, title: team.name }))
         ];
         const canAddTeam = this.session.isOwner && teams.length < MAX_TEAMS;
         const slots = columns.length + (canAddTeam ? 1 : 0);
-        const left = 512 - ((slots - 1) * (COLUMN_WIDTH + COLUMN_GAP)) / 2 - COLUMN_WIDTH / 2;
+        const centeredLeft = 512 - ((slots - 1) * (COLUMN_WIDTH + COLUMN_GAP)) / 2 - COLUMN_WIDTH / 2;
 
         columns.forEach((column, i) => {
-            const x = left + i * (COLUMN_WIDTH + COLUMN_GAP);
+            const x = centeredLeft + i * (COLUMN_WIDTH + COLUMN_GAP);
             const members = players.filter(p => p.teamId === column.teamId);
             this.drawColumn(x, column.teamId, column.title, members);
         });
 
         if (canAddTeam) {
-            const x = left + columns.length * (COLUMN_WIDTH + COLUMN_GAP) + COLUMN_WIDTH / 2;
+            const x = centeredLeft + columns.length * (COLUMN_WIDTH + COLUMN_GAP) + COLUMN_WIDTH / 2;
             this.keep(button(this, x, COLUMN_TOP + HEADER / 2, COLUMN_WIDTH, HEADER, '+ Takım', () => this.session.addTeam(), { size: 20 }));
         }
 
@@ -181,10 +179,9 @@ export class Lobby extends Scene {
         this.keep(label(this, left + 12, COLUMN_TOP + HEADER / 2 + 1, `${title} (${members.length})`, 18,
             { head: true, color: hex(PANEL), origin: [0, 0.5] }));
 
-        // Sütunun tamamı: Oda Sahibi seçili Oyuncuyu buraya tıklayarak taşır.
         if (isOwner) {
-            const area = this.keep(this.add.zone(left, COLUMN_TOP, COLUMN_WIDTH, COLUMN_HEIGHT).setOrigin(0).setInteractive({ useHandCursor: true }));
-            area.on('pointerdown', () => {
+            const moveTarget = this.keep(this.add.zone(left, COLUMN_TOP, COLUMN_WIDTH, COLUMN_HEIGHT).setOrigin(0).setInteractive({ useHandCursor: true }));
+            moveTarget.on('pointerdown', () => {
                 if (!this.selectedId) return;
                 const playerId = this.selectedId;
                 this.selectedId = null;
@@ -192,8 +189,8 @@ export class Lobby extends Scene {
             });
         }
 
-        // Takım sütununda silme düğmesi (İzleyiciler silinemez).
-        if (isOwner && teamId !== null) {
+        const isSpectatorColumn = teamId === null;
+        if (isOwner && !isSpectatorColumn) {
             const remove = this.keep(label(this, left + COLUMN_WIDTH - 14, COLUMN_TOP + HEADER / 2 + 1, 'x', 22,
                 { head: true, color: hex(PANEL) }).setInteractive({ useHandCursor: true }));
             remove.on('pointerdown', () => this.session.removeTeam(teamId));
@@ -215,7 +212,7 @@ export class Lobby extends Scene {
             const chip = this.keep(this.add.zone(left + 8, y - ROW / 2 + 2, COLUMN_WIDTH - 16, ROW - 4).setOrigin(0).setInteractive({ useHandCursor: true }));
             chip.on('pointerdown', () => {
                 this.selectedId = selected ? null : player.id;   // tekrar tıklamak seçimi kaldırır
-                this.dirty = true;
+                this.needsRedraw = true;
             });
         });
     }

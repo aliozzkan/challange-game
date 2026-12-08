@@ -10,14 +10,14 @@ import { RESOLUTION } from '../../display';
 import { COUNTDOWN_MS } from '../online/MatchState';
 import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui';
 
-export const rnd = (n: number) => Math.floor(Math.random() * n);          // 0 ile n-1 arası rastgele tam sayı
-export const pick = <T>(list: readonly T[]): T => list[rnd(list.length)]; // listeden rastgele bir eleman
+export const randomBelow = (n: number) => Math.floor(Math.random() * n);
+export const pick = <T>(list: readonly T[]): T => list[randomBelow(list.length)]; // listeden rastgele bir eleman
 
 // Listenin karıştırılmış bir kopyası (Fisher–Yates).
 export function shuffle<T> (list: readonly T[]): T[] {
     const out = [...list];
     for (let i = out.length - 1; i > 0; i--) {
-        const j = rnd(i + 1);
+        const j = randomBelow(i + 1);
         [out[i], out[j]] = [out[j], out[i]];
     }
     return out;
@@ -70,7 +70,7 @@ export abstract class MiniGame extends Scene {
     private cardBody!: GameObjects.Text;
     private cardBig!: GameObjects.Text;
     private notice: GameObjects.Container | null = null;
-    private cardTimer: GameObjects.GameObject[] = [];   // kartın kalan süre çubuğu
+    private cardTimeBar: GameObjects.GameObject[] = [];
 
     // gameHelp: kurallar. Maç ekranı da okur (Turun ilk Etabını oynayan kuralları Tur Açılışında görür).
     constructor (key: string, private gameTitle: string, readonly gameHelp: string) {
@@ -108,7 +108,7 @@ export abstract class MiniGame extends Scene {
         this.cardStripe = this.add.rectangle(196, 224, 632, 76, INK).setOrigin(0).setVisible(false);
         this.card = this.add.container(0, 0, [box(this, 192, 220, 640, 330, { shadow: 8 }), this.cardStripe, this.cardTitle, this.cardBody, this.cardBig])
             .setDepth(10).setVisible(false);
-        this.cardTimer = [];
+        this.cardTimeBar = [];
         if (!this.matchRun) label(this, 512, 752, 'ESC: menü', 20, { color: hex(MUTED), origin: [0.5, 1] });
 
         // Klavyeyi doğrudan tarayıcıdan dinliyoruz (Hızlı Yazma'da bulduğumuz kural).
@@ -156,9 +156,9 @@ export abstract class MiniGame extends Scene {
         this.cardBig.setText(up(big)).setFontSize(big.length > 3 ? 36 : 64);
         this.card.setVisible(true);
         if (ms > 0) {
-            this.cardTimer.forEach(obj => obj.destroy());
-            this.cardTimer = timeBar(this, 222, 516, 580, ms, 10);
-            this.card.add(this.cardTimer);
+            this.cardTimeBar.forEach(obj => obj.destroy());
+            this.cardTimeBar = timeBar(this, 222, 516, 580, ms, 10);
+            this.card.add(this.cardTimeBar);
         }
     }
 

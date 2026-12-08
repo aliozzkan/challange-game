@@ -21,25 +21,24 @@ function context () {
     return audio;
 }
 
-// MIDI nota numarasını frekansa çevirir (69 = La, 440 Hz).
-const hz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
+// 69 = La, 440 Hz.
+const midiToHz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
 
-// Tek bir nota: at saniye sonra başlar, duration saniye sürer. slideTo verilirse frekans oraya kayar.
-function tone (note: number, at: number, duration: number, slideTo?: number) {
+function tone (note: number, delaySec: number, durationSec: number, slideToNote?: number) {
     const ctx = context();
-    const start = ctx.currentTime + at;
+    const start = ctx.currentTime + delaySec;
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
     oscillator.type = 'triangle';
-    oscillator.frequency.setValueAtTime(hz(note), start);
-    if (slideTo !== undefined) oscillator.frequency.exponentialRampToValueAtTime(hz(slideTo), start + duration);
+    oscillator.frequency.setValueAtTime(midiToHz(note), start);
+    if (slideToNote !== undefined) oscillator.frequency.exponentialRampToValueAtTime(midiToHz(slideToNote), start + durationSec);
     gain.gain.setValueAtTime(0, start);
     gain.gain.linearRampToValueAtTime(VOLUME, start + 0.005);
-    gain.gain.setValueAtTime(VOLUME, start + duration * 0.7);
-    gain.gain.linearRampToValueAtTime(0, start + duration);
+    gain.gain.setValueAtTime(VOLUME, start + durationSec * 0.7);
+    gain.gain.linearRampToValueAtTime(0, start + durationSec);
     oscillator.connect(gain).connect(ctx.destination);
     oscillator.start(start);
-    oscillator.stop(start + duration + 0.02);
+    oscillator.stop(start + durationSec + 0.02);
 }
 
 const notes = (list: number[], step: number) => list.forEach((note, i) => tone(note, i * step, step * 0.9));

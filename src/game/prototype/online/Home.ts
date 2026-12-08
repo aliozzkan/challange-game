@@ -10,7 +10,7 @@ import { ALERT, avatar, box, button, enterScene, hex, label, leaveScene, MUTED, 
 export class Home extends Scene {
     private playerName = '';
     private avatarIndex = 0;
-    private busy = false;       // bağlanırken tuşları yok say
+    private connecting = false;
     private message = '';       // Lobiden dönerken gösterilecek not (ör. "Oda kapandı")
     private nameText!: GameObjects.Text;
     private statusText!: GameObjects.Text;
@@ -21,7 +21,7 @@ export class Home extends Scene {
     }
 
     init (data: { message?: string }) {
-        this.busy = false;
+        this.connecting = false;
         this.message = data.message ?? '';
     }
 
@@ -39,10 +39,7 @@ export class Home extends Scene {
 
         box(this, 232, 190, 560, 420);
 
-        // Avatar seçimi: ok tuşlarıyla ya da < > düğmeleriyle.
-        label(this, 512, 222, 'Avatarın', 24, { head: true });
-        button(this, 382, 316, 52, 52, '<', () => this.pickAvatar(-1), { size: 24 });
-        button(this, 642, 316, 52, 52, '>', () => this.pickAvatar(1), { size: 24 });
+        this.drawAvatarPicker();
 
         label(this, 512, 444, 'Adın', 24, { head: true });
         box(this, 302, 466, 420, 62, { shadow: 0 });
@@ -67,7 +64,7 @@ export class Home extends Scene {
     }
 
     private onKey (event: KeyboardEvent, roomCode: string | null) {
-        if (this.busy) return;
+        if (this.connecting) return;
         if (event.key === 'Enter') return void this.enter(roomCode);
         if (event.key === 'ArrowLeft') return this.pickAvatar(-1);
         if (event.key === 'ArrowRight') return this.pickAvatar(1);
@@ -76,8 +73,14 @@ export class Home extends Scene {
         this.renderName();
     }
 
+    private drawAvatarPicker () {
+        label(this, 512, 222, 'Avatarın', 24, { head: true });
+        button(this, 382, 316, 52, 52, '<', () => this.pickAvatar(-1), { size: 24 });
+        button(this, 642, 316, 52, 52, '>', () => this.pickAvatar(1), { size: 24 });
+    }
+
     private pickAvatar (step: number) {
-        if (this.busy) return;
+        if (this.connecting) return;
         this.avatarIndex = (this.avatarIndex + step + AVATAR_COUNT) % AVATAR_COUNT;
         saveAvatar(this.avatarIndex);
         this.renderAvatar();
@@ -93,9 +96,9 @@ export class Home extends Scene {
     }
 
     private async enter (roomCode: string | null) {
-        if (this.busy) return;
+        if (this.connecting) return;
         if (!this.playerName.trim()) return void this.statusText.setText('ÖNCE ADINI YAZ.');
-        this.busy = true;
+        this.connecting = true;
         this.statusText.setColor(hex(MUTED)).setText('BAĞLANIYOR…');
         try {
             const session = roomCode
@@ -103,7 +106,7 @@ export class Home extends Scene {
                 : await hostRoom(this.playerName, this.avatarIndex);
             leaveScene(this, 'Lobby', { session });
         } catch (error) {
-            this.busy = false;
+            this.connecting = false;
             this.statusText.setColor(hex(ALERT)).setText(up((error as Error).message));
         }
     }

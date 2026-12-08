@@ -68,7 +68,7 @@ test('Tamamlanan Etap, Oyuncunun kendi ölçtüğü Etap Süresiyle kaydedilir',
     s.start();
     const assignedAt = s.now;
     s.tick(9000);
-    s.recorder.legTime('p1', 5800);
+    s.recorder.legTimeReported('p1', 5800);
     s.match.completeLeg('p1');
     assert.deepEqual(s.observe(), [{
         type: 'leg_ended', match: s.match.id, round: 1, leg: 1, team: 0, player: 'd1', miniGame: 'Stroop',
@@ -139,35 +139,36 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     assert.equal(record.startedAt, takeover + 3000);   // devralan Mini Oyunu geri sayımla açar
 });
 
-test('Maç bitince bitiş nedeni ve kazanan kaydedilir', () => {
-    const ended = (records: { type: string }[]) => records.find(r => r.type === 'match_ended');
+const ended = (records: { type: string }[]) => records.find(r => r.type === 'match_ended');
 
-    // Hedef Sayıya ulaşıldı.
-    const a = setup({ teams: [['p1'], ['p3']], target: 1 });
-    a.start();
-    a.tick(5000);
-    a.match.completeLeg('p1');
-    assert.deepEqual(ended(a.observe()), { type: 'match_ended', match: a.match.id, at: a.now, reason: 'target_reached', winner: 0 });
+test('Hedef Sayıya ulaşan Takımla biten Maç, bitiş nedeni ve kazananla kaydedilir', () => {
+    const s = setup({ teams: [['p1'], ['p3']], target: 1 });
+    s.start();
+    s.tick(5000);
+    s.match.completeLeg('p1');
+    assert.deepEqual(ended(s.observe()), { type: 'match_ended', match: s.match.id, at: s.now, reason: 'target_reached', winner: 0 });
+});
 
-    // Diğer Takım boşaldı: tek Takım kaldı. Kalan Takımın süren Etabı da kesilir.
-    const b = setup({ teams: [['p1'], ['p3']] });
-    b.start();
-    b.online.delete('p3');
-    b.match.playerLeft('p3');
-    const records = raceOnly(b.observe());
+test('Tek Takım kalınca biten Maçta kalan Takım kazanan kaydedilir, onun süren Etabı da kesilir', () => {
+    const s = setup({ teams: [['p1'], ['p3']] });
+    s.start();
+    s.online.delete('p3');
+    s.match.playerLeft('p3');
+    const records = raceOnly(s.observe());
     assert.deepEqual(records.map(r => [r.type, r.result ?? r.reason]), [
         ['leg_ended', 'disconnected'], ['leg_ended', 'round_over'], ['match_ended', 'last_team']
     ]);
     assert.equal(ended(records)!.winner, 0);
+});
 
-    // Hiç Takım kalmadı: kazanan yok.
-    const c = setup({ teams: [['p1'], ['p3']] });
-    c.start();
-    c.online.delete('p1');
-    c.online.delete('p3');
-    c.match.playerLeft('p1');
-    c.match.playerLeft('p3');
-    assert.deepEqual(ended(c.observe()), { type: 'match_ended', match: c.match.id, at: c.now, reason: 'no_team' });
+test('Hiç Takım kalmayınca biten Maç kazanansız kaydedilir', () => {
+    const s = setup({ teams: [['p1'], ['p3']] });
+    s.start();
+    s.online.delete('p1');
+    s.online.delete('p3');
+    s.match.playerLeft('p1');
+    s.match.playerLeft('p3');
+    assert.deepEqual(ended(s.observe()), { type: 'match_ended', match: s.match.id, at: s.now, reason: 'no_team' });
 });
 
 test('Yeni Turda Etaplar o Turun başladığı andan sayılır', () => {

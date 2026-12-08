@@ -2,6 +2,10 @@
 // Adres parametreleri: ?oda=KOD&n=3&min=3&max=12&kop=0.1  (hepsi sayfadaki forma da yazılabilir)
 
 import { Bot } from './Bot';
+import { MAX_PLAYERS } from '../game/prototype/online/RoomState';
+
+const MAX_BOTS = MAX_PLAYERS - 1;   // bir yer Oda Sahibinin
+const JOIN_STAGGER_MS = 400;
 
 const params = new URLSearchParams(window.location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -47,11 +51,11 @@ function start () {
         maxSeconds: Number(maxInput.value) || 1,
         flakiness: Math.max(0, Math.min(1, Number(flakyInput.value) || 0))
     };
-    const count = Math.max(1, Math.min(11, Number(countInput.value) || 1));   // Oda en çok 12 kişi; biri Oda Sahibi
+    const count = Math.max(1, Math.min(MAX_BOTS, Number(countInput.value) || 1));
     bots = Array.from({ length: count }, (_, i) => new Bot(`Bot ${i + 1}`, options, render, log));
     render();
     // Aynı anda değil, azıcık arayla katıl: ortak eşleştirme sunucusunu yormasın.
-    bots.forEach((bot, i) => setTimeout(() => void bot.join(code), i * 400));
+    bots.forEach((bot, i) => setTimeout(() => void bot.join(code), i * JOIN_STAGGER_MS));
 }
 
 $('start').addEventListener('click', start);

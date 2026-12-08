@@ -33,9 +33,7 @@ export class RoomState {
 
     constructor (ownerId: string, ownerName: string, ownerAvatar: unknown = 0) {
         this.players.push({ id: ownerId, name: ownerName, isOwner: true, teamId: null, avatar: isAvatar(ownerAvatar) ? ownerAvatar : 0 });
-        // Bir Maç en az 2 Takımla oynanır; Oda iki Takımla açılır.
-        this.addTeam();
-        this.addTeam();
+        for (let i = 0; i < MIN_TEAMS; i++) this.addTeam();
     }
 
     get isFull () {

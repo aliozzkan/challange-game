@@ -146,7 +146,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         startMatch: gamePool => {
             if (!state.startMatch(gamePool)) return;
             broadcast();
-            scheduleRace();
+            startRaceAfterRoundIntro();
         },
         endMatch: () => { state.endMatch(); broadcast(); },
         completeLeg: legMs => legDone(peer.id, legMs),   // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
@@ -157,8 +157,8 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         if (state.match?.setProgress(playerId, value)) broadcast();
     }
 
-    // Tur Açılışı bitince yarışı başlatır. setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
-    function scheduleRace () {
+    // setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
+    function startRaceAfterRoundIntro () {
         const match = state.match;
         const round = match?.round;
         setTimeout(() => {
@@ -180,7 +180,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         const match: MatchState | null = state.match;
         if (!match || !match.completeLeg(playerId, legMs)) return;
         // Oyuncunun ölçtüğü Etap Süresi; yalnızca geçerli bir bitişte, kayıt çıkmadan (broadcast) önce verilir.
-        if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0) recorder.legTime(playerId, Math.round(legMs));
+        if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0) recorder.legTimeReported(playerId, Math.round(legMs));
         broadcast();
         if (match.phase !== 'roundOver') return;
         // Tur Sonu: birkaç saniye sonra yeni Turun Tur Açılışı, o da bitince yarış.
@@ -188,7 +188,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
             if (state.match !== match || match.phase !== 'roundOver') return;
             match.startRound();
             broadcast();
-            scheduleRace();
+            startRaceAfterRoundIntro();
         }, ROUND_END_MS);
     }
 
@@ -212,14 +212,14 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         broadcast();
     }
 
-    // Her 2 saniyede herkese nabız yolla ve uzun süredir sesi çıkmayanları düşür.
     const lastHeard = new Map<string, number>();
-    const pulse = setInterval(() => {
+    const pingAllAndDropSilent = () => {
         connections.forEach(connection => connection.send({ type: 'ping' } satisfies ToPlayer));
         lastHeard.forEach((time, playerId) => {
             if (Date.now() - time > SILENT_AFTER_MS) drop(playerId);
         });
-    }, PING_EVERY_MS);
+    };
+    const pulse = setInterval(pingAllAndDropSilent, PING_EVERY_MS);
 
     peer.on('connection', connection => {
         if (isFeedConnection(connection)) return;   // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
@@ -282,7 +282,6 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
             completeLeg: legMs => connection.send({ type: 'legDone', legMs } satisfies ToOwner),
             reportProgress: throttle(value => connection.send({ type: 'progress', value } satisfies ToOwner))
         };
-        // Oda Sahibine nabız yolla; ondan uzun süre ses gelmezse Oda kapanmış say.
         let lastHeard = Date.now();
         let closed = false;
         const close = (reason: string) => {
@@ -293,11 +292,12 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
             peer.destroy();
             if (joined) session.onClosed(reason);
         };
-        const pulse = setInterval(() => {
+        const pingOwnerOrClose = () => {
             if (!joined) return;
             if (Date.now() - lastHeard > SILENT_AFTER_MS) return close('Oda Sahibiyle bağlantı koptu.');
             connection.send({ type: 'ping' } satisfies ToOwner);
-        }, PING_EVERY_MS);
+        };
+        const pulse = setInterval(pingOwnerOrClose, PING_EVERY_MS);
 
         const fail = (reason: string) => {
             clearInterval(pulse);

@@ -14,6 +14,7 @@ import { GameObjects, Scene } from 'phaser';
 import { gameName } from '../picker/games';
 import { isRunning } from './feed';
 import type { RoomSession } from './Room';
+import type { Player } from './RoomState';
 import { avatar, button, drawBox, hex, INK, label, MUTED, PANEL, teamColor, TRACK, up } from './ui';
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -34,6 +35,9 @@ export function fitFeed (area: Rect): Rect {
     const h = Math.round(videoH + FEED_HEAD + 2 * PAD);
     return { x: Math.round(area.x + (area.w - w) / 2), y: area.y, w, h };
 }
+
+type FeedView = { teamId: number; runner: string; game: string; live: boolean; stream: boolean; teams: number[] };
+type Keep = <T extends GameObjects.GameObject>(obj: T) => T;
 
 const SCREEN = 0x1b1f2a;                // yedek görünümün zemini: Mini Oyun ekranının rengi
 const BAR_EMPTY = 0x3a4152;             // yedek görünümdeki ilerleme çubuğunun boş kısmı
@@ -98,7 +102,7 @@ export class FeedWindow {
         if (this.bar && race) this.bar.fill.setSize(Math.max(0, this.bar.width * (shown === target?.runner ? race.progress : 1)), this.bar.fill.height);
     }
 
-    private redraw (view: { teamId: number; runner: string; game: string; live: boolean; stream: boolean; teams: number[] } | null) {
+    private redraw (view: FeedView | null) {
         this.parts.forEach(obj => obj.destroy());
         this.parts = [];
         this.bar = null;
@@ -144,8 +148,13 @@ export class FeedWindow {
         closeZone.on('pointerdown', () => this.session.feed.setOff(true));
 
         if (view.stream) return;
-        // Yedek görünüm: görüntü yokken (bot, bağlantı kuruluyor ya da kurulamadı) oynayan, Mini Oyunu ve ilerlemesi.
-        const body = this.body();
+        this.drawFallback(add, view, player, color);
+    }
+
+    // Görüntü yokken: bot oynuyor, bağlantı kuruluyor ya da kurulamadı.
+    private drawFallback (add: Keep, view: FeedView, player: Player | undefined, color: number) {
+        const scene = this.scene;
+        const body = this.videoArea();
         add(scene.add.rectangle(body.x, body.y, body.w, body.h, SCREEN).setOrigin(0));
         const cx = body.x + body.w / 2;
         add(avatar(scene, cx, body.y + body.h * 0.36, player?.avatar ?? 0, Math.min(84, body.h * 0.4), color));
@@ -158,8 +167,7 @@ export class FeedWindow {
         if (view.live) add(label(scene, cx, body.y + body.h - 14, 'Görüntü bekleniyor…', 16, { color: hex(MUTED) }));
     }
 
-    // Görüntünün alanı: başlığın altı, kenarlardan içeride.
-    private body (): Rect {
+    private videoArea (): Rect {
         const { x, y, w, h } = this.rect!;
         return { x: x + PAD, y: y + FEED_HEAD + PAD, w: w - 2 * PAD, h: h - FEED_HEAD - 2 * PAD };
     }
@@ -179,7 +187,7 @@ export class FeedWindow {
         const visible = !!stream && !!this.rect && this.video.width > 1;
         this.video.setVisible(visible);
         if (!visible) return;
-        const body = this.body();
+        const body = this.videoArea();
         this.video.setPosition(body.x + body.w / 2, body.y + body.h / 2).setDisplaySize(body.w, body.h);
     }
 

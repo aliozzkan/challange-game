@@ -1,7 +1,7 @@
 // PROTOTİP: Hafıza oyunları (7–9).
 
 import { GameObjects } from 'phaser';
-import { MiniGame, rnd } from './MiniGame';
+import { MiniGame, randomBelow } from './MiniGame';
 
 // 8. Sayıyı Aklında Tut: 6 haneli sayı 2 saniye görünür, sonra yaz.
 export class NumberMemory extends MiniGame {
@@ -21,7 +21,7 @@ export class NumberMemory extends MiniGame {
         this.progress(this.round, 3);
         this.buffer = '';
         this.hidden = false;
-        this.answer = String(100000 + rnd(900000));
+        this.answer = String(100000 + randomBelow(900000));
         const shown = this.text(512, 320, this.answer, 96, '#ffd166');
         this.typed = this.text(512, 520, '', 72);
         this.time.delayedCall(2000, () => {

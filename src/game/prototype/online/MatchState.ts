@@ -106,13 +106,16 @@ export class MatchState {
         this.games = this.shuffle(this.pool).slice(0, this.legCount);
         this.races = this.teams.map(team => {
             const order = this.shuffle(team.members);
-            // İlk Etabı sıradaki ilk bağlı Oyuncu oynar.
             return {
-                teamId: team.id, order, leg: 0, runner: order.find(this.isConnected) ?? order[0], progress: 0,
+                teamId: team.id, order, leg: 0, runner: this.firstConnected(order), progress: 0,
                 out: this.eliminated.has(team.id)
             };
         });
         this.eliminateEmptyTeams();
+    }
+
+    private firstConnected (order: string[]): string {
+        return order.find(this.isConnected) ?? order[0];
     }
 
     // Bağlı hiçbir Oyuncusu kalmayan Takımı Maçtan eler. Sonra Maçın bitip bitmediğine bakar:
@@ -160,7 +163,11 @@ export class MatchState {
             return true;
         }
 
-        // Son Etap da bitti: Turu bu Takım kazandı.
+        this.winRound(race);
+        return true;
+    }
+
+    private winRound (race: TeamRace) {
         this.scores[race.teamId] += 1;
         this.roundWinner = race.teamId;
         if (this.scores[race.teamId] >= this.targetScore) {
@@ -169,7 +176,6 @@ export class MatchState {
         } else {
             this.phase = 'roundOver';
         }
-        return true;
     }
 
     // Etabı oynayan Oyuncu Odadan çıktıysa Etabı bağlı bir Takım arkadaşı devralır.

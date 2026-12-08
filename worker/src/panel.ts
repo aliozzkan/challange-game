@@ -10,10 +10,14 @@ export interface PanelEnv {
 }
 
 const DAY_MS = 24 * 3600 * 1000;
-const TZ = '+3 hours';                     // günler Türkiye saatine göre
+const TZ_HOURS = 3;                        // günler Türkiye saatine göre
+const TZ = `+${TZ_HOURS} hours`;
+const TZ_OFFSET_MS = TZ_HOURS * 3600 * 1000;
 const ONGOING_MS = 3 * 3600 * 1000;        // bitişi olmayan ama 3 saatten yeni Maç "sürüyor" sayılır, "yarım kaldı" değil
 const ROUND_BUCKET_S = 5;                  // Tur Süresi dağılımında kutu genişliği
 const ROUND_BUCKETS = 24;                  // 0–120 sn, sonrası son kutuda
+const ALL_TIME = 0;
+const MAX_DAYS = 3650;
 
 const PAGE_HEADERS = {
     'Content-Type': 'text/html; charset=utf-8',
@@ -40,7 +44,7 @@ export async function panel (request: Request, env: PanelEnv): Promise<Response 
         return new Response('şifre yanlış', { status: 401, headers: JSON_HEADERS });
     }
 
-    const days = Math.max(0, Math.min(3650, Number(url.searchParams.get('gun') ?? 30) || 0));   // 0: bütün zamanlar
+    const days = Math.max(0, Math.min(MAX_DAYS, Number(url.searchParams.get('gun') ?? 30) || ALL_TIME));
     const withBots = url.searchParams.get('bot') === '1';
     return new Response(JSON.stringify(await stats(env.DB, days, withBots, Date.now())), { headers: JSON_HEADERS });
 }
@@ -105,8 +109,27 @@ async function stats (db: D1Database, days: number, withBots: boolean, now: numb
     const [roomsRow, matchesRow, devicesRow, ratingRow, roomDays, matchDays, legs, votes, rounds, layouts, reasons, ratings, recent] =
         results.map(r => r.results);
 
-    // Günlük seri: boş günler 0 olarak doldurulur (yalnızca seçili aralık için; "tümü"nde ilk kayıttan bugüne).
-    const dayOf = (ms: number) => new Date(ms + 3 * 3600 * 1000).toISOString().slice(0, 10);
+    const kpi = { ...roomsRow[0], ...matchesRow[0], ...devicesRow[0], ...ratingRow[0] };
+    return {
+        range: { days, withBots },
+        kpi: {
+            rooms: kpi.rooms ?? 0, roomsWithMatch: kpi.rooms_with_match ?? 0, matches: kpi.matches ?? 0, ended: kpi.ended ?? 0,
+            halfDone: kpi.half_done ?? 0, avgMatchMs: kpi.avg_match_ms, devices: kpi.devices ?? 0,
+            ratingAvg: kpi.rating_avg, ratingCount: kpi.rating_count ?? 0, feedbackCount: kpi.feedback_count ?? 0
+        },
+        daily: dailySeries(roomDays, matchDays, days, now),
+        miniGames: miniGameStats(legs, votes),
+        rounds: roundStats(rounds),
+        layouts: layouts.map(l => ({ teams: l.teams, size: l.size, count: l.n })),
+        endReasons: reasons.map(r => ({ reason: r.reason, count: r.n })),
+        ratings: [1, 2, 3, 4, 5].map(rating => ({ rating, count: (ratings.find(r => r.rating === rating)?.n as number) ?? 0 })),
+        recent
+    };
+}
+
+// Boş günler 0 olarak doldurulur (yalnızca seçili aralık için; "tümü"nde ilk kayıttan bugüne).
+function dailySeries (roomDays: Row[], matchDays: Row[], days: number, now: number) {
+    const dayOf = (ms: number) => new Date(ms + TZ_OFFSET_MS).toISOString().slice(0, 10);
     const roomByDay = new Map(roomDays.map(r => [r.day as string, r.n as number]));
     const matchByDay = new Map(matchDays.map(r => [r.day as string, r.n as number]));
     const firstDay = [...roomByDay.keys(), ...matchByDay.keys()].sort()[0];
@@ -118,8 +141,11 @@ async function stats (db: D1Database, days: number, withBots: boolean, now: numb
             daily.push({ day, rooms: roomByDay.get(day) ?? 0, matches: matchByDay.get(day) ?? 0 });
         }
     }
+    return daily;
+}
 
-    // Mini Oyun başına Etap Süresi (yalnızca tamamlanan Etaplar) ve kesilme/kopma oranı.
+// Etap Süresi (yalnızca tamamlanan Etaplar) ve kesilme/kopma oranı.
+function miniGameStats (legs: Row[], votes: Row[]) {
     const games = new Map<string, { legs: number; completed: number[]; roundOver: number; disconnected: number }>();
     legs.forEach(l => {
         const g = games.get(l.game as string) ?? { legs: 0, completed: [], roundOver: 0, disconnected: 0 };
@@ -131,7 +157,7 @@ async function stats (db: D1Database, days: number, withBots: boolean, now: numb
     });
     const voteByGame = new Map(votes.map(v => [v.game as string, { up: v.up as number, down: v.down as number }]));
     voteByGame.forEach((_, game) => { if (!games.has(game)) games.set(game, { legs: 0, completed: [], roundOver: 0, disconnected: 0 }); });
-    const miniGames = [...games].map(([game, g]) => {
+    return [...games].map(([game, g]) => {
         const sorted = g.completed.sort((a, b) => a - b);
         return {
             game, legs: g.legs, completed: sorted.length,
@@ -141,8 +167,10 @@ async function stats (db: D1Database, days: number, withBots: boolean, now: numb
             up: voteByGame.get(game)?.up ?? 0, down: voteByGame.get(game)?.down ?? 0
         };
     }).sort((a, b) => (b.medianMs ?? -1) - (a.medianMs ?? -1));
+}
 
-    // Tur Süresi: 5 sn'lik kutular ve Takım büyüklüğüne (= Turdaki Etap sayısı) göre ortanca.
+// Tur Süresi dağılımı ve Takım büyüklüğüne (= Turdaki Etap sayısı) göre ortanca.
+function roundStats (rounds: Row[]) {
     const roundHist = Array.from({ length: ROUND_BUCKETS }, (_, i) => ({ fromS: i * ROUND_BUCKET_S, toS: (i + 1) * ROUND_BUCKET_S, count: 0 }));
     const bySize = new Map<number, number[]>();
     rounds.forEach(r => {
@@ -154,21 +182,5 @@ async function stats (db: D1Database, days: number, withBots: boolean, now: numb
         const sorted = list.sort((a, b) => a - b);
         return { size, rounds: sorted.length, medianMs: quantile(sorted, 0.5) };
     });
-
-    const kpi = { ...roomsRow[0], ...matchesRow[0], ...devicesRow[0], ...ratingRow[0] };
-    return {
-        range: { days, withBots },
-        kpi: {
-            rooms: kpi.rooms ?? 0, roomsWithMatch: kpi.rooms_with_match ?? 0, matches: kpi.matches ?? 0, ended: kpi.ended ?? 0,
-            halfDone: kpi.half_done ?? 0, avgMatchMs: kpi.avg_match_ms, devices: kpi.devices ?? 0,
-            ratingAvg: kpi.rating_avg, ratingCount: kpi.rating_count ?? 0, feedbackCount: kpi.feedback_count ?? 0
-        },
-        daily,
-        miniGames,
-        rounds: { count: rounds.length, hist: roundHist, bySize: roundBySize },
-        layouts: layouts.map(l => ({ teams: l.teams, size: l.size, count: l.n })),
-        endReasons: reasons.map(r => ({ reason: r.reason, count: r.n })),
-        ratings: [1, 2, 3, 4, 5].map(rating => ({ rating, count: (ratings.find(r => r.rating === rating)?.n as number) ?? 0 })),
-        recent
-    };
+    return { count: rounds.length, hist: roundHist, bySize: roundBySize };
 }

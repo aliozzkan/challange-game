@@ -1,15 +1,16 @@
 // PROTOTİP: Sayı ve mantık oyunları (11–13).
 
-import { BOX, GREEN, MiniGame, rnd, shuffle } from './MiniGame';
+import { BOX, GREEN, MiniGame, randomBelow, shuffle } from './MiniGame';
 
-// Basit bir işlem ve cevabı: toplama, çarpma ya da çıkarma.
-function question (): [string, number] {
-    const a = 2 + rnd(8);
-    const b = 2 + rnd(8);
-    switch (rnd(3)) {
-        case 0: return [`${a} + ${b}`, a + b];
-        case 1: return [`${a} × ${b}`, a * b];
-        default: return [`${a + b} − ${b}`, a];
+type Question = { label: string; answer: number };
+
+function randomQuestion (): Question {
+    const a = 2 + randomBelow(8);
+    const b = 2 + randomBelow(8);
+    switch (randomBelow(3)) {
+        case 0: return { label: `${a} + ${b}`, answer: a + b };
+        case 1: return { label: `${a} × ${b}`, answer: a * b };
+        default: return { label: `${a + b} − ${b}`, answer: a };
     }
 }
 
@@ -27,12 +28,12 @@ export class Bigger extends MiniGame {
     private next () {
         this.clear();
         this.progress(this.round, 8);
-        const left = question();
-        let right = question();
-        while (right[1] === left[1]) right = question();   // eşit sonuç olmasın
-        this.right = left[1] > right[1] ? 0 : 1;
+        const left = randomQuestion();
+        let right = randomQuestion();
+        while (right.answer === left.answer) right = randomQuestion();
+        this.right = left.answer > right.answer ? 0 : 1;
 
-        [left, right].forEach(([label], i) => {
+        [left, right].forEach(({ label }, i) => {
             const x = 292 + i * 440;
             const box = this.rect(x, 390, 380, 240, BOX);
             this.text(x, 375, label, 64);

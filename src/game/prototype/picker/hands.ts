@@ -1,7 +1,7 @@
 // PROTOTİP: El becerisi ve zamanlama oyunları (18–24).
 
 import { GameObjects, Input } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, rnd } from './MiniGame';
+import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow } from './MiniGame';
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
 export class Mash extends MiniGame {
@@ -62,6 +62,11 @@ export class Arrows extends MiniGame {
     }
 }
 
+const SWEEP_MS = 800;   // ibrenin bir uçtan öbür uca gitme süresi
+
+// 1 → 0 → 1 → …: t her tam sayıda yön değiştirir.
+const pingPong = (t: number) => Math.abs((t % 2) - 1);
+
 // 20. Tam Zamanında: ibre yeşil bölgedeyken BOŞLUK.
 export class Timing extends MiniGame {
     private hits = 0;
@@ -83,15 +88,13 @@ export class Timing extends MiniGame {
     }
 
     private placeZone () {
-        this.zone.x = 220 + rnd(584);
+        this.zone.x = 220 + randomBelow(584);
         this.progress(this.hits, 5);
     }
 
-    // İbreyi zamana göre bir uçtan diğerine götürüp getir (0.8 saniyede bir geçiş).
     protected tick () {
-        const t = (this.time.now - this.sweepStart) / 800;
-        const p = Math.abs((t % 2) - 1);   // 1 → 0 → 1 arasında gidip gelen değer
-        this.needle.x = 162 + p * 700;
+        const t = (this.time.now - this.sweepStart) / SWEEP_MS;
+        this.needle.x = 162 + pingPong(t) * 700;
     }
 
     protected onKey (key: string, event: KeyboardEvent) {
@@ -102,7 +105,7 @@ export class Timing extends MiniGame {
 }
 
 // 21. Dar Yol: fareyi koridorun içinden, duvara değmeden sona götür.
-const HALF = 24;   // koridorun yarı genişliği
+const CORRIDOR_HALF_WIDTH = 24;
 const CORNERS: [number, number][] = [[110, 260], [400, 260], [400, 580], [660, 580], [660, 300], [920, 300]];
 
 export class NarrowPath extends MiniGame {
@@ -111,7 +114,7 @@ export class NarrowPath extends MiniGame {
     private marks: GameObjects.Arc[] = [];
     private dot!: GameObjects.Arc;
     private reached = 0;        // en son ulaşılan köşe; düşünce buraya dönülür
-    private carrying = false;   // fare şu an yolda mı
+    private onPath = false;
 
     constructor () {
         super('NarrowPath', 'DAR YOL', 'Fareyi sarı noktaya getir, sonra koridordan çıkmadan\nsıradaki noktaya götür. Çıkarsan son yeşil noktaya dönersin.');
@@ -123,24 +126,31 @@ export class NarrowPath extends MiniGame {
     }
 
     protected begin () {
-        const flip = rnd(2) === 1;   // yolu yarı ihtimalle dikey çevir, ezberlenmesin
+        const flip = randomBelow(2) === 1;   // yolu yarı ihtimalle dikey çevir, ezberlenmesin
         this.points = CORNERS.map(([x, y]) => [x, flip ? 840 - y : y]);
         this.reached = 0;
-        this.carrying = false;
+        this.onPath = false;
         this.progress(0, 5);
+        this.buildCorridors();
+        this.marks = this.points.map(([x, y]) => this.circle(x, y, 14, 0x8a93a6));
+        this.dot = this.circle(0, 0, 8, 0xffffff).setVisible(false);
+        this.paintMarks();
+    }
 
-        // Her iki köşe arası bir dikdörtgen koridor.
+    private buildCorridors () {
         this.walls = [];
         for (let i = 0; i < this.points.length - 1; i++) {
             const [ax, ay] = this.points[i];
             const [bx, by] = this.points[i + 1];
-            const wall = { cx: (ax + bx) / 2, cy: (ay + by) / 2, w: Math.abs(bx - ax) + HALF * 2, h: Math.abs(by - ay) + HALF * 2 };
+            const wall = {
+                cx: (ax + bx) / 2,
+                cy: (ay + by) / 2,
+                w: Math.abs(bx - ax) + CORRIDOR_HALF_WIDTH * 2,
+                h: Math.abs(by - ay) + CORRIDOR_HALF_WIDTH * 2
+            };
             this.walls.push(wall);
             this.track(this.add.rectangle(wall.cx, wall.cy, wall.w, wall.h, BOX));
         }
-        this.marks = this.points.map(([x, y]) => this.circle(x, y, 14, 0x8a93a6));
-        this.dot = this.circle(0, 0, 8, 0xffffff).setVisible(false);
-        this.paintMarks();
     }
 
     private paintMarks () {
@@ -151,16 +161,16 @@ export class NarrowPath extends MiniGame {
         if (!this.playing) return;
         const near = (i: number) => Math.hypot(x - this.points[i][0], y - this.points[i][1]) < 18;
 
-        if (!this.carrying) {
+        if (!this.onPath) {
             if (!near(this.reached)) return;   // yola yalnızca sarı noktadan girilir
-            this.carrying = true;
+            this.onPath = true;
             this.dot.setVisible(true);
         }
         this.dot.setPosition(x, y);
 
         const inside = this.walls.some(w => Math.abs(x - w.cx) <= w.w / 2 && Math.abs(y - w.cy) <= w.h / 2);
         if (!inside) {
-            this.carrying = false;
+            this.onPath = false;
             this.dot.setVisible(false);
             this.mistakes++;
             this.cameras.main.shake(100, 0.006);
@@ -178,8 +188,9 @@ export class NarrowPath extends MiniGame {
 // 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
 // Her parçanın açık uçları bir bit maskesiyle tutuluyor: yukarı 1, sağ 2, aşağı 4, sol 8.
 const UP = 1, RIGHT = 2, DOWN = 4, LEFT = 8;
-const turn = (mask: number) => ((mask << 1) & 15) | (mask >> 3);   // 90° saat yönünde döndür
+const rotateClockwise = (mask: number) => ((mask << 1) & 15) | (mask >> 3);
 const SIDES: [number, number, number][] = [[UP, 0, -1], [RIGHT, 1, 0], [DOWN, 0, 1], [LEFT, -1, 0]];
+const GRID = 3;
 const TILE = 120;
 // Sol üstten girip sağ alttan çıkan dört olası yol (sütun, satır).
 const ROUTES: [number, number][][] = [
@@ -188,6 +199,18 @@ const ROUTES: [number, number][][] = [
     [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]],
     [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]]
 ];
+
+function solutionMasks (route: [number, number][]): Map<number, number> {
+    const sideTo = (from: [number, number], to: [number, number]) =>
+        SIDES.find(([, dx, dy]) => dx === to[0] - from[0] && dy === to[1] - from[1])![0];
+    const need = new Map<number, number>();
+    route.forEach((cell, i) => {
+        const a = i === 0 ? LEFT : sideTo(cell, route[i - 1]);
+        const b = i === route.length - 1 ? RIGHT : sideTo(cell, route[i + 1]);
+        need.set(cell[1] * GRID + cell[0], a | b);
+    });
+    return need;
+}
 
 export class Pipes extends MiniGame {
     private round = 0;
@@ -202,25 +225,18 @@ export class Pipes extends MiniGame {
         this.clear();
         this.progress(this.round, 2);
 
-        // Yoldaki her parçanın çözümdeki maskesi: önceki ve sonraki parçaya bakan iki uç.
-        const route = pick(ROUTES);
-        const sideTo = (from: [number, number], to: [number, number]) =>
-            SIDES.find(([, dx, dy]) => dx === to[0] - from[0] && dy === to[1] - from[1])![0];
-        const need = new Map<number, number>();
-        route.forEach((cell, i) => {
-            const a = i === 0 ? LEFT : sideTo(cell, route[i - 1]);
-            const b = i === route.length - 1 ? RIGHT : sideTo(cell, route[i + 1]);
-            need.set(cell[1] * 3 + cell[0], a | b);
-        });
+        const need = solutionMasks(pick(ROUTES));
 
         const masks: number[] = [];
-        for (let i = 0; i < 9; i++) {
-            const x = 392 + (i % 3) * TILE;
-            const y = 290 + Math.floor(i / 3) * TILE;
+        for (let i = 0; i < GRID * GRID; i++) {
+            const x = 392 + (i % GRID) * TILE;
+            const y = 290 + Math.floor(i / GRID) * TILE;
             const solved = need.get(i);
             // Yoldaki parçalar çözümden 1–3 çeyrek tur döndürülür; diğerleri rastgele dolgu parçasıdır.
             let mask = solved ?? pick([UP | DOWN, UP | RIGHT]);
-            for (let t = solved === undefined ? rnd(4) : 1 + rnd(3); t > 0; t--) mask = turn(mask);
+            for (let t = solved === undefined ? randomBelow(4) : 1 + randomBelow(3); t > 0; t--) {
+                mask = rotateClockwise(mask);
+            }
             masks.push(mask);
 
             const tile = this.rect(x, y, TILE - 8, TILE - 8, BOX);
@@ -234,7 +250,7 @@ export class Pipes extends MiniGame {
             };
             draw();
             this.click(tile, () => {
-                masks[i] = turn(masks[i]);
+                masks[i] = rotateClockwise(masks[i]);
                 draw();
                 if (![...need].every(([index, mask]) => masks[index] === mask)) return;
                 if (++this.round >= 2) this.win(); else this.next();

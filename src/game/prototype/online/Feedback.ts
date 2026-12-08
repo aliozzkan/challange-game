@@ -55,8 +55,7 @@ function element<K extends keyof HTMLElementTagNameMap> (tag: K, props: Record<s
     return node;
 }
 
-// Pencereyi açar. Açık bir pencere varsa önce onu kapatır.
-function dialog (kind: Kind, title: string, intro: string, body: HTMLElement[], sendLabel: string, skipLabel: string,
+function openDialog (kind: Kind, title: string, intro: string, body: HTMLElement[], sendLabel: string, skipLabel: string,
     collect: () => MeasureRecord[] | string | null) {
     close();
     if (!document.getElementById('fb-style')) document.head.append(element('style', { id: 'fb-style', textContent: STYLE }));
@@ -162,7 +161,7 @@ export function openMatchFeedback (place: { room: string; match: string }, games
     const text = textArea('Eklemek istediğin bir şey var mı? (isteğe bağlı)');
     body.push(element('label', { className: 'fb-label', textContent: 'Eklemek istediklerin' }), text);
 
-    dialog('match_end', 'Maç bitti!', 'Oyunu geliştirmemize yardım et. Hepsi isteğe bağlı; isim sorulmaz.', body, 'Gönder', 'Geç', () => {
+    openDialog('match_end', 'Maç bitti!', 'Oyunu geliştirmemize yardım et. Hepsi isteğe bağlı; isim sorulmaz.', body, 'Gönder', 'Geç', () => {
         const comment = text.value.trim();
         const records: MeasureRecord[] = [];
         if (rating || comment) records.push(feedbackRecord('match_end', place, { rating: rating || undefined, text: comment || undefined }));
@@ -174,7 +173,7 @@ export function openMatchFeedback (place: { room: string; match: string }, games
 // Her an: serbest yazı (öneri, hata bildirimi).
 export function openFreeFeedback (place: FeedbackPlace) {
     const text = textArea('Öneri, beğendiğin ya da beğenmediğin bir şey, karşılaştığın bir hata…');
-    dialog('free', 'Geri Bildirim', 'Yazdıkların oyunu geliştirmek için okunur. İsim ya da e-posta sorulmaz.', [text], 'Gönder', 'Vazgeç', () => {
+    openDialog('free', 'Geri Bildirim', 'Yazdıkların oyunu geliştirmek için okunur. İsim ya da e-posta sorulmaz.', [text], 'Gönder', 'Vazgeç', () => {
         const comment = text.value.trim();
         if (!comment) return 'Önce bir şey yaz.';
         return [feedbackRecord('free', place, { text: comment })];

@@ -17,6 +17,7 @@ const BALL_SPEED = 540;
 const BRICK_W = 140;
 const BRICK_H = 30;
 const GOAL = 8;
+const BALL_LOST_Y = 745;
 const ROW_COLORS = [0xe57373, 0xffb74d, 0x64b5f6];
 
 export class BreakoutPrototype extends MiniGame {
@@ -35,8 +36,7 @@ export class BreakoutPrototype extends MiniGame {
         this.broken = 0;
         this.progress(0, GOAL);
 
-        // Oyun alanının kenarları.
-        this.track(this.add.rectangle(512, 445, RIGHT - LEFT, 590).setStrokeStyle(2, 0xffffff, 0.25));
+        this.drawFieldBorder();
 
         this.bricks = [];
         for (let row = 0; row < 3; row++) {
@@ -47,6 +47,10 @@ export class BreakoutPrototype extends MiniGame {
         this.paddle = this.rect(512, PADDLE_Y, PADDLE_W, 18, YELLOW);
         this.ball = this.circle(0, 0, BALL_R, 0xffffff);
         this.resetBall();
+    }
+
+    private drawFieldBorder () {
+        this.track(this.add.rectangle(512, 445, RIGHT - LEFT, 590).setStrokeStyle(2, 0xffffff, 0.25));
     }
 
     // Top raketin üstünden, hafif sağa eğik çıkar.
@@ -74,10 +78,7 @@ export class BreakoutPrototype extends MiniGame {
         ball.x += this.vx * dt;
         ball.y += this.vy * dt;
 
-        // Duvarlar.
-        if (ball.x < LEFT + BALL_R) { ball.x = LEFT + BALL_R; this.vx = Math.abs(this.vx); }
-        if (ball.x > RIGHT - BALL_R) { ball.x = RIGHT - BALL_R; this.vx = -Math.abs(this.vx); }
-        if (ball.y < TOP + BALL_R) { ball.y = TOP + BALL_R; this.vy = Math.abs(this.vy); }
+        this.bounceOffWalls();
 
         // Raket: topun rakete çarptığı yer çıkış açısını belirler. Beceri burada.
         const onPaddle = Math.abs(ball.y - PADDLE_Y) < 9 + BALL_R && Math.abs(ball.x - this.paddle.x) < half + BALL_R;
@@ -85,8 +86,7 @@ export class BreakoutPrototype extends MiniGame {
             this.aim(Math.max(-1, Math.min(1, (ball.x - this.paddle.x) / half)));
         }
 
-        // Top düştü: zaman cezası, sonra yeniden.
-        if (ball.y > 745) {
+        if (ball.y > BALL_LOST_Y) {
             this.miss(600);
             this.resetBall();
             return;
@@ -108,5 +108,12 @@ export class BreakoutPrototype extends MiniGame {
         this.bricks = this.bricks.filter(b => b !== brick);
         this.progress(++this.broken, GOAL);
         if (this.broken >= GOAL) this.win();
+    }
+
+    private bounceOffWalls () {
+        const ball = this.ball;
+        if (ball.x < LEFT + BALL_R) { ball.x = LEFT + BALL_R; this.vx = Math.abs(this.vx); }
+        if (ball.x > RIGHT - BALL_R) { ball.x = RIGHT - BALL_R; this.vx = -Math.abs(this.vx); }
+        if (ball.y < TOP + BALL_R) { ball.y = TOP + BALL_R; this.vy = Math.abs(this.vy); }
     }
 }

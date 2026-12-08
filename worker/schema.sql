@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS room_players (
 );
 CREATE INDEX IF NOT EXISTS room_players_room ON room_players (room_id, player_id);
 
--- Bitişi (ended_at) olmayan Maç "yarım kaldı" sayılır.
+-- Bitişi (ended_at) olmayan Maç panelde 3 saatten eskiyse "yarım kaldı", daha yeniyse "sürüyor" sayılır
+-- (panel.ts, ONGOING_MS).
 CREATE TABLE IF NOT EXISTS matches (
     match_id         TEXT PRIMARY KEY,
     room_id          TEXT NOT NULL,

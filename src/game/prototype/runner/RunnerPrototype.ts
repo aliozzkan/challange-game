@@ -23,10 +23,12 @@ const KINDS = {
 };
 type Kind = keyof typeof KINDS;
 
-// [engel türü, bir önceki engelden uzaklık]
-const COURSE: [Kind, number][] = [
-    ['low', 700], ['low', 460], ['high', 440], ['low', 480], ['high', 430],
-    ['high', 420], ['low', 470], ['low', 440], ['high', 430], ['low', 450]
+// distance: bir önceki engelden uzaklık.
+const COURSE: { kind: Kind; distance: number }[] = [
+    { kind: 'low', distance: 700 }, { kind: 'low', distance: 460 }, { kind: 'high', distance: 440 },
+    { kind: 'low', distance: 480 }, { kind: 'high', distance: 430 }, { kind: 'high', distance: 420 },
+    { kind: 'low', distance: 470 }, { kind: 'low', distance: 440 }, { kind: 'high', distance: 430 },
+    { kind: 'low', distance: 450 }
 ];
 
 export class RunnerPrototype extends MiniGame {
@@ -52,7 +54,7 @@ export class RunnerPrototype extends MiniGame {
         this.track(this.add.rectangle(512, GROUND + 4, 1024, 8, BOX));
 
         let x = 0;
-        this.obstacles = COURSE.map(([kind, distance]) => {
+        this.obstacles = COURSE.map(({ kind, distance }) => {
             x += distance;
             const shape = KINDS[kind];
             const body = this.rect(0, (shape.top + shape.bottom) / 2, shape.width, shape.bottom - shape.top, shape.color);
@@ -82,7 +84,8 @@ export class RunnerPrototype extends MiniGame {
         this.scroll += SPEED * dt;
         this.vy += GRAVITY * dt;
         this.feet = Math.min(GROUND, this.feet + this.vy * dt);
-        if (this.feet >= GROUND && this.vy > 0) this.vy = 0;   // yere indi
+        const landed = this.feet >= GROUND && this.vy > 0;
+        if (landed) this.vy = 0;
 
         const isDucking = this.feet >= GROUND && this.held.has('ArrowDown');
         const head = this.feet - (isDucking ? DUCK_H : STAND_H);

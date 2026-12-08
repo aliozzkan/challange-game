@@ -22,7 +22,7 @@ const REACTIONS_SPREAD = 50;
 export class RaceStrip extends Scene {
     private session!: RoomSession;
     private drawn: GameObjects.GameObject[] = [];
-    private lastSeen = '';   // en son çizilen durumun özeti; değişmediyse yeniden çizmeyiz
+    private drawnStateKey = '';
     private viewers!: GameObjects.Container;   // izlenme sayacı (Takım arkadaşları + İzleyiciler); yarış durumu değişince yeniden çizilmez
     private viewerCount!: GameObjects.Text;
 
@@ -33,7 +33,7 @@ export class RaceStrip extends Scene {
     init (data: { session: RoomSession }) {
         this.session = data.session;
         this.drawn = [];
-        this.lastSeen = '';
+        this.drawnStateKey = '';
     }
 
     create () {
@@ -70,8 +70,8 @@ export class RaceStrip extends Scene {
         const match = this.session.room.match;
         if (!match) return;
         const seen = JSON.stringify([match.round, match.phase, match.scores, match.races.map(r => [r.leg, r.runner, r.out, Math.round(r.progress * 100)])]);
-        if (seen === this.lastSeen) return;
-        this.lastSeen = seen;
+        if (seen === this.drawnStateKey) return;
+        this.drawnStateKey = seen;
         this.render();
     }
 

@@ -3,7 +3,7 @@
 // (Takımlar, Devir, Tur geçişi, kopan Oyuncu) deneyebilirsin. Oyuna ya da yayına karışmaz.
 
 import { joinRoom, RoomSession } from '../game/prototype/online/Room';
-import { randomId } from '../game/prototype/online/MatchState';
+import { randomId, type MatchSnapshot, type TeamRace } from '../game/prototype/online/MatchState';
 import { AVATAR_COUNT } from '../game/prototype/online/avatars';
 import { REACTIONS } from '../game/prototype/online/reactions';
 
@@ -15,6 +15,13 @@ export type BotOptions = {
 
 const PROGRESS_EVERY_MS = 250;
 const REJOIN_AFTER_SECONDS: [number, number] = [3, 6];
+const REACT_CHANCE = 0.5;
+const REACT_DELAY_MS: [number, number] = [500, 2500];
+const DROP_AT_LEG_FRACTION: [number, number] = [0.2, 0.8];
+
+const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
+const roundKey = (match: MatchSnapshot) => `${match.id}:${match.round}`;
+const legKey = (match: MatchSnapshot, race: TeamRace) => `${match.round}:${race.teamId}:${race.leg}`;
 
 export class Bot {
     status = 'Bağlanmadı';
@@ -25,11 +32,11 @@ export class Bot {
     // Ölçümde bot olarak işaretlensin; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
     private readonly device = `bot-${randomId()}`;
     private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);
-    private cheeredRound = '';   // Tepki gönderilen son Tur Sonu (her Tur Sonunda en fazla bir kez)
+    private lastCheeredRoundOver = '';
 
     // Şu an "oynadığı" Etabın kimliği ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
-    private currentLeg: string | null = null;
-    private finishedLeg: string | null = null;
+    private currentLegKey: string | null = null;
+    private finishedLegKey: string | null = null;
     private timers: ReturnType<typeof setTimeout>[] = [];
     private ticker: ReturnType<typeof setInterval> | null = null;
 
@@ -75,21 +82,14 @@ export class Bot {
         this.session = null;
     }
 
-    // Oda değişti: sırası gelen bir Etap var mı?
+    // Sırası gelen bir Etap var mı?
     private onRoomChanged () {
         const session = this.session;
         const match = session?.room.match;
         const me = session?.myId;
         const race = match && match.phase === 'racing' ? match.races.find(r => r.runner === me) : undefined;
 
-        // Tur Sonunda ara sıra bir Tepki: Tepkilerin ekranda görünüşünü tek başına denemek için.
-        if (session && match?.phase === 'roundOver' && this.cheeredRound !== `${match.id}:${match.round}`) {
-            this.cheeredRound = `${match.id}:${match.round}`;
-            if (Math.random() < 0.5) {
-                const reaction = Math.floor(Math.random() * REACTIONS.length);
-                setTimeout(() => this.session?.react(reaction), 500 + Math.random() * 2000);
-            }
-        }
+        if (session && match) this.maybeReact(match);
 
         if (!session || !match || !race) {
             this.cancelLeg();
@@ -98,17 +98,27 @@ export class Bot {
             return;
         }
 
-        const token = `${match.round}:${race.teamId}:${race.leg}`;
-        if (token === this.currentLeg || token === this.finishedLeg) return;
+        const key = legKey(match, race);
+        if (key === this.currentLegKey || key === this.finishedLegKey) return;
         this.cancelLeg();
-        this.playLeg(token, race.leg, match.games[race.leg]);
+        this.playLeg(key, race.leg, match.games[race.leg]);
     }
 
-    private playLeg (token: string, leg: number, game: string) {
+    // Tur Sonunda ara sıra bir Tepki: Tepkilerin ekranda görünüşünü tek başına denemek için.
+    private maybeReact (match: MatchSnapshot) {
+        if (match.phase !== 'roundOver' || this.lastCheeredRoundOver === roundKey(match)) return;
+        this.lastCheeredRoundOver = roundKey(match);
+        if (Math.random() < REACT_CHANCE) {
+            const reaction = Math.floor(Math.random() * REACTIONS.length);
+            setTimeout(() => this.session?.react(reaction), randomBetween(...REACT_DELAY_MS));
+        }
+    }
+
+    private playLeg (key: string, leg: number, game: string) {
         const { minSeconds, maxSeconds, flakiness } = this.options;
-        const duration = (minSeconds + Math.random() * Math.max(0, maxSeconds - minSeconds)) * 1000;
+        const duration = randomBetween(minSeconds, Math.max(minSeconds, maxSeconds)) * 1000;
         const startedAt = Date.now();
-        this.currentLeg = token;
+        this.currentLegKey = key;
         this.log(`${this.name}: ${leg + 1}. Etap (${game}) başladı, ~${(duration / 1000).toFixed(1)} sn sürecek.`);
 
         this.ticker = setInterval(() => {
@@ -121,13 +131,14 @@ export class Bot {
 
         // Etabın ortasında kopma: gerçek hayattaki sekme kapanması / internet kesilmesi gibi.
         if (Math.random() < flakiness) {
-            this.timers.push(setTimeout(() => this.dropAndRejoin(), duration * (0.2 + Math.random() * 0.6)));
+            this.timers.push(setTimeout(() => this.dropAndRejoin(), duration * randomBetween(...DROP_AT_LEG_FRACTION)));
             return;
         }
         this.timers.push(setTimeout(() => {
-            this.finishedLeg = token;
+            this.finishedLegKey = key;
             this.cancelLeg();
-            this.session?.completeLeg(Date.now() - startedAt);   // Etap Süresi (Etap Sonucu için)
+            const legMs = Date.now() - startedAt;
+            this.session?.completeLeg(legMs);
             this.log(`${this.name}: ${leg + 1}. Etabı bitirdi.`);
             this.setStatus('Etabı bitirdi');
         }, duration));
@@ -138,7 +149,7 @@ export class Bot {
         this.log(`${this.name}: Etabın ortasında koptu!`);
         this.cancelLeg();
         this.leave();
-        const wait = REJOIN_AFTER_SECONDS[0] + Math.random() * (REJOIN_AFTER_SECONDS[1] - REJOIN_AFTER_SECONDS[0]);
+        const wait = randomBetween(...REJOIN_AFTER_SECONDS);
         this.setStatus(`Koptu (${Math.round(wait)} sn sonra döner)`);
         setTimeout(() => { if (!this.stopped) void this.join(this.code); }, wait * 1000);
     }
@@ -148,7 +159,7 @@ export class Bot {
         this.timers = [];
         if (this.ticker) clearInterval(this.ticker);
         this.ticker = null;
-        this.currentLeg = null;
+        this.currentLegKey = null;
         this.detail = '';
     }
 

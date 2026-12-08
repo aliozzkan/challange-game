@@ -3,7 +3,7 @@
 import { Scene } from 'phaser';
 import { GAMES } from './games';
 
-const ROWS = 15;   // bir sütundaki satır sayısı
+const ROWS_PER_COLUMN = 15;
 
 export class Menu extends Scene {
     constructor () {
@@ -15,8 +15,8 @@ export class Menu extends Scene {
         this.add.text(512, 50, 'MİNİ OYUN SEÇİMİ', { fontFamily: 'Arial Black', fontSize: 34, color: '#ffffff' }).setOrigin(0.5);
 
         GAMES.forEach((game, i) => {
-            const x = 176 + Math.floor(i / ROWS) * 336;   // üç sütun: 45 oyuna kadar sığar
-            const y = 108 + (i % ROWS) * 41;
+            const x = 176 + Math.floor(i / ROWS_PER_COLUMN) * 336;   // üç sütun: 45 oyuna kadar sığar
+            const y = 108 + (i % ROWS_PER_COLUMN) * 41;
             const row = this.add.rectangle(x, y, 320, 35, 0x3a4152).setInteractive({ useHandCursor: true });
             this.add.text(x - 148, y, `${game.no}.  ${game.name}`, { fontFamily: 'Arial', fontSize: 20, color: '#ffffff' }).setOrigin(0, 0.5);
 

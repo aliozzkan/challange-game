@@ -1,6 +1,6 @@
 // PROTOTİP: Dikkat ve göz oyunları (1–5).
 
-import { BOX, MiniGame, YELLOW, pick, rnd, shuffle } from './MiniGame';
+import { BOX, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame';
 
 // 1. Farklı Olanı Bul: 30 karakterden biri farklı.
 const PAIRS = [['O', 'Q'], ['E', 'F'], ['b', 'd'], ['6', '9'], ['p', 'q'], ['M', 'N'], ['C', 'G'], ['8', 'B']];
@@ -18,7 +18,7 @@ export class OddOne extends MiniGame {
         this.clear();
         this.progress(this.round, 6);
         const [same, odd] = shuffle(pick(PAIRS));
-        const oddAt = rnd(30);
+        const oddAt = randomBelow(30);
         for (let i = 0; i < 30; i++) {
             const cell = this.text(212 + (i % 6) * 120, 200 + Math.floor(i / 6) * 105, i === oddAt ? odd : same, 60);
             this.click(cell, () => {
@@ -42,7 +42,7 @@ export class Target extends MiniGame {
     private next () {
         this.clear();
         this.progress(this.hits, 12);
-        const target = this.circle(100 + rnd(824), 180 + rnd(480), 26, 0xff6b6b);
+        const target = this.circle(100 + randomBelow(824), 180 + randomBelow(480), 26, 0xff6b6b);
         this.click(target, () => {
             if (++this.hits >= 12) this.win(); else this.next();
         });
@@ -58,9 +58,10 @@ const SHAPES: Cell[][] = [
     [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]]
 ];
 const mirror = (cells: Cell[]) => cells.map(([x, y]) => [2 - x, y] as Cell);
+const rotateCellsClockwise = (cells: Cell[]) => cells.map(([x, y]) => [2 - y, x] as Cell);
 const rotate = (cells: Cell[], turns: number) => {
     let out = cells;
-    for (let i = 0; i < turns; i++) out = out.map(([x, y]) => [2 - y, x] as Cell);   // 90° saat yönünde
+    for (let i = 0; i < turns; i++) out = rotateCellsClockwise(out);
     return out;
 };
 
@@ -84,12 +85,12 @@ export class SameShape extends MiniGame {
         const shape = pick(SHAPES);
         this.draw(shape, 512, 240, YELLOW);
 
-        this.right = rnd(4);
+        this.right = randomBelow(4);
         const wrongTurns = shuffle([0, 1, 2, 3]);
         for (let i = 0; i < 4; i++) {
             const x = 182 + i * 220;
             const box = this.rect(x, 530, 190, 190, BOX);
-            this.draw(i === this.right ? rotate(shape, 1 + rnd(3)) : rotate(mirror(shape), wrongTurns[i]), x, 530, 0xffffff);
+            this.draw(i === this.right ? rotate(shape, 1 + randomBelow(3)) : rotate(mirror(shape), wrongTurns[i]), x, 530, 0xffffff);
             this.text(x, 650, `[${i + 1}]`, 18, '#aabbcc');
             this.click(box, () => this.choose(i));
         }

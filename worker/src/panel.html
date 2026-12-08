@@ -187,8 +187,8 @@ function niceMax (v) {
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v);
 }
-// Dikey çubuk grafik: tek seri, 4px yuvarlak tepe, taban çizgisine oturur, aralarda 2px+ boşluk.
-function bars (container, items, { label, tip: tipText }) {
+// Tek seri, 4px yuvarlak tepe, taban çizgisine oturur, aralarda 2px+ boşluk.
+function verticalBarChart (container, items, { label, tip: tipText }) {
     container.replaceChildren();
     if (!items.length || items.every(i => i.value === 0)) return container.append(el('p', { className: 'empty', textContent: 'Henüz veri yok.' }));
     const width = Math.max(260, container.clientWidth);
@@ -229,8 +229,8 @@ function bars (container, items, { label, tip: tipText }) {
     root.append(svg('line', { x1: left, x2: width, y1: top + plotH, y2: top + plotH, stroke: 'var(--line)', 'stroke-width': 1 }));
     container.append(root);
 }
-// Yatay çubuk listesi (HTML): etiket, çubuk, değer.
-function hbars (container, items) {
+// SVG değil HTML: etiket, çubuk, değer.
+function horizontalBarList (container, items) {
     container.replaceChildren();
     if (!items.length || items.every(i => !i.value)) return container.append(el('p', { className: 'empty', textContent: 'Henüz veri yok.' }));
     const max = Math.max(...items.map(i => i.value));
@@ -269,8 +269,8 @@ function render (data) {
     );
 
     const dayLabel = d => fmtDay(d.day);
-    bars($('daily-rooms'), data.daily.map(d => ({ ...d, value: d.rooms })), { label: dayLabel, tip: d => `${fmtDay(d.day)}: ${fmtInt(d.rooms)} Oda` });
-    bars($('daily-matches'), data.daily.map(d => ({ ...d, value: d.matches })), { label: dayLabel, tip: d => `${fmtDay(d.day)}: ${fmtInt(d.matches)} Maç` });
+    verticalBarChart($('daily-rooms'), data.daily.map(d => ({ ...d, value: d.rooms })), { label: dayLabel, tip: d => `${fmtDay(d.day)}: ${fmtInt(d.rooms)} Oda` });
+    verticalBarChart($('daily-matches'), data.daily.map(d => ({ ...d, value: d.matches })), { label: dayLabel, tip: d => `${fmtDay(d.day)}: ${fmtInt(d.matches)} Maç` });
 
     const maxMedian = Math.max(1, ...data.miniGames.map(g => g.medianMs ?? 0));
     table($('games'), [['Mini Oyun'], ['Etap', 1], ['Ortanca Etap Süresi'], ['%25–%75', 1], ['Tur bitince kesildi', 1], ['Oyuncu koptu', 1], ['👍', 1], ['👎', 1]],
@@ -289,17 +289,17 @@ function render (data) {
         }));
 
     $('rounds-sub').textContent = `${fmtInt(data.rounds.count)} Tur · 5 sn'lik aralıklar (son çubuk: 115 sn ve üstü)`;
-    bars($('round-hist'), data.rounds.hist.map(b => ({ ...b, value: b.count })), {
+    verticalBarChart($('round-hist'), data.rounds.hist.map(b => ({ ...b, value: b.count })), {
         label: b => b.fromS + 's',
         tip: b => `${b.fromS}–${b.toS === 120 ? '…' : b.toS} sn: ${fmtInt(b.count)} Tur`
     });
     table($('round-size'), [['Takımdaki Oyuncu'], ['Tur', 1], ['Ortanca Tur Süresi', 1]],
         data.rounds.bySize.map(r => el('tr', {}, el('td', { textContent: r.size }), el('td', { className: 'num', textContent: fmtInt(r.rounds) }), el('td', { className: 'num', textContent: fmtSec(r.medianMs) }))));
 
-    hbars($('layouts'), data.layouts.map(l => ({ label: `${l.teams} Takım × ${l.size} Oyuncu`, value: l.count })));
-    hbars($('reasons'), data.endReasons.map(r => ({ label: REASONS[r.reason] ?? r.reason, value: r.count })));
+    horizontalBarList($('layouts'), data.layouts.map(l => ({ label: `${l.teams} Takım × ${l.size} Oyuncu`, value: l.count })));
+    horizontalBarList($('reasons'), data.endReasons.map(r => ({ label: REASONS[r.reason] ?? r.reason, value: r.count })));
     $('rating-sub').textContent = `${fmtInt(data.kpi.ratingCount)} puan`;
-    hbars($('ratings'), data.ratings.slice().reverse().map(r => ({ label: '★'.repeat(r.rating), value: r.count })));
+    horizontalBarList($('ratings'), data.ratings.slice().reverse().map(r => ({ label: '★'.repeat(r.rating), value: r.count })));
 
     const list = $('recent');
     list.replaceChildren();

@@ -27,8 +27,7 @@ export class Recorder {
 
     constructor (private readonly ctx: RecorderContext) {}
 
-    // Oyuncu Etabını bitirdiğini bildirirken kendi ölçtüğü Etap Süresini de yolladı.
-    legTime (peerId: string, ms: number) {
+    legTimeReported (peerId: string, ms: number) {
         this.reported.set(peerId, ms);
     }
 
@@ -87,8 +86,8 @@ export class Recorder {
                 }
             });
 
-            // Tur bitti: hâlâ süren Etaplar kesildi.
-            if (before.phase === 'racing' && match.phase !== 'racing') {
+            const roundEnded = before.phase === 'racing' && match.phase !== 'racing';
+            if (roundEnded) {
                 this.running.forEach((leg, team) => {
                     const race = match.races.find(r => r.teamId === team);
                     records.push(this.legEnded(match.id, match.round, team, match.games[leg.leg], leg, 'round_over', race?.progress ?? 0, now));

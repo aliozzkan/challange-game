@@ -2,13 +2,13 @@
 // Hepsi "yanınca biter" türünden esinlendi; burada yanmak yok, yanlış yalnızca zaman kaybettirir.
 
 import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, rnd, shuffle } from './MiniGame';
+import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame';
 
 const TAU = Math.PI * 2;
-const wrap = (angle: number) => ((angle % TAU) + TAU) % TAU; // açıyı 0 ile tam tur arasına indir
+const normalizeAngle = (angle: number) => ((angle % TAU) + TAU) % TAU;
 // İki açı arasındaki en kısa uzaklık (350° ile 10° arası 20°'dir, 340° değil).
 const angleGap = (a: number, b: number) => {
-    const d = wrap(a - b);
+    const d = normalizeAngle(a - b);
     return Math.min(d, TAU - d);
 };
 
@@ -36,7 +36,7 @@ export class Pins extends MiniGame {
         this.spin = 1.5;
         // Oyun boş daireyle başlamasın: aralıklı 3 iğne hazır gelir.
         const start = Math.random() * TAU;
-        this.pins = [0, 1, 2].map(i => wrap(start + i * (TAU / 3) + Math.random() * 0.6));
+        this.pins = [0, 1, 2].map(i => normalizeAngle(start + i * (TAU / 3) + Math.random() * 0.6));
         this.art = this.track(this.add.graphics());
         this.left = this.text(DISK.x, DISK.y, String(PIN_TOTAL), 44).setDepth(1);
         this.progress(0, PIN_TOTAL);
@@ -58,7 +58,10 @@ export class Pins extends MiniGame {
             g.fillCircle(tipX, tipY, 9);
         });
         g.fillStyle(BOX).fillCircle(DISK.x, DISK.y, DISK.r);
-        // Aşağıda sırasını bekleyen iğne.
+        this.drawWaitingPin(g);
+    }
+
+    private drawWaitingPin (g: GameObjects.Graphics) {
         g.lineStyle(4, YELLOW).fillStyle(YELLOW);
         g.lineBetween(DISK.x, 600, DISK.x, 680);
         g.fillCircle(DISK.x, 680, 9);
@@ -67,7 +70,7 @@ export class Pins extends MiniGame {
     protected onKey (key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         // İğne hep dairenin en altına (ekranda 90°) saplanır; dairenin o anki dönüşünü çıkarıp daireye göre açıyı bul.
-        const angle = wrap(Math.PI / 2 - this.rotation);
+        const angle = normalizeAngle(Math.PI / 2 - this.rotation);
         if (this.pins.some(pin => angleGap(pin, angle) < PIN_GAP)) return this.miss(400);
 
         this.pins.push(angle);
@@ -156,7 +159,7 @@ export class Tower extends MiniGame {
 
     private spawn () {
         this.progress(this.count, TOWER_BLOCKS);
-        this.direction = rnd(2) === 0 ? 1 : -1;
+        this.direction = randomBelow(2) === 0 ? 1 : -1;
         const x = this.direction === 1 ? 150 : 874;   // gideceği yönün tersindeki kenardan başlar
         this.mover = this.rect(x, TOWER_BASE_Y - (this.count + 1) * BLOCK_HEIGHT, this.top.w, BLOCK_HEIGHT - 4, YELLOW);
     }
@@ -171,13 +174,12 @@ export class Tower extends MiniGame {
 
     protected onKey (key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
-        // İki bloğun üst üste gelen aralığı.
-        const left = Math.max(this.mover.x - this.top.w / 2, this.top.x - this.top.w / 2);
-        const right = Math.min(this.mover.x + this.top.w / 2, this.top.x + this.top.w / 2);
-        if (right - left <= 0) return this.miss(400);
+        const overlapLeft = Math.max(this.mover.x - this.top.w / 2, this.top.x - this.top.w / 2);
+        const overlapRight = Math.min(this.mover.x + this.top.w / 2, this.top.x + this.top.w / 2);
+        if (overlapRight - overlapLeft <= 0) return this.miss(400);
 
-        let w = right - left;
-        let x = (left + right) / 2;
+        let w = overlapRight - overlapLeft;
+        let x = (overlapLeft + overlapRight) / 2;
         if (w < MIN_BLOCK) {
             // En dar blok: alttaki bloğun dışına taşmayacak şekilde yerleştir.
             w = MIN_BLOCK;
@@ -199,12 +201,12 @@ const GROW_SPEED = 430;   // çubuğun uzama hızı (piksel/saniye)
 
 export class Bridge extends MiniGame {
     private crossed = 0;
-    private gap = 0;          // sıradaki platforma olan boşluk
-    private width = 0;        // sıradaki platformun genişliği
+    private nextGap = 0;
+    private nextPlatformWidth = 0;
     private growing = false;
     private growStart = 0;
-    private length = 0;       // çubuğun o anki boyu
-    private fallen = false;   // çubuk yere yatırıldı mı
+    private stickLength = 0;
+    private stickLaid = false;
     private busy = false;     // sonuç gösterilirken tuş dinlenmez
     private stick!: GameObjects.Graphics;
 
@@ -227,24 +229,28 @@ export class Bridge extends MiniGame {
     private next () {
         this.clear();
         this.progress(this.crossed, BRIDGE_PLATFORMS);
-        this.growing = this.fallen = this.busy = false;
-        this.length = 0;
-        this.gap = 90 + rnd(290);
-        this.width = 110 - this.crossed * 12 + rnd(20);   // platformlar gittikçe daralır
+        this.growing = this.stickLaid = this.busy = false;
+        this.stickLength = 0;
+        this.nextGap = 90 + randomBelow(290);
+        this.nextPlatformWidth = 110 - this.crossed * 12 + randomBelow(20);   // platformlar gittikçe daralır
 
         const platform = (left: number, w: number) =>
             this.track(this.add.rectangle(left, GROUND, w, 180, BOX).setOrigin(0, 0));
         platform(EDGE - 140, 140);
-        platform(EDGE + this.gap, this.width);
-        this.rect(EDGE - 26, GROUND - 20, 24, 40, YELLOW);   // köprüyü kuran kişi
+        platform(EDGE + this.nextGap, this.nextPlatformWidth);
+        this.drawBuilder();
         this.stick = this.track(this.add.graphics());
     }
 
+    private drawBuilder () {
+        this.rect(EDGE - 26, GROUND - 20, 24, 40, YELLOW);
+    }
+
     protected tick () {
-        if (this.growing) this.length = Math.min(560, (this.time.now - this.growStart) / 1000 * GROW_SPEED);
+        if (this.growing) this.stickLength = Math.min(560, (this.time.now - this.growStart) / 1000 * GROW_SPEED);
         const g = this.stick.clear().lineStyle(6, 0xffffff);
-        if (this.fallen) g.lineBetween(EDGE, GROUND, EDGE + this.length, GROUND);
-        else g.lineBetween(EDGE, GROUND, EDGE, GROUND - this.length);
+        if (this.stickLaid) g.lineBetween(EDGE, GROUND, EDGE + this.stickLength, GROUND);
+        else g.lineBetween(EDGE, GROUND, EDGE, GROUND - this.stickLength);
     }
 
     protected onKey (key: string, event: KeyboardEvent) {
@@ -256,14 +262,14 @@ export class Bridge extends MiniGame {
     private release () {
         if (!this.growing) return;
         this.growing = false;
-        this.fallen = true;
+        this.stickLaid = true;
         this.busy = true;
 
-        const reached = this.length >= this.gap && this.length <= this.gap + this.width;
+        const reached = this.stickLength >= this.nextGap && this.stickLength <= this.nextGap + this.nextPlatformWidth;
         if (!reached) {
             this.miss(500);
             // Kilit bitince çubuğu kaldır, aynı boşluk yeniden denensin.
-            this.time.delayedCall(500, () => { this.length = 0; this.fallen = false; this.busy = false; });
+            this.time.delayedCall(500, () => { this.stickLength = 0; this.stickLaid = false; this.busy = false; });
             return;
         }
         this.time.delayedCall(250, () => {
@@ -349,7 +355,7 @@ const BALL = 12;
 export class ColorGate extends MiniGame {
     private passed = 0;
     private order: number[] = [];   // halkadaki dört dilimin renkleri, sırayla
-    private color = 0;              // topun rengi
+    private ballColor = 0;
     private rotation = 0;
     private spin = 0;
     private y = FLOOR;
@@ -370,7 +376,7 @@ export class ColorGate extends MiniGame {
         this.clear();
         this.progress(this.passed, GATES);
         this.order = shuffle(GATE_COLORS);
-        this.color = pick(GATE_COLORS);
+        this.ballColor = pick(GATE_COLORS);
         this.rotation = Math.random() * TAU;
         this.spin = (1.7 + this.passed * 0.35) * (this.passed % 2 === 0 ? 1 : -1);   // her halka daha hızlı, ters yöne
         this.y = FLOOR;
@@ -385,12 +391,12 @@ export class ColorGate extends MiniGame {
             this.ring.arc(0, 0, GATE.r, i * TAU / 4, (i + 1) * TAU / 4);
             this.ring.strokePath();
         });
-        this.ball = this.circle(GATE.x, FLOOR, BALL, this.color).setDepth(1);
+        this.ball = this.circle(GATE.x, FLOOR, BALL, this.ballColor).setDepth(1);
     }
 
     // Halkanın ekrandaki verilen açısında şu an hangi renk var?
     private colorAt (angle: number) {
-        return this.order[Math.floor(wrap(angle - this.rotation) / (TAU / 4))];
+        return this.order[Math.floor(normalizeAngle(angle - this.rotation) / (TAU / 4))];
     }
 
     protected tick () {
@@ -412,7 +418,7 @@ export class ColorGate extends MiniGame {
         const reach = GATE.thick / 2 + BALL - 3;
         const crossings: [number, number][] = [[GATE.y + GATE.r, Math.PI / 2], [GATE.y - GATE.r, -Math.PI / 2]];
         for (const [crossY, angle] of crossings) {
-            if (Math.abs(this.y - crossY) < reach && this.colorAt(angle) !== this.color) {
+            if (Math.abs(this.y - crossY) < reach && this.colorAt(angle) !== this.ballColor) {
                 this.y = FLOOR;   // yanlış renk: top zemine geri düşer
                 this.speed = 0;
                 return this.miss(400);

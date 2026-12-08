@@ -7,9 +7,10 @@ import type { RoomSnapshot } from './RoomState';
 import { ACCENT, avatar, drawBox, GOOD, hex, HOVER, INK, label, MUTED, PANEL, type Spot, teamColor, TRACK } from './ui';
 
 const ROW_GAP = 8;
+const MIN_ROW_HEIGHT = 70;   // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk
 
 // Skor Tablosunun yüksekliği (altına başka bir şey çizmek için).
-export const scoreboardHeight = (teams: number, rowHeight: number) => 34 + teams * (Math.max(70, rowHeight) + ROW_GAP);
+export const scoreboardHeight = (teams: number, rowHeight: number) => 34 + teams * (Math.max(MIN_ROW_HEIGHT, rowHeight) + ROW_GAP);
 
 export type ScoreboardOptions = {
     rowHeight?: number;
@@ -44,7 +45,7 @@ export function scoreboard (scene: Scene, x: number, y: number, w: number, room:
     const spots = new Map<string, Spot>();
     if (!match) return { objects, spots };
 
-    const rowHeight = Math.max(70, options.rowHeight ?? 78);   // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk
+    const rowHeight = Math.max(MIN_ROW_HEIGHT, options.rowHeight ?? 78);
     const ids = room.teams.map(t => t.id).filter(id => id in match.scores);
     const final = match.scores;
     const animate = options.before && options.winner != null;
@@ -84,8 +85,7 @@ export function scoreboard (scene: Scene, x: number, y: number, w: number, room:
 
     if (!animate) return { objects, spots };
 
-    // Tur Sonu: kazanılan Sayı eklenir, sıra değiştiyse satırlar yer değiştirir.
-    scene.time.delayedCall(options.delay ?? 1200, () => {
+    const addRoundPointAndReorder = () => {
         const winnerRow = rows.find(row => row.teamId === options.winner);
         if (!winnerRow || !winnerRow.container.scene) return;   // tablo bu arada yeniden çizildi
         winnerRow.score.setText(`${final[winnerRow.teamId]}/${target}`);
@@ -102,6 +102,7 @@ export function scoreboard (scene: Scene, x: number, y: number, w: number, room:
             const to = rowY(sorted.indexOf(row.teamId));
             if (to !== row.container.y) scene.tweens.add({ targets: row.container, y: to, duration: 500, delay: 300, ease: 'Back.easeOut' });
         });
-    });
+    };
+    scene.time.delayedCall(options.delay ?? 1200, addRoundPointAndReorder);
     return { objects, spots };
 }
