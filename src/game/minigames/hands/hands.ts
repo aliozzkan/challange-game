@@ -6,7 +6,7 @@ import { hex } from '../../ui/palette.ts';
 import { pick, randomBelow } from '../../random.ts';
 import { BOX, DONE, GREEN, PENDING, WHITE, YELLOW } from '../colors.ts';
 import { GRID, PIPE_SIDES, PipesPuzzle } from './HandsRules.ts';
-import { LOCK_MS, MiniGame } from '../MiniGame.ts';
+import { LOCK_MS, MiniGame, SLIP_SHAKE } from '../MiniGame.ts';
 import { RoundGame } from '../RoundGame.ts';
 import { ORIGIN } from '../../ui/widgets.ts';
 
@@ -204,7 +204,7 @@ export class NarrowPath extends MiniGame {
         if (!inside) {
             this.onPath = false;
             this.dot.setVisible(false);
-            return this.slip();
+            return this.slip(SLIP_SHAKE.medium);
         }
         if (near(this.reached + 1)) {
             this.reached++;

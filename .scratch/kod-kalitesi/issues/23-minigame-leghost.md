@@ -137,3 +137,10 @@ Kapsam dışı görülenler (düzeltilmedi):
 - Kullanıcı kararıyla atlandı: kalan 6 Mini Oyunun taraması, her oyunun gerçek girdiyle oynanması, piksel
   karşılaştırması, botlarla gerçek Maçta (gerçek Devir kartı, Tur Sonu, Oda kapanması) deneme ve son düzenlemeden
   (`runningRun`) sonraki tarayıcı denemesi. Bunların yerine davranış eşdeğerliği kod okunarak denetlendi.
+
+### Sonradan (kullanıcı kararı)
+
+`slip()`'in getirdiği sarsıntı değişikliği geri alındı: kullanıcı oyun hissinin eskisi gibi kalmasını istedi.
+`slip(shake?)` sarsıntıyı oyuna bırakıyor: Anagram ve Ters Yaz `SLIP_SHAKE.light` (80 ms / 0,004), Dar Yol
+`SLIP_SHAKE.medium` (100 ms / 0,006); Hızlı Yazma, Uzay Nişancısı ve Kutu İtme (R) yine sarsmıyor. Yanlış sayımı tek
+yolda kaldı.

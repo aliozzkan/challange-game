@@ -26,7 +26,9 @@ const HEADER = { margin: 40, y: 24, titleY: 100, size: 34 } as const;
  */
 export const LOCK_MS = { brief: 300, short: 400, medium: 500, long: 700 } as const;
 const MISS_SHAKE = { ms: 120, intensity: 0.008 };
-const SLIP_SHAKE = { ms: 80, intensity: 0.004 };
+/** Kilitsiz yanlışta ekranın sarsılması; her oyun kendi hissine göre seçer ya da hiç sarsmaz. */
+export const SLIP_SHAKE = { light: { ms: 80, intensity: 0.004 }, medium: { ms: 100, intensity: 0.006 } } as const;
+type Shake = (typeof SLIP_SHAKE)[keyof typeof SLIP_SHAKE];
 
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
@@ -276,12 +278,15 @@ export abstract class MiniGame extends Scene {
         });
     }
 
-    /** Kilitsiz yanlış: sayılır ve ekran hafifçe sarsılır, oyun durmaz (bedeli kendiliğinden kaybedilen zaman). */
-    protected slip() {
+    /**
+     * Kilitsiz yanlış: sayılır, oyun durmaz (bedeli kendiliğinden kaybedilen zaman).
+     * @param shake verilirse ekran bu kadar sarsılır
+     */
+    protected slip(shake?: Shake) {
         const run = this.playingRun;
         if (!run) return;
         run.countMistake();
-        this.cameras.main.shake(SLIP_SHAKE.ms, SLIP_SHAKE.intensity);
+        if (shake) this.cameras.main.shake(shake.ms, shake.intensity);
     }
 
     /**

@@ -5,7 +5,7 @@ import { WIDTH } from '../../screen.ts';
 import { hex } from '../../ui/palette.ts';
 import { randomBelow, shuffle } from '../../random.ts';
 import { DONE, YELLOW } from '../colors.ts';
-import { LOCK_MS } from '../MiniGame.ts';
+import { LOCK_MS, SLIP_SHAKE } from '../MiniGame.ts';
 import { RoundGame } from '../RoundGame.ts';
 import { isCharacterKey } from '../typing/TypingRules.ts';
 
@@ -83,7 +83,7 @@ export class Anagram extends RoundGame {
     protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
         if (lower(key) === this.word[this.position]) this.advance();
-        else this.slip();
+        else this.slip(SLIP_SHAKE.light);
     }
 
     protected tick() {
@@ -145,7 +145,7 @@ export class Reverse extends RoundGame {
 
     protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
-        if (lower(key) !== this.target[this.position]) return this.slip();
+        if (lower(key) !== this.target[this.position]) return this.slip(SLIP_SHAKE.light);
         this.position++;
         this.typed.setText(upper(this.target.slice(0, this.position)));
         if (this.position === this.target.length) this.roundWon();
