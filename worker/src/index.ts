@@ -8,7 +8,7 @@
 // Gövde text/plain de olabilir: sendBeacon ve CORS preflight'sız gönderim için.
 
 import { MAX_TEXT, type MeasureRecord } from '../../src/shared/measure.ts';
-import { panel } from './panel.ts';
+import { panelData, panelPage } from './panel.ts';
 import { readBatch, type Rejection } from './records.ts';
 
 export interface Env {
@@ -178,8 +178,9 @@ function cors(origin: string): Record<string, string> {
 
 export default {
     async fetch(request: Request, env: Env): Promise<Response> {
-        const page = await panel(request, env);
-        if (page) return page;
+        const { pathname } = new URL(request.url);
+        if (pathname === '/panel') return panelPage(request);
+        if (pathname === '/panel/data') return panelData(request, env);
 
         const origin = request.headers.get('Origin') ?? '';
         const allowed = env.ALLOWED_ORIGINS.split(',')

@@ -56,11 +56,11 @@ td.num, th.num { text-align: right; }
 .inline-bar .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
 .inline-bar .val { width: 56px; text-align: right; }
 .muted { color: var(--text-tertiary); }
-.hbars { display: grid; gap: 8px; }
-.hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 44px; align-items: center; gap: 10px; }
-.hbar .track { height: 12px; background: var(--track); border-radius: 4px; overflow: hidden; }
-.hbar .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
-.hbar .val { text-align: right; font-variant-numeric: tabular-nums; }
+.horizontal-bars { display: grid; gap: 8px; }
+.horizontal-bar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 44px; align-items: center; gap: 10px; }
+.horizontal-bar .track { height: 12px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.horizontal-bar .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.horizontal-bar .val { text-align: right; font-variant-numeric: tabular-nums; }
 .feedback { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
 .feedback li { border-bottom: 1px solid var(--line); padding: 9px 0; }
 .feedback .meta { color: var(--text-tertiary); font-size: 12px; margin-bottom: 2px; }
@@ -117,17 +117,17 @@ td.num, th.num { text-align: right; }
         </section>
 
         <section class="grid two">
-            <div class="card"><h2>Tur Süresi</h2><p class="sub" id="rounds-sub">Dağılım, 5 sn'lik aralıklar</p><div class="chart" id="round-hist"></div></div>
+            <div class="card"><h2>Tur Süresi</h2><p class="sub" id="rounds-sub">Dağılım</p><div class="chart" id="round-hist"></div></div>
             <div class="card"><h2>Takım büyüklüğüne göre Tur Süresi</h2><p class="sub">Turdaki Etap sayısı = Takımdaki Oyuncu sayısı</p><div class="scroll"><table id="round-size"></table></div></div>
         </section>
 
         <section class="grid two">
-            <div class="card"><h2>Takım düzeni</h2><p class="sub">Maç sayısı</p><div class="hbars" id="layouts"></div></div>
-            <div class="card"><h2>Maç nasıl bitti</h2><p class="sub">Maç sayısı</p><div class="hbars" id="reasons"></div></div>
+            <div class="card"><h2>Takım düzeni</h2><p class="sub">Maç sayısı</p><div class="horizontal-bars" id="layouts"></div></div>
+            <div class="card"><h2>Maç nasıl bitti</h2><p class="sub">Maç sayısı</p><div class="horizontal-bars" id="reasons"></div></div>
         </section>
 
         <section class="grid two">
-            <div class="card"><h2>Maç sonu puanı</h2><p class="sub" id="rating-sub">Puan sayısı</p><div class="hbars" id="ratings"></div></div>
+            <div class="card"><h2>Maç sonu puanı</h2><p class="sub" id="rating-sub">Puan sayısı</p><div class="horizontal-bars" id="ratings"></div></div>
             <div class="card"><h2>Son Geri Bildirimler</h2><p class="sub">Yazı içerenler, en yeni 50</p><ul class="feedback" id="recent"></ul></div>
         </section>
     </div>
@@ -137,6 +137,7 @@ td.num, th.num { text-align: right; }
 <script>
 'use strict';
 const KEY_STORE = 'olcum-panel-key';
+// Anahtarlar sunucunun END_REASONS'ı (summary.ts); eksiği tests/panel.test.ts yakalar.
 const REASONS = {
     target_reached: 'Hedef Sayıya ulaşıldı', time_up: 'Maç Süresi doldu', final_round: 'Final Turuyla',
     last_team: 'Tek Takım kaldı', no_team: 'Hiç Takım kalmadı', half_done: 'Yarım kaldı', ongoing: 'Sürüyor'
@@ -149,7 +150,8 @@ const store = {
     del (k) { try { sessionStorage.removeItem(k); } catch {} }
 };
 let key = store.get(KEY_STORE);
-let days = 30;
+// null: aralığı sunucu seçer (varsayılan), sonra cevaptaki range.days.
+let days = null;
 let last = null;
 
 function el (tag, props = {}, ...children) {
@@ -238,7 +240,7 @@ function horizontalBarList (container, items) {
         const fill = el('div', { className: 'fill' });
         fill.style.width = (item.value / max * 100) + '%';
         if (!item.value) fill.style.minWidth = '0';
-        const row = el('div', { className: 'hbar' }, el('span', { textContent: item.label }), el('div', { className: 'track' }, fill), el('span', { className: 'val', textContent: fmtInt(item.value) }));
+        const row = el('div', { className: 'horizontal-bar' }, el('span', { textContent: item.label }), el('div', { className: 'track' }, fill), el('span', { className: 'val', textContent: fmtInt(item.value) }));
         row.addEventListener('pointermove', e => showTip(e, `${item.label}: ${fmtInt(item.value)}`));
         row.addEventListener('pointerleave', hideTip);
         container.append(row);
@@ -288,10 +290,11 @@ function render (data) {
                 el('td', { className: 'num', textContent: fmtInt(g.down) }));
         }));
 
-    $('rounds-sub').textContent = `${fmtInt(data.rounds.count)} Tur · 5 sn'lik aralıklar (son çubuk: 115 sn ve üstü)`;
-    verticalBarChart($('round-hist'), data.rounds.hist.map(b => ({ ...b, value: b.count })), {
+    const { count: roundCount, bucketS, hist } = data.rounds;
+    $('rounds-sub').textContent = `${fmtInt(roundCount)} Tur · ${bucketS} sn'lik aralıklar (son çubuk: ${hist[hist.length - 1].fromS} sn ve üstü)`;
+    verticalBarChart($('round-hist'), hist.map(b => ({ ...b, value: b.count })), {
         label: b => b.fromS + 's',
-        tip: b => `${b.fromS}–${b.toS === 120 ? '…' : b.toS} sn: ${fmtInt(b.count)} Tur`
+        tip: b => `${b.fromS}–${b.toS ?? '…'} sn: ${fmtInt(b.count)} Tur`
     });
     table($('round-size'), [['Takımdaki Oyuncu'], ['Tur', 1], ['Ortanca Tur Süresi', 1]],
         data.rounds.bySize.map(r => el('tr', {}, el('td', { textContent: r.size }), el('td', { className: 'num', textContent: fmtInt(r.rounds) }), el('td', { className: 'num', textContent: fmtSec(r.medianMs) }))));
@@ -312,14 +315,22 @@ function render (data) {
 }
 
 // ---- Veri ----
+function showRange () {
+    document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
+}
 async function load () {
     $('app-error').textContent = '';
-    document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
+    showRange();
+    const params = new URLSearchParams({ bot: $('bots').checked ? '1' : '0' });
+    if (days !== null) params.set('gun', String(days));
     try {
-        const response = await fetch(`/panel/data?gun=${days}&bot=${$('bots').checked ? 1 : 0}`, { headers: { Authorization: 'Bearer ' + key } });
+        const response = await fetch(`/panel/data?${params}`, { headers: { Authorization: 'Bearer ' + key } });
         if (response.status === 401) return logout('Şifre yanlış.');
         if (!response.ok) throw new Error(await response.text());
-        render(await response.json());
+        const data = await response.json();
+        days = data.range.days;
+        showRange();
+        render(data);
     } catch (error) {
         $('app-error').textContent = 'Veri alınamadı: ' + error.message;
     }

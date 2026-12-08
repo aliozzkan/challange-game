@@ -75,7 +75,7 @@ npx wrangler deploy
 
 Toplu sayılar ve grafikler `https://challenge-race-olcum.challangerace.workers.dev/panel` adresinde görülür. Sayfada şunlar var: Oda ve Maç sayıları, yarım kalan Maç oranı, günlük Oda ve Maç grafiği, Mini Oyun başına Etap Süresi (ortanca ve %25–%75 aralığı) ile kesilme, kopma ve 👍/👎 sayıları, Tur Süresi dağılımı, Takım düzenleri, Maç bitiş nedenleri, Maç sonu puanları ve son yazılı Geri Bildirimler. Panelde anonim cihaz kimlikleri gösterilmez.
 
-Sayfa herkese açıktır ama verisi (`/panel/data`) şifre ister. Şifre repoda değil, Cloudflare'de secret olarak durur. Bir kere ayarlanır, değiştirmek için aynı komut yeniden çalıştırılır:
+Sayfa herkese açıktır ama verisi (`/panel/data`) şifre ister. Şifre repoda değil, Cloudflare'de secret olarak durur. Yanlış şifre denemelerinin sayısı sınırlı değildir; bu yüzden şifre uzun ve rastgele olmalıdır (ör. `openssl rand -base64 32`), akılda tutulacak bir kelime değil. Bir kere ayarlanır, değiştirmek için aynı komut yeniden çalıştırılır:
 
 ```bash
 npx wrangler secret put PANEL_KEY
@@ -83,7 +83,7 @@ npx wrangler secret put PANEL_KEY
 
 Şifre tanımlı değilse veri ucu `503`, yanlış şifrede `401` döner. Tarayıcı şifreyi yalnızca o sekme açıkken hatırlar (`sessionStorage`).
 
-Varsayılan aralık son 30 gündür. Günler Türkiye saatine göre sayılır. Bot içeren Maçlar, "Botlu Maçlar" işaretlenmedikçe sayılmaz. Bitiş kaydı olmayan Maç, 3 saatten eskiyse "Yarım kaldı", daha yeniyse "Sürüyor" sayılır.
+Aralık bugün dahil son N takvim günüdür ve ilk günün gece yarısından başlar; günler Türkiye saatine göre sayılır. Böylece günlük grafiğin toplamı özet sayılarla aynıdır. Varsayılan aralık 30 gündür (`worker/src/summary.ts`, `DEFAULT_DAYS`); sayfa ilk açılışta aralığı sunucuya bırakır. `/panel/data?gun=N` parametresi 0 (bütün zamanlar) ile 3650 arası bir tam sayı olmalıdır, değilse `400` döner. Bot içeren Maçlar, "Botlu Maçlar" işaretlenmedikçe sayılmaz; tekil cihaz sayısına da botların cihazları (kimliği `bot-` ile başlayanlar, `BOT_DEVICE_PREFIX`) girmez. Bitiş kaydı olmayan Maç, 3 saatten eskiyse "Yarım kaldı", daha yeniyse "Sürüyor" sayılır.
 
 Yerelde denemek için şifre komut satırından verilir:
 

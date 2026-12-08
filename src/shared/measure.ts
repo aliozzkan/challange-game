@@ -93,6 +93,17 @@ export type RecordOf<T extends RecordType> = Extract<MeasureRecord, { type: T }>
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
+/**
+ * Geliştirme botlarının (src/bots) cihaz kimliği bu önekle başlar; panel bot cihazlarını buna göre ayırır. Gerçek
+ * cihaz kimliği (randomId) '-' içermediği için bu önekle başlayamaz. Botlu Maçlar ise match_started.hasBots ile
+ * işaretlenir.
+ */
+export const BOT_DEVICE_PREFIX = 'bot-';
+
+export function isBotDevice(id: Id): boolean {
+    return id.startsWith(BOT_DEVICE_PREFIX);
+}
+
 /** Ölçüm kayıtlarındaki kimlik (cihaz, Oda, Maç) biçiminde mi. Cihaz kimliği ağdan geldiği için de denetlenir. */
 export function isMeasureId(value: unknown): value is Id {
     return typeof value === 'string' && ID.test(value);

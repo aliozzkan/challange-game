@@ -8,6 +8,7 @@ import type { RoomSnapshot } from '../game/prototype/online/RoomState.ts';
 import { AVATAR_COUNT } from '../game/prototype/online/avatars.ts';
 import { legToPlayNow, type LegToPlay } from '../game/prototype/online/legs.ts';
 import { REACTIONS } from '../game/prototype/online/reactions.ts';
+import { BOT_DEVICE_PREFIX } from '../shared/measure.ts';
 
 export type BotOptions = {
     /** Bir Etabı en az bu kadar saniyede bitirir. */
@@ -33,8 +34,8 @@ export class Bot {
     private session: RoomSession | null = null;
     private code = '';
     private stopped = false;
-    // Ölçümde bot olarak işaretlensin; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
-    private readonly device = `bot-${randomId()}`;
+    // Ölçümde bot olarak ayrılsın; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
+    private readonly device = `${BOT_DEVICE_PREFIX}${randomId()}`;
     private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);
     private lastCheeredRoundOver = '';
 
