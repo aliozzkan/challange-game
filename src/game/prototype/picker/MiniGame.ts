@@ -25,8 +25,6 @@ const FONT = 'Arial Black';
 const CENTER = 0.5;
 const OUTLINE = { width: 2, alpha: 0.5 } as const;
 const HEADER = { margin: 40, y: 24, titleY: 100, size: 34 } as const;
-// Geçiş: issue 27 bütün import'ları colors.ts'e çevirince silinir.
-export { BOX, GREEN, YELLOW } from './colors.ts';
 
 /**
  * Yanlıştan sonra oyunun kilitli kaldığı süreler (ms). Hızla tekrarlanan hamlelerde (ok tuşu, zamanlama) kısa,
