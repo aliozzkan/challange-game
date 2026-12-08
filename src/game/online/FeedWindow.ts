@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranındaki Canlı Yayın penceresi (.scratch/canli-yayin/issues/03).
+// Maç ekranındaki Canlı Yayın penceresi (.scratch/canli-yayin/issues/03).
 //
 // Yarış sırasında, oynamayan Oyuncuya Takımının (İzleyiciye seçtiği Takımın) o an oynayan Oyuncusunun Mini Oyununu
 // gösterir. Kimin izlendiğine ve görüntüye session.feed (LiveFeed) karar verir; bu sınıf yalnızca çizer.

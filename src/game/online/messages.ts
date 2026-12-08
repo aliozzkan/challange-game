@@ -1,4 +1,4 @@
-// PROTOTİP: Oda Sahibi ile Oyuncular arasında ağdan giden mesajlar ve gelen mesajın doğrulanması.
+// Oda Sahibi ile Oyuncular arasında ağdan giden mesajlar ve gelen mesajın doğrulanması.
 // Ağ kodu yok (ADR 0001); Room.ts gelen her veriyi önce buradan geçirir.
 
 import { isMeasureId } from '../../shared/measure.ts';

@@ -1,4 +1,4 @@
-// PROTOTİP: Yarış şeridi. Oyuncu Mini Oyun oynarken ekranın üstünde duran ince şerit:
+// Yarış şeridi. Oyuncu Mini Oyun oynarken ekranın üstünde duran ince şerit:
 // her Takım bir kulvar, her nokta bir Etap, Takımın konum işareti o Etabı oynayan Oyuncunun Avatarı.
 // Oynayan Oyuncu göz ucuyla önde mi geride mi olduğunu görür; gelen Tepkiler şeridin sağında küçük uçuşur.
 // "Bitiş"in sağında izlenme sayacı (👁 N): Canlı Yayınını şu an kaç kişinin aldığı. Kimse izlemiyorsa görünmez.

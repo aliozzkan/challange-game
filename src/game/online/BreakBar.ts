@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranının Tur arası çubuğu: yarışın başlamasına (Final Turunda Maç sonucuna) kalan süre. Tur Sonu
+// Maç ekranının Tur arası çubuğu: yarışın başlamasına (Final Turunda Maç sonucuna) kalan süre. Tur Sonu
 // ve Tur Açılışı boyunca tek çubuk olarak akar; bitişi Oda Sahibinin saati belirler (MatchScreenMemory.breakEndsAt).
 
 import { GameObjects, Scene } from 'phaser';

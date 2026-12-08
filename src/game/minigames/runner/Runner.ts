@@ -1,7 +1,8 @@
-// PROTOTİP: Engelli Koşu Mini Oyunu. Koşucu kendiliğinden koşar; alçak engelin üstünden zıpla, yüksek engelin altından eğil. 10 engel.
+// Engelli Koşu Mini Oyunu. Koşucu kendiliğinden koşar; alçak engelin üstünden zıpla, yüksek engelin altından
+// eğil. 10 engel.
 // Başarısız olmak yok: engele çarpan kısa bir kilitten sonra o engelin biraz gerisinden devam eder.
 // Engellerin sırası ve aralığı sabit (rastgele değil): aynı Etapta bütün Takımlar aynı parkuru koşar.
-// Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
+// Kural ve çizim aynı dosyada: durum alanlarda tutulur, render() çizer; ortak geometri arcade/geometry.ts'te.
 
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../display.ts';

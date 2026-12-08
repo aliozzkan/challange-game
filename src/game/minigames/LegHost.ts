@@ -1,4 +1,4 @@
-// PROTOTİP: Mini Oyunu açan taraf (tek başına menü ya da Maç) ile Mini Oyun arasındaki sözleşme.
+// Mini Oyunu açan taraf (tek başına menü ya da Maç) ile Mini Oyun arasındaki sözleşme.
 // Mini Oyun yalnızca oyundur: kartlar, geri sayım, yeniden başlatma ve sahneden çıkış host'un işidir.
 
 /**

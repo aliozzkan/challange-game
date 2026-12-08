@@ -1,4 +1,4 @@
-// PROTOTİP: Canlı Yayın (.scratch/canli-yayin/spec.md). Bir Oyuncu hem izleyen (FeedViewer) hem oynayan
+// Canlı Yayın (.scratch/canli-yayin/spec.md). Bir Oyuncu hem izleyen (FeedViewer) hem oynayan
 // (FeedBroadcaster) olabilir; Oda ve ekranlar ikisine bu sınıftan ulaşır.
 //
 // Canlı Yayın Oda Sahibine uğramaz, oynayandan izleyen Oyuncuya doğrudan gider (ADR 0003). Kimin kimi izlediği ve

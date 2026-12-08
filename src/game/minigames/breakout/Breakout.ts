@@ -1,7 +1,7 @@
-// PROTOTİP: Tuğla Kırma Mini Oyunu. Raketle topu sektir, 18 tuğladan herhangi 8'ini kır.
+// Tuğla Kırma Mini Oyunu. Raketle topu sektir, 18 tuğladan herhangi 8'ini kır.
 // "Hepsini kır" değil "8 tane kır": son tek tuğlayı tutturmaya çalışırken geçen şans payını önlemek için.
 // Başarısız olmak yok: top düşerse kısa bir kilitten sonra raketin üstünden yeniden çıkar.
-// Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
+// Kural ve çizim aynı dosyada: durum alanlarda tutulur, render() çizer; ortak geometri arcade/geometry.ts'te.
 
 import { GameObjects, Math as PhaserMath } from 'phaser';
 import { clamp, FIELD, overlaps, type Box } from '../arcade/geometry.ts';

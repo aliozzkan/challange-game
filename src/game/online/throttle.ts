@@ -1,4 +1,4 @@
-// PROTOTİP: Bir fonksiyonun çok sık çağrılmasını engelleyen sarmalayıcı. Ağ ve ekran kodu yok.
+// Bir fonksiyonun çok sık çağrılmasını engelleyen sarmalayıcı. Ağ ve ekran kodu yok.
 
 import type { Ms } from './domain.ts';
 

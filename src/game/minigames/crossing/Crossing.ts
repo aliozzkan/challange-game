@@ -1,4 +1,4 @@
-// PROTOTİP: Karşıya Geç Mini Oyunu. Ok tuşlarıyla kare kare ilerle, 5 şeritli yolu 3 kez geç.
+// Karşıya Geç Mini Oyunu. Ok tuşlarıyla kare kare ilerle, 5 şeritli yolu 3 kez geç.
 // Başarısız olmak yok: araca çarpan kısa bir kilitten sonra yolun başına döner.
 // Trafik CrossingRules'ta; oyuncunun yürümesi ve çarpışma burada.
 

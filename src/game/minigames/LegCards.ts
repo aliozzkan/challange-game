@@ -1,4 +1,4 @@
-// PROTOTİP: Mini Oyunun üstündeki kartlar: kurallar, geri sayım, sonuç ve geri sayımın altındaki not.
+// Mini Oyunun üstündeki kartlar: kurallar, geri sayım, sonuç ve geri sayımın altındaki not.
 
 import { GameObjects, Scene } from 'phaser';
 import { WIDTH } from '../display.ts';

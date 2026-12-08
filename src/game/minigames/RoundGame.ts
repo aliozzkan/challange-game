@@ -1,4 +1,4 @@
-// PROTOTİP: Turlardan oluşan Mini Oyunların ortak tur döngüsü (soru soru, kelime kelime, platform platform).
+// Turlardan oluşan Mini Oyunların ortak tur döngüsü (soru soru, kelime kelime, platform platform).
 
 import { MiniGame } from './MiniGame.ts';
 

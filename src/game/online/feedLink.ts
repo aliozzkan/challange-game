@@ -1,4 +1,4 @@
-// PROTOTİP: Canlı Yayın bağlantılarının iki tarafın (FeedViewer, FeedBroadcaster) ortak kullandığı parçaları.
+// Canlı Yayın bağlantılarının iki tarafın (FeedViewer, FeedBroadcaster) ortak kullandığı parçaları.
 
 import type { Peer } from 'peerjs';
 import type { RoomSnapshot } from './RoomState.ts';

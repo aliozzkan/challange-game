@@ -1,4 +1,4 @@
-// PROTOTİP: Mini Oyunun ne zaman başladığına dair kurallar; Phaser'sız, test edilir.
+// Mini Oyunun ne zaman başladığına dair kurallar; Phaser'sız, test edilir.
 
 import { MS_PER_SECOND } from '../time.ts';
 

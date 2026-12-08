@@ -1,4 +1,4 @@
-// PROTOTİP: Online çekirdeğin domain değerleri için tip takma adları (GLOSSARY). Yalnızca tip; ağ, ekran ve Phaser yok.
+// Online çekirdeğin domain değerleri için tip takma adları (GLOSSARY). Yalnızca tip; ağ, ekran ve Phaser yok.
 // Takma adlar yapısal olarak number/string'dir: çıplak değer kabul eder, okuyana anlamını söyler.
 
 /** Takımın kimliği: TEAM_NAMES'teki sırası (0 Kırmızı, 1 Mavi …). */

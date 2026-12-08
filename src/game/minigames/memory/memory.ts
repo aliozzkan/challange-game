@@ -1,4 +1,4 @@
-// PROTOTİP: Hafıza oyunları (7–9).
+// Hafıza oyunları (7–9).
 
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../display.ts';

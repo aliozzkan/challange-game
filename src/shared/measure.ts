@@ -1,4 +1,4 @@
-// PROTOTİP: Ölçüm ve Geri Bildirim kayıtlarının sözleşmesi (ADR 0002). Oyun kayıtları bu tiplerle üretir,
+// Ölçüm ve Geri Bildirim kayıtlarının sözleşmesi (ADR 0002). Oyun kayıtları bu tiplerle üretir,
 // Worker (worker/src) gelen her kaydı parseRecord'dan geçirir. Kayıt biçiminin tek kaynağı burasıdır;
 // worker/README.md ve worker/schema.sql buraya işaret eder. DOM, Phaser ya da ağ kodu içermez.
 

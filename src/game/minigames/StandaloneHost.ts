@@ -1,4 +1,4 @@
-// PROTOTİP: Menüden tek başına açılan Mini Oyun: hazır kartı, BOŞLUK ile (yeniden) başlatma, ESC ile menü.
+// Menüden tek başına açılan Mini Oyun: hazır kartı, BOŞLUK ile (yeniden) başlatma, ESC ile menü.
 
 import { Scene } from 'phaser';
 import { HEIGHT, MARGIN_BOTTOM, WIDTH } from '../display.ts';

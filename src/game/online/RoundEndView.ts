@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranında Tur Sonu: Turu alan Takım bantta, altında son Etabı bitiren Oyuncu, en altta sırada ne
+// Maç ekranında Tur Sonu: Turu alan Takım bantta, altında son Etabı bitiren Oyuncu, en altta sırada ne
 // olduğu. Kazanılan Sayı soldaki Skor Tablosuna eklenir (MatchBoard). Maç Hedef Sayıyla bittiyse aynı ekran Final
 // Turu olarak Maç sonundan önce gösterilir.
 

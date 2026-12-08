@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranının solundaki Skor Tablosu. Aşamalar arasında yerinde kalır; yalnızca Sayılar, Takımlar ya da
+// Maç ekranının solundaki Skor Tablosu. Aşamalar arasında yerinde kalır; yalnızca Sayılar, Takımlar ya da
 // üyeler değişince yeniden çizilir.
 
 import type { GameObjects, Scene } from 'phaser';

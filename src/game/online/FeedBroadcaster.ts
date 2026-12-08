@@ -1,4 +1,4 @@
-// PROTOTİP: Canlı Yayının oynayan tarafı. İzleyen Oyuncuların isteklerini toplar; sıra bu Oyuncudayken izin
+// Canlı Yayının oynayan tarafı. İzleyen Oyuncuların isteklerini toplar; sıra bu Oyuncudayken izin
 // verilenlere görüntüsünü yollar (kimin izin aldığı feed.ts'te). PeerJS'te arayanın bir akış vermesi gerektiği için
 // görüntüyü oynayan arar; izleyenin verecek akışı yok.
 //

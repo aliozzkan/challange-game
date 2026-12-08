@@ -1,4 +1,4 @@
-// PROTOTİP: Dikkat ve göz oyunlarının (attention.ts) kuralları. Phaser'sız: tur üretir.
+// Dikkat ve göz oyunlarının (attention.ts) kuralları. Phaser'sız: tur üretir.
 
 import { pick, randomBelow, shuffle, type Random } from '../../random.ts';
 

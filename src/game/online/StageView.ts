@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranının aşama görünümleri için ortak sözleşme ve çizim alanı. Her aşamanın (Stage) bir görünümü
+// Maç ekranının aşama görünümleri için ortak sözleşme ve çizim alanı. Her aşamanın (Stage) bir görünümü
 // var; Match.ts görünümü aşamaya göre seçer, görünüm sağ alana (StageCanvas) çizer.
 
 import type { GameObjects, Scene, Time } from 'phaser';

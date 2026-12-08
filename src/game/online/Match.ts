@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranı. Düzen bütün aşamalarda aynıdır; Oyuncu aşama değişince nereye bakacağını bilir:
+// Maç ekranı. Düzen bütün aşamalarda aynıdır; Oyuncu aşama değişince nereye bakacağını bilir:
 //  - Sol üstte Tur ve Hedef Sayı, solda Skor Tablosu (MatchBoard). Bunlar yerinde kalır; Skor Tablosu yalnızca Sayılar
 //    değişince yenilenir.
 //  - Sağ üstte bant: o aşamanın tek cümlelik özeti (sıra kimde, kaçıncı Etaptasın, Turu kim aldı, Maçı kim aldı).

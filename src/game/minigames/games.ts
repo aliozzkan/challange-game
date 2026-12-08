@@ -1,4 +1,4 @@
-// PROTOTİP: Denenecek bütün Mini Oyunların listesi. Menü de oyun ayarları da buradan okur.
+// Bütün Mini Oyunların kaydı. Menü, Lobi, Maç ekranı ve oyunun açılışı (main.ts) Mini Oyunları buradan okur.
 
 import { MS_PER_SECOND } from '../time.ts';
 import type { MiniGame, MiniGameInfo } from './MiniGame.ts';
@@ -28,7 +28,7 @@ import {
     Timing,
     TIMING_HITS
 } from './hands/hands.ts';
-// Klasik arcade mekaniklerinden uyarlananlar; her biri kendi klasöründe.
+// Klasik arcade mekaniklerinden uyarlananlar.
 import { Shooter, TARGETS_TO_HIT } from './shooter/Shooter.ts';
 import { Breakout, BRICKS_TO_BREAK } from './breakout/Breakout.ts';
 import { CROSSINGS_TO_WIN, Crossing } from './crossing/Crossing.ts';
@@ -51,7 +51,11 @@ import {
     TOWER_BLOCKS
 } from './onetap/onetap.ts';
 
-/** Bir Mini Oyunun kaydı: menüdeki numarası, kimliği ve kimliğini kurulurken alan sahnesi. */
+/**
+ * Bir Mini Oyunun kaydı: menüdeki numarası, kimliği ve kimliğini kurulurken alan sahnesi. `key` sahnenin anahtarıdır;
+ * eşler arasında `match.games` ile gider ve D1'de saklanır (ADR 0002), bu yüzden değiştirilmez. Bazı anahtarlardaki
+ * `Prototype` eki sınıfların eski adlarından kalma.
+ */
 export type GameEntry = MiniGameInfo & { no: string; scene: new (info: MiniGameInfo) => MiniGame };
 
 export const GAMES: GameEntry[] = [
@@ -260,7 +264,6 @@ export const GAMES: GameEntry[] = [
             'Kenardan çıkınca öbür kenardan girersin. Düşersen son platformuna dönersin.',
         scene: Jumper
     },
-    // İlk iki prototip. Kuralları kendi dosyalarında (StroopRules, TypingRules) duruyor.
     {
         no: '38',
         key: 'StroopPrototype',

@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranında Maç sonu: kişiye özel sonuç bantta, podyum ve Etap Kralı. Nihai Sayılar soldaki Skor
+// Maç ekranında Maç sonu: kişiye özel sonuç bantta, podyum ve Etap Kralı. Nihai Sayılar soldaki Skor
 // Tablosunda. Geri Bildirim düğmesi yalnızca burada görünür; yarış sırasında dikkat dağıtmasın.
 
 import type { MatchSnapshot } from './MatchState.ts';

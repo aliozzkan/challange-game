@@ -1,4 +1,4 @@
-// PROTOTİP: Ölçüm ve Geri Bildirim kayıtlarını Worker'a yollar (ADR 0002, worker/README.md).
+// Ölçüm ve Geri Bildirim kayıtlarını Worker'a yollar (ADR 0002, worker/README.md).
 //
 // Yalnızca Worker adresi tanımlıysa gerçekten gönderir: yayında .env.production'dan gelir. Geliştirmede
 // (npm run dev) adres yoktur ve kayıtlar yalnızca tarayıcı konsoluna yazılır; yerel Worker'la denemek için

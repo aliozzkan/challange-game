@@ -1,4 +1,4 @@
-// PROTOTİP: Arcade Mini Oyunlarının (Tuğla Kırma, Uzay Nişancısı, Kanat Çırp, Engelli Koşu, Yukarı Zıpla,
+// Arcade Mini Oyunlarının (Tuğla Kırma, Uzay Nişancısı, Kanat Çırp, Engelli Koşu, Yukarı Zıpla,
 // Karşıya Geç) ortak geometrisi. Saf: Phaser'sız, sahne koordinatlarıyla (piksel) çalışır.
 
 /** Oyun alanının kenarları; üstünde süre, ilerleme ve başlık durur. */

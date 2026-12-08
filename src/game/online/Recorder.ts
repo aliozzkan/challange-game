@@ -1,4 +1,4 @@
-// PROTOTİP: Ölçüm. Odanın art arda gelen hâllerine bakıp Oda, Maç, Tur ve Etap kayıtlarını çıkarır
+// Ölçüm. Odanın art arda gelen hâllerine bakıp Oda, Maç, Tur ve Etap kayıtlarını çıkarır
 // (bkz. ADR 0002, .scratch/olcumleme/spec.md). Yalnızca Oda Sahibinin cihazında çalışır (ADR 0001).
 // İçinde ağ yok: kayıtları döndürür, göndermek çağıranın işidir. Kayıt biçimi: src/shared/measure.ts.
 

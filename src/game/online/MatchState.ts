@@ -1,4 +1,4 @@
-// PROTOTİP: Maçın "beyni". İçinde ağ ya da ekran kodu yok; Turları, Etapları, Devri ve Sayıları yönetir.
+// Maçın "beyni". İçinde ağ ya da ekran kodu yok; Turları, Etapları, Devri ve Sayıları yönetir.
 // Yalnızca Oda Sahibinin cihazında çalışır (ADR 0001).
 //
 // Bu ilk sürümde bilerek basit tutulanlar:

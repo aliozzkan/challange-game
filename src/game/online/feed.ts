@@ -1,4 +1,4 @@
-// PROTOTİP: Canlı Yayının kuralları (.scratch/canli-yayin/spec.md). Ağ ya da ekran kodu yok; Odanın
+// Canlı Yayının kuralları (.scratch/canli-yayin/spec.md). Ağ ya da ekran kodu yok; Odanın
 // o anki hâlinden kimin kimi izlediğini söyler. Bağlantıları FeedViewer ve FeedBroadcaster kurar.
 
 import { isRunning } from './legs.ts';

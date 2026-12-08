@@ -1,4 +1,4 @@
-// PROTOTİP: Lobi ekranı. Oda linkini, İzleyicileri ve Takımları sütunlar hâlinde gösterir.
+// Lobi ekranı. Oda linkini, İzleyicileri ve Takımları sütunlar hâlinde gösterir.
 // Bu ekran Oda Sahibinde de diğer Oyuncularda da aynıdır; veriyi RoomSession'dan alır.
 // Takım kurma, silme ve Oyuncu atama düğmeleri yalnızca Oda Sahibinde çalışır.
 // Herkes kendi Avatarını sol üstteki seçiciden değiştirebilir ve Tepki gönderebilir.

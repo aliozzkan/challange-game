@@ -1,4 +1,4 @@
-// PROTOTİP: Karşıya Geç Mini Oyununun trafiği. Phaser'sız: araçların şeritteki yerini süreden hesaplar.
+// Karşıya Geç Mini Oyununun trafiği. Phaser'sız: araçların şeritteki yerini süreden hesaplar.
 // Araçların düzeni ve hızı sabit (rastgele değil): aynı Etapta bütün Takımlar aynı trafiği görür.
 
 // Yukarıdan aşağıya şeritler. speed: piksel/saniye (eksi = sola), gap: iki araç arası, width: araç boyu.

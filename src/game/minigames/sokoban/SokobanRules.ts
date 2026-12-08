@@ -1,4 +1,4 @@
-// PROTOTİP: Kutu İtme Mini Oyununun kuralları. Phaser'sız: bölümü okur, yürür, kutu iter, çözüldü mü söyler.
+// Kutu İtme Mini Oyununun kuralları. Phaser'sız: bölümü okur, yürür, kutu iter, çözüldü mü söyler.
 
 /** Izgarada bir kare; adım olarak kullanıldığında satır ve sütun yönü. */
 export type Cell = { row: number; col: number };

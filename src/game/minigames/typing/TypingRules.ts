@@ -1,4 +1,4 @@
-// PROTOTİP: Hızlı Yazma Mini Oyununun kuralları.
+// Hızlı Yazma Mini Oyununun kuralları.
 // Stroop'ta olduğu gibi burada da Phaser yok: yalnızca metni üretir,
 // basılan harfin doğru olup olmadığına karar verir ve ilerlemeyi tutar.
 

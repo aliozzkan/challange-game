@@ -1,4 +1,4 @@
-// PROTOTİP: Giriş ekranı ve Lobideki Avatar seçici: ortada Avatar, iki yanında oklar.
+// Giriş ekranı ve Lobideki Avatar seçici: ortada Avatar, iki yanında oklar.
 
 import { GameObjects, Scene } from 'phaser';
 import type { AvatarIndex } from './domain.ts';

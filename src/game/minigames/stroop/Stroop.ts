@@ -1,4 +1,4 @@
-// PROTOTİP: Stroop Mini Oyununun ekranı.
+// Stroop Mini Oyununun ekranı.
 // Kurallar StroopRules'ta; bu dosya yalnızca çizer ve girdiyi dinler.
 // Süre, geri sayım, yanlışta kilit ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 

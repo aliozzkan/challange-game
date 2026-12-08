@@ -1,4 +1,4 @@
-// PROTOTİP: Tek ya da iki tuşla oynanan zamanlama oyunu adayları (25–30).
+// Tek ya da iki tuşla oynanan zamanlama oyunları (25–30).
 // Hepsi "yanınca biter" türünden esinlendi; burada yanmak yok, yanlış yalnızca zaman kaybettirir.
 // Kurallar OneTapRules'ta; bu dosya çizer ve girdiyi iletir.
 

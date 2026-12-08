@@ -1,4 +1,4 @@
-// PROTOTİP: Maçın zamanlı adımları. Tur Açılışı bitince yarışı, Tur Sonu bitince yeni Turun Tur Açılışını başlatır.
+// Maçın zamanlı adımları. Tur Açılışı bitince yarışı, Tur Sonu bitince yeni Turun Tur Açılışını başlatır.
 // Süreleri Oda Sahibinin cihazı sayar (ADR 0001). Ağ kodu yok; zamanlayıcı dışarıdan verilir.
 
 import { ROUND_END_MS, ROUND_INTRO_MS } from './MatchState.ts';

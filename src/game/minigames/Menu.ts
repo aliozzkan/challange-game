@@ -1,4 +1,5 @@
-// PROTOTİP: Denenecek Mini Oyunların listelendiği menü. Bir satıra tıklayınca o oyunun sahnesi açılır.
+// Mini Oyunları Maç dışında tek başına oynatan menü (Giriş ekranındaki "Mini oyun denemeleri"). Bir satıra
+// tıklayınca o oyunun sahnesi açılır.
 
 import { Scene } from 'phaser';
 import { WIDTH } from '../display.ts';

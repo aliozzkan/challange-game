@@ -1,4 +1,4 @@
-// PROTOTİP: Odanın sınırları. Oda (RoomState) bunlarla kurulur; ölçüm sözleşmesi (measure.ts) gelen kayıtları
+// Odanın sınırları. Oda (RoomState) bunlarla kurulur; ölçüm sözleşmesi (measure.ts) gelen kayıtları
 // bunlarla denetler. Worker da bu dosyayı okuduğu için DOM, Phaser ya da ağ kodu içermez.
 
 export const MAX_PLAYERS = 12;

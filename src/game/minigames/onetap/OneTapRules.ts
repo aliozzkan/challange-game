@@ -1,4 +1,4 @@
-// PROTOTİP: Tek ya da iki tuşla oynanan zamanlama oyunlarının (onetap.ts) kuralları. Phaser'sız.
+// Tek ya da iki tuşla oynanan zamanlama oyunlarının (onetap.ts) kuralları. Phaser'sız.
 
 import { randomBelow, type Random } from '../../random.ts';
 

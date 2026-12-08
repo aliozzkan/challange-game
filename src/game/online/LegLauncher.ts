@@ -1,4 +1,4 @@
-// PROTOTİP: Sıra bu Oyuncuya gelince Maç ekranından Etabın Mini Oyununu açar ve ona Maçla konuşması için gereken
+// Sıra bu Oyuncuya gelince Maç ekranından Etabın Mini Oyununu açar ve ona Maçla konuşması için gereken
 // fonksiyonları (MatchRun) verir. Etap bitince ya da Etap bu Oyuncunun elinden çıkınca Maç ekranına dönülür.
 
 import type { Scene } from 'phaser';

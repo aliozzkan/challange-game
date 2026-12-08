@@ -1,4 +1,4 @@
-// PROTOTİP: Nabız. Oda Sahibi ile Oyuncular birbirine düzenli olarak "buradayım" der. Sekmesi kapanan ya da
+// Nabız. Oda Sahibi ile Oyuncular birbirine düzenli olarak "buradayım" der. Sekmesi kapanan ya da
 // interneti kesilen bir Oyuncu veda edemez; ondan bir süre ses gelmezse kopmuş sayılır. Ağ kodu yok: yoklamayı ve
 // kopmayı Room.ts'in verdiği fonksiyonlar yapar.
 

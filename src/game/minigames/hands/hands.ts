@@ -1,4 +1,4 @@
-// PROTOTİP: El becerisi ve zamanlama oyunları (18–24). Boruları Çevir'in kuralları HandsRules'ta.
+// El becerisi ve zamanlama oyunları (18–24). Boruları Çevir'in kuralları HandsRules'ta.
 
 import { GameObjects, Input } from 'phaser';
 import { WIDTH } from '../../display.ts';

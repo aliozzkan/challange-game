@@ -1,4 +1,4 @@
-// PROTOTİP: Kelime oyunları (14–17).
+// Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../display.ts';

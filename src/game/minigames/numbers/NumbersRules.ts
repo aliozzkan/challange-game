@@ -1,4 +1,4 @@
-// PROTOTİP: Sayı ve mantık oyunlarının (numbers.ts) kuralları. Phaser'sız: tur üretir, cevabı denetler.
+// Sayı ve mantık oyunlarının (numbers.ts) kuralları. Phaser'sız: tur üretir, cevabı denetler.
 
 import { pick, randomBelow, shuffle, type Random } from '../../random.ts';
 

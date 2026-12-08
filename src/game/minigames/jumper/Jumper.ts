@@ -1,7 +1,8 @@
-// PROTOTİP: Yukarı Zıpla Mini Oyunu. Karakter kendiliğinden zıplar; sağa sola yönlendirip platformdan platforma en üstteki yeşile çık.
+// Yukarı Zıpla Mini Oyunu. Karakter kendiliğinden zıplar; sağa sola yönlendirip platformdan platforma
+// en üstteki yeşile çık.
 // Başarısız olmak yok: aşağı düşen kısa bir kilitten sonra ulaştığı en yüksek platformdan devam eder.
 // Platformların yeri sabit (rastgele değil): aynı Etapta bütün Takımlar aynı kuleye tırmanır.
-// Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
+// Kural ve çizim aynı dosyada: durum alanlarda tutulur, render() çizer; ortak geometri arcade/geometry.ts'te.
 
 import { GameObjects } from 'phaser';
 import { FIELD } from '../arcade/geometry.ts';

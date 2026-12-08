@@ -1,4 +1,4 @@
-// PROTOTİP: Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
+// Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
 
 import { WIDTH } from '../../display.ts';
 import { hex } from '../../ui/palette.ts';

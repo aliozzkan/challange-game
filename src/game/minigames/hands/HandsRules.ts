@@ -1,4 +1,4 @@
-// PROTOTİP: El becerisi oyunlarının (hands.ts) kuralları. Phaser'sız: Boruları Çevir bulmacasını kurar ve denetler.
+// El becerisi oyunlarının (hands.ts) kuralları. Phaser'sız: Boruları Çevir bulmacasını kurar ve denetler.
 
 import { pick, randomBelow, type Random } from '../../random.ts';
 

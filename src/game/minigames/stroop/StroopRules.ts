@@ -1,4 +1,4 @@
-// PROTOTİP: Stroop Mini Oyununun kuralları.
+// Stroop Mini Oyununun kuralları.
 // Bu dosyada Phaser yok. Ekrana hiçbir şey çizmez, yalnızca "oyunun beyni"dir:
 // soruyu üretir, cevabın doğru olup olmadığına karar verir, ilerlemeyi sayar.
 

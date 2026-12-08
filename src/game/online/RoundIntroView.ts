@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranında Tur Açılışı: her Takım bir satır, Avatarlar Etap sırasıyla; altlarında Mini Oyun. Sonunda
+// Maç ekranında Tur Açılışı: her Takım bir satır, Avatarlar Etap sırasıyla; altlarında Mini Oyun. Sonunda
 // 3-2-1 (BAŞLA yarışla gelir). İlk Etabı oynayan kuralları burada okur; onun Mini Oyunu ayrı bir geri sayım olmadan
 // açılır.
 

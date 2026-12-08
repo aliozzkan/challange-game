@@ -1,4 +1,4 @@
-// PROTOTİP: Canlı Yayının izleyen tarafı. Kimi izleyeceğini feed.ts'teki FeedChoice söyler; bu sınıf oynayana
+// Canlı Yayının izleyen tarafı. Kimi izleyeceğini feed.ts'teki FeedChoice söyler; bu sınıf oynayana
 // bağlanıp görüntüsünü ister ve gelen görüntüyü tutar. Görüntü gelmezse ya da bağlantı koparsa yeniden dener.
 //
 // Devir: yeni oynayanın görüntüsü gelene kadar eskisi gösterilmeye devam eder; eski oynayan da Etap Sonucu kartı

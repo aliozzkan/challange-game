@@ -1,4 +1,4 @@
-// PROTOTİP: Maçın Etabı olarak açılan Mini Oyun: yarış şeridinin altına yerleşir, geri sayımla başlar, her kare
+// Maçın Etabı olarak açılan Mini Oyun: yarış şeridinin altına yerleşir, geri sayımla başlar, her kare
 // Maça "bırakayım mı?" diye sorar ve bitince Maçın söylediği sahneye (gerekirse önce bir kart göstererek) geçer.
 
 import { Scene } from 'phaser';

@@ -1,4 +1,4 @@
-// PROTOTİP: Hızlı Yazma Mini Oyununun ekranı.
+// Hızlı Yazma Mini Oyununun ekranı.
 // Kurallar TypingRules'ta; bu dosya yalnızca çizer ve klavyeyi dinler.
 // Süre, geri sayım ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 

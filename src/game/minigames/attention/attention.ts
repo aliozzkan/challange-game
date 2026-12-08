@@ -1,4 +1,4 @@
-// PROTOTİP: Dikkat ve göz oyunları (1–5). Kurallar AttentionRules'ta; bu dosya çizer ve girdiyi iletir.
+// Dikkat ve göz oyunları (1–5). Kurallar AttentionRules'ta; bu dosya çizer ve girdiyi iletir.
 
 import { WIDTH } from '../../display.ts';
 import { hex } from '../../ui/palette.ts';

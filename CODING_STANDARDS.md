@@ -108,8 +108,11 @@ Varsayılan eğilim yorumu kaldırmaktır. Bir yorumun yerinde kalıp kalmayaca�
 10. **Dışa açık API'nin sözleşmesi `/** */` ile yazılır.** Editör üzerine gelince yalnızca `/** */` yorumlarını
     gösterir. Sözleşme; parametrelerin anlamını, birimini, sınır durumlarını ve yan etkileri anlatır. Yalnızca adı
     tekrar eden API yorumu yazılmaz.
-11. **Dosya başlıkları ve bölüm ayırıcıları kalabilir.** Dosyanın başındaki `// PROTOTİP: …` bloğu modülün rolünü ve
-    katmanını anlatır. Bir dosya bölüm ayırıcısına (`// ---- … ----`) ihtiyaç duyuyorsa bölünmesi düşünülmelidir.
+11. **Dosya başlığı kalabilir.** Dosyanın başındaki kısa yorum bloğu modülün rolünü ve katmanını anlatır: ne
+    olduğunu (GLOSSARY terimleriyle) ve saf mantık mı (Phaser, ağ ve ekran yok), sahne ya da görünüm mü, ağ mı
+    olduğunu; gerekiyorsa ilgili ADR'yi ya da kuralların durduğu modülü gösterir. Başlık da bir yorumdur: modül
+    değişince güncellenir, artık doğru olmayan cümlesi silinir. Bölüm ayırıcıları (`// ---- … ----`) da kalabilir;
+    ama bir dosya bölüm ayırıcısına ihtiyaç duyuyorsa bölünmesi düşünülmelidir.
 
 ## Kaynak kod yapısı
 

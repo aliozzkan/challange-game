@@ -1,4 +1,4 @@
-// PROTOTİP: Odadaki ekranların (Lobi, Maç) ortak kontrolleri: ses düğmesi, ESC ile Odadan ayrılma, Tepki çubuğu ve
+// Odadaki ekranların (Lobi, Maç) ortak kontrolleri: ses düğmesi, ESC ile Odadan ayrılma, Tepki çubuğu ve
 // 1–6 Tepki tuşları. Oda kapanınca Giriş ekranına dönülür.
 
 import { GameObjects, Scene } from 'phaser';

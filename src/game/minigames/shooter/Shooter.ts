@@ -1,7 +1,7 @@
-// PROTOTİP: Uzay Nişancısı Mini Oyunu. Gemiyi sağa sola kaydır, sallanan 10 hedefi vur.
+// Uzay Nişancısı Mini Oyunu. Gemiyi sağa sola kaydır, sallanan 10 hedefi vur.
 // Başarısız olmak yok: ekranda aynı anda tek mermi olabilir, yani ıskalayan mermi
 // yukarı çıkıp kaybolana kadar yeniden ateş edilemez. Iskalamanın bedeli bu bekleme.
-// Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
+// Kural ve çizim aynı dosyada: durum alanlarda tutulur, render() çizer; ortak geometri arcade/geometry.ts'te.
 
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../display.ts';

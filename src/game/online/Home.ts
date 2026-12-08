@@ -1,4 +1,4 @@
-// PROTOTİP: Giriş ekranı. Oyuncu Avatarını seçer ve adını yazar; linkte Oda kodu varsa o Odaya katılır, yoksa yeni
+// Giriş ekranı. Oyuncu Avatarını seçer ve adını yazar; linkte Oda kodu varsa o Odaya katılır, yoksa yeni
 // Oda kurar.
 // Seçilen Avatar cihazda hatırlanır.
 

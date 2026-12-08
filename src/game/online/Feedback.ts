@@ -1,7 +1,8 @@
-// PROTOTİP: Geri Bildirim (GLOSSARY): Oyuncunun isteğe bağlı görüşü. İki yolla verilir:
+// Geri Bildirim (GLOSSARY): Oyuncunun isteğe bağlı görüşü. İki yolla verilir:
 //  - Maç sonunda: 1–5 puan, kısa yazı ve o Maçta oynadığı her Mini Oyun için beğendim/beğenmedim.
 //  - "Geri Bildirim" düğmesiyle, yarış dışındaki herhangi bir anda serbest yazı.
-// Geri Bildirimi her Oyuncu kendi cihazından yollar (Oda Sahibi o sırada ayrılmış olabilir). İsim ya da e-posta sorulmaz.
+// Geri Bildirimi her Oyuncu kendi cihazından yollar (Oda Sahibi o sırada ayrılmış olabilir). İsim ya da e-posta
+// sorulmaz.
 //
 // Pencere Phaser'ın değil sayfanın (HTML) parçasıdır: yazı alanında Türkçe karakter, yapıştırma ve
 // mobil klavye kendiliğinden çalışsın diye. Açıkken basılan tuşlar oyuna gitmez.

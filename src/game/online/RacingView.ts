@@ -1,4 +1,4 @@
-// PROTOTİP: Maç ekranında yarış: sağda Takım sütunları. Sütunlar aşağıdan yukarı tırmanır: 1. Etap altta, bitiş
+// Maç ekranında yarış: sağda Takım sütunları. Sütunlar aşağıdan yukarı tırmanır: 1. Etap altta, bitiş
 // üstte. Oynamayan Oyuncuya sütunların üstünde Canlı Yayın penceresi (FeedWindow). Pano Oda her değiştiğinde yeniden
 // çizilir.
 

@@ -1,4 +1,4 @@
-// PROTOTİP: Rakam yazılan Mini Oyunlarda (Sayıyı Aklında Tut) yazılan sayı; Phaser'sız, test edilir.
+// Rakam yazılan Mini Oyunlarda (Sayıyı Aklında Tut) yazılan sayı; Phaser'sız, test edilir.
 
 /** ignored: rakam ya da Backspace değil. typing: yazılıyor. right / wrong: cevap uzunluğuna gelindi, denetlendi. */
 export type DigitPress = 'ignored' | 'typing' | 'right' | 'wrong';

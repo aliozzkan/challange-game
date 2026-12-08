@@ -1,10 +1,7 @@
-// PROTOTİP: Bütün deneme Mini Oyunlarının ortak iskeleti.
+// Bütün Mini Oyunların ortak iskeleti.
 // Her oyunda aynı olan şeyler burada: süre, ilerleme, yanlışta kilit, klavye. Kartlar, geri sayım ve sahneden çıkış
 // oyunu açan tarafın (LegHost: tek başına ya da Maç Etabı) işi.
 // Tek tek oyunlar yalnızca begin() içinde kendi ekranını kurar ve bitince win() çağırır.
-//
-// Not: Stroop ve Hızlı Yazma'da kuralları ayrı bir "beyin" sınıfına koymuştuk. Burada 24 oyunu
-// hızlıca deneyip eleyeceğimiz için kural ve ekran aynı dosyada. Seçilen oyunlar sonra o düzene ayrılır.
 
 import { GameObjects, Scene } from 'phaser';
 import { WIDTH } from '../display.ts';
