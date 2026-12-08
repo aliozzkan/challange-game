@@ -19,8 +19,12 @@ Bir Odaya katılmış kişi.
 _Avoid_: Kullanıcı, katılımcı
 
 **Avatar** (`Avatar`):
-Oyuncunun Odada kendini temsil eden karakteri. Oyuncu bunu sabit bir havuzdan seçer. Aynı Odada birden fazla Oyuncu aynı Avatarı seçebilir.
+Oyuncunun Odada kendini temsil eden karakteri. Oyuncu bunu sabit bir havuzdan seçer. Aynı Odada birden fazla Oyuncu aynı Avatarı seçebilir. Oyuncunun bir şekli yönettiği Mini Oyunlarda Kılığıyla, diğerlerinde olduğu gibi görünür.
 _Avoid_: Karakter, profil resmi, ikon
+
+**Kılık** (`Guise`):
+Bir Avatarın, Oyuncunun bir Mini Oyunda yönettiği şekle dönüşmüş hâli (ör. Ayının uzay gemisi). Her Avatarın her böyle Mini Oyun için kendine ait, ayrı çizilmiş bir Kılığı vardır.
+_Avoid_: Form, skin, kostüm, araç, karakter
 
 **Tepki** (`Reaction`):
 Bir Oyuncunun Odadaki herkese gönderdiği, hazır bir listeden seçilen kısa duygu işareti (ör. 🔥, 👏). Serbest yazı içermez.
@@ -71,7 +75,7 @@ Bir Turu ilk bitiren Takımın kazandığı ödül. Miktarı Turun ne kadar hız
 _Avoid_: Skor, puan, gol
 
 **Etap** (`Leg`):
-Bir Turun sıradaki aşaması. Her Takımdan o sırada bulunan bir Oyuncu Etabı oynar ve aynı Etapta bütün Takımlara aynı Mini Oyun gelir. Oyuncuların Etap sırası her Turda karıştırılır.
+Bir Turun sıradaki aşaması. Her Takımdan o sırada bulunan bir Oyuncu Etabı oynar. Aynı Etapta bütün Takımlara aynı Mini Oyun, aynı soru ve engel dizisiyle gelir; bir Takımın Etabı rakibinkinden kolay gelmez. Oyuncuların Etap sırası her Turda karıştırılır.
 _Avoid_: Sıra, aşama, adım, challenge
 
 **Devir** (`Handoff`):
@@ -109,6 +113,14 @@ _Avoid_: İzleme, yayın, ekran paylaşımı, seyir
 **Mini Oyun** (`MiniGame`):
 Bir Etapta oynanan kısa beceri oyunu, örneğin hızlı yazma ya da yazının rengine göre seçim yapma. Başarısız olunmaz, yalnızca daha yavaş tamamlanır. Oyunda belirli bir Mini Oyun havuzu vardır.
 _Avoid_: Challenge, görev, bulmaca
+
+**Kılavuz** (`Guide`):
+Bir Mini Oyunun nasıl oynandığını cümle kullanmadan gösteren küçük kutu: hangi tuşlarla ya da fareyle oynandığı simgelerle, amacı en fazla üç kelimeyle anlatılır (ör. ← → ve "Ağacı kes"). Tur Açılışında, Etap başındaki geri sayımda ve oyun boyunca ekranda aynı Kılavuz görünür.
+_Avoid_: Tanıtım, talimat, açıklama, kurallar, info
+
+**Kalan** (`Remaining`):
+Mini Oyunun bitmesi için daha ne kadar iş yapılması gerektiği; oyun boyunca büyük yazılır ve her başarıda bir azalır (ör. 5 hedef vurulacaksa 5, 4, 3, 2, 1).
+_Avoid_: Hedef, geri sayım, ilerleme, skor
 
 ### Geri Bildirim
 
