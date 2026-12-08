@@ -8,6 +8,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room.ts';
+import { playerById, teamName } from './roomLookup.ts';
 import { prepareArt } from '../../ui/art.ts';
 import { ACCENT, hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { enterScene } from '../../ui/transitions.ts';
@@ -97,7 +98,8 @@ export class RaceStrip extends Scene {
         this.drawn.forEach(obj => obj.destroy());
         this.drawn = [];
 
-        const { match, teams, players } = this.session.room;
+        const room = this.session.room;
+        const match = room.match;
         if (!match) return;
         this.keep(label(this, 18, 28, `Tur ${match.round}`, 26, { head: true, origin: [0, 0.5] }));
         this.keep(label(this, 18, 60, `Hedef ${match.targetScore} Sayı`, 22, { color: hex(MUTED), origin: [0, 0.5] }));
@@ -111,7 +113,7 @@ export class RaceStrip extends Scene {
             const y = 3 + laneHeight * (row + 0.5);
             const color = teamColor(race.teamId);
             const mine = race.order.includes(this.session.myId);
-            const name = teams.find(t => t.id === race.teamId)?.name ?? '?';
+            const name = teamName(room, race.teamId);
             const alpha = race.out ? 0.35 : 1;
 
             // Kendi Takımı ▶ ile ve altın renkle; Sayı Takımın renginde.
@@ -146,7 +148,7 @@ export class RaceStrip extends Scene {
                 );
             }
             // Takımın yeri: o Etabı oynayan Oyuncunun Avatarı.
-            const runner = players.find(p => p.id === race.runner);
+            const runner = playerById(room, race.runner);
             this.keep(avatar(this, position, y, runner?.avatar ?? 0, icon, color).setAlpha(alpha));
         });
         this.keep(label(this, FINISH_X, MID_Y, 'Bitiş', 20, { head: true, color: hex(MUTED), origin: [0, 0.5] }));

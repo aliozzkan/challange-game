@@ -4,6 +4,8 @@
 
 import { GameObjects, Scene } from 'phaser';
 import type { RoomSnapshot } from './RoomState.ts';
+import { isTeamOut, matchTeamIds, teamName, teamOf } from './roomLookup.ts';
+import { standings } from './standings.ts';
 import { ACCENT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { avatar, drawBox, label, type Spot } from '../../ui/widgets.ts';
 
@@ -29,9 +31,7 @@ type Row = {
     bar: GameObjects.Rectangle;
 };
 
-// Sıralama: çok Sayıdan aza, eşitlikte Takım sırası. Eşit Sayılı Takımlar aynı sırayı paylaşır.
-const order = (scores: Record<number, number>, ids: number[]) =>
-    [...ids].sort((a, b) => scores[b] - scores[a] || a - b);
+// Eşit Sayılı Takımlar aynı sırayı paylaşır.
 const rankOf = (scores: Record<number, number>, ids: number[], id: number) =>
     1 + ids.filter(other => scores[other] > scores[id]).length;
 const gapText = (scores: Record<number, number>, ids: number[], id: number) => {
@@ -58,24 +58,24 @@ export function scoreboard(
     if (!match) return { objects, spots };
 
     const rowHeight = Math.max(MIN_ROW_HEIGHT, options.rowHeight ?? 78);
-    const ids = room.teams.map(t => t.id).filter(id => id in match.scores);
+    const ids = matchTeamIds(room);
     const final = match.scores;
     const roundWinner = match.roundWinner;
     const delay = options.roundPointsAfter;
     const animate = delay !== undefined && roundWinner !== null;
     const start = animate ? { ...final, [roundWinner]: final[roundWinner] - match.roundPoints } : final;
     const target = match.targetScore;
-    const myTeam = room.players.find(p => p.id === myId)?.teamId ?? null;
+    const myTeam = teamOf(room, myId);
     const barWidth = w - 28;
     const rowY = (index: number) => y + 34 + index * (rowHeight + ROW_GAP);
 
     objects.push(label(scene, x, y + 10, 'Skor Tablosu', 20, { head: true, origin: [0, 0.5] }));
 
-    const rows: Row[] = order(start, ids).map((teamId, index) => {
+    const rows: Row[] = standings(start, ids).map((teamId, index) => {
         const color = teamColor(teamId);
-        const out = match.races.find(r => r.teamId === teamId)?.out ?? false;
+        const out = isTeamOut(match, teamId);
         const mine = teamId === myTeam;
-        const name = room.teams.find(t => t.id === teamId)?.name ?? '?';
+        const name = teamName(room, teamId);
         const g = drawBox(scene.add.graphics(), 0, 0, w, rowHeight, { fill: mine ? HOVER : PANEL, shadow: 4, line: 3 });
         const rank = label(scene, 14, 22, `${rankOf(start, ids, teamId)}.`, 24, { head: true, origin: [0, 0.5] });
         const swatch = scene.add.rectangle(54, 22, 16, 16, color).setStrokeStyle(2, INK);
@@ -137,11 +137,10 @@ export function scoreboard(
         objects.push(plus);
         scene.tweens.add({ targets: plus, y: plus.y - 40, alpha: 0, duration: 1300, ease: 'Quad.easeOut' });
 
-        const sorted = order(final, ids);
+        const sorted = standings(final, ids);
         rows.forEach(row => {
             row.rank.setText(`${rankOf(final, ids, row.teamId)}.`);
-            const out = match.races.find(r => r.teamId === row.teamId)?.out ?? false;
-            row.gap.setText(out ? 'ELENDİ' : gapText(final, ids, row.teamId));
+            row.gap.setText(isTeamOut(match, row.teamId) ? 'ELENDİ' : gapText(final, ids, row.teamId));
             const to = rowY(sorted.indexOf(row.teamId));
             if (to !== row.container.y)
                 scene.tweens.add({ targets: row.container, y: to, duration: 500, delay: 300, ease: 'Back.easeOut' });

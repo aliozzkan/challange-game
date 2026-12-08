@@ -26,6 +26,7 @@ import {
     type Spot
 } from '../../ui/widgets.ts';
 import { saveAvatar } from './deviceAvatar.ts';
+import { playerById } from './roomLookup.ts';
 
 const COLUMN_WIDTH = 180;
 const COLUMN_GAP = 18;
@@ -180,7 +181,7 @@ export class Lobby extends Scene {
     // Sol üstte: bu Oyuncunun Avatarı. Oklarla değiştirilir; değişiklik herkese yayılır ve cihazda hatırlanır.
     // (Kartına tıklayarak değiştirmek yerine ayrı bir seçici: Oda Sahibinde kart tıklaması Oyuncu taşımak için.)
     private drawAvatarPicker() {
-        const me = this.session.room.players.find(p => p.id === this.session.myId);
+        const me = playerById(this.session.room, this.session.myId);
         if (!me) return;
         this.keep(box(this, 20, 18, 210, 128));
         this.keep(label(this, 125, 38, 'Avatarın', 18, { head: true }));

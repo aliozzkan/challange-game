@@ -55,3 +55,12 @@ export function roomWithTeams(teams: string[][], { spectators = [] as string[] }
     spectators.forEach(id => room.add({ id, name: id }));
     return room;
 }
+
+/** roomWithTeams ile kurulmuş, Maçı başlamış ve Tur Açılışı bitip yarışı başlamış Oda. target: Hedef Sayı. */
+export function racingRoom(teams: string[][], { spectators = [] as string[], target = 3 } = {}) {
+    const room = roomWithTeams(teams, { spectators });
+    room.setTargetScore(target);
+    room.startMatch(GAME_POOL);
+    room.beginRace(room.currentRound!);
+    return room;
+}

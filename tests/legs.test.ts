@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isRunning, legToPlayNow } from '../src/game/prototype/online/legs.ts';
+import { currentLeg, isRunning, legToPlayNow, playerOfLeg } from '../src/game/prototype/online/legs.ts';
 import { matchOf } from './fixtures.ts';
 
 // Kırmızı (0): r1, r2. Mavi (1): b1, b2. Yeşil (2): g1, g2.
@@ -76,4 +76,38 @@ test('Yarış dışında kimse Etap oynuyor sayılmaz', () => {
     state.completeLeg('r2', 3000);
     assert.equal(state.snapshot().phase, 'matchOver');
     assert.deepEqual([isRunning(null, 'r1'), isRunning(state.snapshot(), 'b1')], [false, false]);
+});
+
+test('Oyuncunun o an oynadığı Etap Devirle değişir; Devirden sonra eski Etap artık onun değildir', () => {
+    const state = racing({ offline: ['r2'] });
+    const first = currentLeg(state.snapshot(), 'r1')!.token;
+    state.completeLeg('r1', 3000);
+
+    const second = currentLeg(state.snapshot(), 'r1');
+    assert.equal(second?.race.leg, 1);
+    assert.notEqual(second?.token, first);
+});
+
+test('Etabını oynamayan Oyuncunun o an oynadığı Etap yoktur', () => {
+    const state = racing({ offline: ['g1', 'g2'] });
+    assert.deepEqual(
+        ['r2', 'g1', 'spectator'].map(id => currentLeg(state.snapshot(), id)),
+        [null, null, null]
+    );
+});
+
+test('Biten Etabı onu bitiren Oyuncu oynamıştır: Devir olmadıysa sıradaki değil', () => {
+    const state = racing({ offline: ['r2'] });
+    state.completeLeg('r1', 3000);
+    state.completeLeg('r1', 3000);
+    const match = state.snapshot();
+    assert.equal(playerOfLeg(match, match.races[0], 1), 'r1');
+});
+
+test('Süren Etabı sırası gelen Oyuncu, gelecek Etabı Etap sırasındaki Oyuncu oynar', () => {
+    const state = racing({ offline: ['b1'] });
+    const blue = state.snapshot().races[1];
+    assert.deepEqual([playerOfLeg(state.snapshot(), blue, 0), playerOfLeg(state.snapshot(), blue, 1)], ['b2', 'b2']);
+    const red = state.snapshot().races[0];
+    assert.equal(playerOfLeg(state.snapshot(), red, 1), 'r2');
 });

@@ -15,7 +15,15 @@ export const legToken = (match: MatchSnapshot, race: Pick<TeamRace, 'teamId' | '
 
 /** Yarış sürüyor ve elenmemiş bir Takımın sırası bu Oyuncuda mı (o an bir Etabın Mini Oyununu oynuyor mu)? */
 export function isRunning(match: MatchSnapshot | null, playerId: string): boolean {
-    return runningRace(match, playerId) !== null;
+    return currentLeg(match, playerId) !== null;
+}
+
+/** Yarış sürüyorsa ve elenmemiş Takımının sırası bu Oyuncudaysa oynadığı Etap; değilse null. */
+export function currentLeg(match: MatchSnapshot | null, playerId: string): LegToPlay | null {
+    if (match?.phase !== 'racing') return null;
+    const race = match.races.find(r => r.runner === playerId && !r.out);
+    if (!race) return null;
+    return { token: legToken(match, race), race, gameKey: match.games[race.leg] };
 }
 
 /**
@@ -24,14 +32,20 @@ export function isRunning(match: MatchSnapshot | null, playerId: string): boolea
  *   sıra hâlâ bu Oyuncuda görünür; o Etap ikinci kez açılmasın diye atlanır.
  */
 export function legToPlayNow(match: MatchSnapshot | null, myId: string, lastFinished: string): LegToPlay | null {
-    const race = runningRace(match, myId);
-    if (!match || !race) return null;
-    const token = legToken(match, race);
-    if (token === lastFinished) return null;
-    return { token, race, gameKey: match.games[race.leg] };
+    const leg = currentLeg(match, myId);
+    if (!leg || leg.token === lastFinished) return null;
+    return leg;
 }
 
-function runningRace(match: MatchSnapshot | null, playerId: string): TeamRace | null {
-    if (match?.phase !== 'racing') return null;
-    return match.races.find(race => race.runner === playerId && !race.out) ?? null;
+/**
+ * Takımın o Etabını kim oynadı, oynuyor ya da oynayacak. Biten Etabı bitiren Oyuncu (Devir olmadıysa sıradaki
+ * değil), süren Etabı sırası gelen Oyuncu (sıradaki bağlı değilse başkası), gelecek Etabı Etap sırasındaki Oyuncu.
+ */
+export function playerOfLeg(match: MatchSnapshot, race: TeamRace, leg: number): string {
+    if (leg < race.leg) {
+        const finished = match.legs.find(record => record.leg === leg && record.teamId === race.teamId);
+        return finished?.player ?? race.order[leg];
+    }
+    const running = leg === race.leg && match.phase === 'racing' && !race.out;
+    return running ? race.runner : race.order[leg];
 }
