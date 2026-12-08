@@ -2,7 +2,9 @@
 // Başarısız olmak yok: kutuyu köşeye sıkıştıran R ile bölümü baştan alır; bedeli kaybettiği zaman.
 // Kurallar SokobanRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { WIDTH } from '../../display.ts';
+import { BOX, GREEN, YELLOW } from '../picker/colors.ts';
+import { MiniGame } from '../picker/MiniGame.ts';
 import { SOKOBAN_LEVELS, SokobanBoard, type Cell } from './SokobanRules.ts';
 
 const MOVES: Record<string, Cell> = {
@@ -12,6 +14,11 @@ const MOVES: Record<string, Cell> = {
     ArrowRight: { row: 0, col: 1 }
 };
 const CELL = 64;
+const BOARD_CENTER_Y = 430;
+const TARGET_R = 10;
+const CRATE_SIZE = 50;
+const PLAYER_R = 22;
+const COLORS = { floor: 0x242936, crate: 0xb5793a, player: 0x4fc3f7 } as const;
 
 export class SokobanPrototype extends MiniGame {
     private level = 0;
@@ -48,8 +55,8 @@ export class SokobanPrototype extends MiniGame {
     private draw() {
         this.clear();
         const board = this.board;
-        const left = 512 - (board.colCount * CELL) / 2 + CELL / 2;
-        const top = 430 - (board.rowCount * CELL) / 2 + CELL / 2;
+        const left = WIDTH / 2 - (board.colCount * CELL) / 2 + CELL / 2;
+        const top = BOARD_CENTER_Y - (board.rowCount * CELL) / 2 + CELL / 2;
         const x = (cell: Cell) => left + cell.col * CELL;
         const y = (cell: Cell) => top + cell.row * CELL;
 
@@ -57,12 +64,14 @@ export class SokobanPrototype extends MiniGame {
             for (let col = 0; col < board.colCount; col++) {
                 const cell = { row, col };
                 this.track(
-                    this.add.rectangle(x(cell), y(cell), CELL - 2, CELL - 2, board.isWall(cell) ? BOX : 0x242936)
+                    this.add.rectangle(x(cell), y(cell), CELL - 2, CELL - 2, board.isWall(cell) ? BOX : COLORS.floor)
                 );
             }
         }
-        board.targets.forEach(target => this.circle(x(target), y(target), 10, YELLOW));
-        board.boxes.forEach(box => this.rect(x(box), y(box), 50, 50, board.isTarget(box) ? GREEN : 0xb5793a));
-        this.circle(x(board.player), y(board.player), 22, 0x4fc3f7);
+        board.targets.forEach(target => this.circle(x(target), y(target), TARGET_R, YELLOW));
+        board.boxes.forEach(box =>
+            this.rect(x(box), y(box), CRATE_SIZE, CRATE_SIZE, board.isTarget(box) ? GREEN : COLORS.crate)
+        );
+        this.circle(x(board.player), y(board.player), PLAYER_R, COLORS.player);
     }
 }

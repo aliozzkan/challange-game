@@ -3,16 +3,22 @@
 // Süre, geri sayım ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 
 import { GameObjects } from 'phaser';
+import { WIDTH } from '../../display.ts';
+import { hex } from '../../ui/palette.ts';
+import { DONE, PENDING, WHITE, YELLOW } from '../picker/colors.ts';
 import { MiniGame } from '../picker/MiniGame.ts';
 import { TypingRules } from './TypingRules.ts';
 
 const FONT = { fontFamily: 'Courier New, monospace', fontSize: 44, fontStyle: 'bold' };
 const MAX_LINE_CHARS = 26;
 const LINE_HEIGHT = 70;
+const TEXT_CENTER_Y = 400;
+const CURSOR_H = 5;
+const WRONG_FLASH_MS = 200;
 
-const COLOR_DONE = '#6bd36b';
-const COLOR_PENDING = '#8a93a6';
-const COLOR_CURRENT = '#ffffff';
+const COLOR_DONE = hex(DONE);
+const COLOR_PENDING = hex(PENDING);
+const COLOR_CURRENT = hex(WHITE);
 const COLOR_WRONG = '#ff6b6b'; // yanlış basınca kısa süre
 
 export class TypingPrototype extends MiniGame {
@@ -24,7 +30,7 @@ export class TypingPrototype extends MiniGame {
 
     protected begin() {
         this.rules = new TypingRules();
-        this.cursor = this.track(this.add.rectangle(0, 0, 0, 5, 0xffd166).setOrigin(0, 0));
+        this.cursor = this.track(this.add.rectangle(0, 0, 0, CURSOR_H, YELLOW).setOrigin(0, 0));
         this.layoutText();
         this.renderProgress();
     }
@@ -62,9 +68,9 @@ export class TypingPrototype extends MiniGame {
         probe.destroy();
 
         this.chars = [];
-        const top = 400 - (lines.length * LINE_HEIGHT) / 2;
+        const top = TEXT_CENTER_Y - (lines.length * LINE_HEIGHT) / 2;
         lines.forEach((lineText, row) => {
-            const left = 512 - (lineText.trimEnd().length * charWidth) / 2;
+            const left = WIDTH / 2 - (lineText.trimEnd().length * charWidth) / 2;
             [...lineText].forEach((ch, col) => {
                 // Boşlukları silik bir nokta olarak gösteriyoruz ki yazılması gerektiği görülsün.
                 const shown = ch === ' ' ? '·' : ch;
@@ -81,7 +87,7 @@ export class TypingPrototype extends MiniGame {
             char.setColor(i < position ? COLOR_DONE : i === position ? COLOR_CURRENT : COLOR_PENDING);
         });
         const current = this.chars[position];
-        if (current) this.cursor.setPosition(current.x, current.y + current.height).setSize(current.width, 5);
+        if (current) this.cursor.setPosition(current.x, current.y + current.height).setSize(current.width, CURSOR_H);
         this.progress(position, this.rules.text.length);
     }
 
@@ -89,7 +95,7 @@ export class TypingPrototype extends MiniGame {
     private flashWrong() {
         const current = this.chars[this.rules.position];
         current.setColor(COLOR_WRONG);
-        this.time.delayedCall(200, () => {
+        this.time.delayedCall(WRONG_FLASH_MS, () => {
             if (current.active && this.playing) this.renderProgress();
         });
     }

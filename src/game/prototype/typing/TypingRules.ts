@@ -35,6 +35,8 @@ const WORDS = [
  * Harf, rakam ya da boşluk gibi yazı üreten bir tuş mu?
  * Shift, Enter gibi tuşların adı birden uzundur ("Shift").
  */
+const WORD_COUNT = 14;
+
 export function isCharacterKey(key: string): boolean {
     return key.length === 1;
 }
@@ -43,7 +45,7 @@ export class TypingRules {
     readonly text: string;
     private cursor = 0;
 
-    constructor(wordCount = 14, random: Random = Math.random) {
+    constructor(wordCount = WORD_COUNT, random: Random = Math.random) {
         // Havuzu karıştırıp baştan wordCount kelime alıyoruz; böylece bir oyunda hiçbir kelime tekrar etmez.
         this.text = shuffle(WORDS, random).slice(0, wordCount).join(' ');
     }

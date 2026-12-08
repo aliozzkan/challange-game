@@ -3,7 +3,10 @@
 // Süre, geri sayım, yanlışta kilit ve bitiş ortak iskeletten (MiniGame) gelir; bu sayede oyun Maçta da açılabilir.
 
 import { GameObjects } from 'phaser';
-import { BOX, MiniGame } from '../picker/MiniGame.ts';
+import { WIDTH } from '../../display.ts';
+import { hex } from '../../ui/palette.ts';
+import { BOX, HINT } from '../picker/colors.ts';
+import { MiniGame } from '../picker/MiniGame.ts';
 import { STROOP_COLORS, StroopColor, StroopRules } from './StroopRules.ts';
 
 // Her renk adının ekrandaki karşılığı.
@@ -15,6 +18,9 @@ const INK: Record<StroopColor, string> = {
 };
 
 const WRONG_PENALTY_MS = 1000; // yanlış cevapta butonların kilitli kaldığı süre
+const WORD = { y: 330, size: 120 } as const;
+const BUTTON = { y: 620, w: 200, h: 90, step: 220, labelY: 612, labelSize: 30, keyY: 648, keySize: 18 } as const;
+const ANSWER_KEYS = STROOP_COLORS.map((_, i) => String(i + 1));
 
 export class StroopPrototype extends MiniGame {
     private rules!: StroopRules;
@@ -22,21 +28,22 @@ export class StroopPrototype extends MiniGame {
 
     protected begin() {
         this.rules = new StroopRules();
-        this.wordText = this.text(512, 330, '', 120);
+        this.wordText = this.text(WIDTH / 2, WORD.y, '', WORD.size);
 
         // Butonlar bilerek renksiz; renkli olsalar cevabı ele verirlerdi.
         STROOP_COLORS.forEach((color, i) => {
-            const x = 182 + i * 220;
-            const box = this.rect(x, 620, 200, 90, BOX);
-            this.text(x, 612, color, 30);
-            this.text(x, 648, `[${i + 1}]`, 18, '#aabbcc');
+            const x = WIDTH / 2 + (i - (STROOP_COLORS.length - 1) / 2) * BUTTON.step;
+            const box = this.rect(x, BUTTON.y, BUTTON.w, BUTTON.h, BOX);
+            this.text(x, BUTTON.labelY, color, BUTTON.labelSize);
+            this.text(x, BUTTON.keyY, `[${ANSWER_KEYS[i]}]`, BUTTON.keySize, hex(HINT));
             this.click(box, () => this.choose(color));
         });
         this.renderQuestion();
     }
 
     protected onKey(key: string) {
-        if (['1', '2', '3', '4'].includes(key)) this.choose(STROOP_COLORS[Number(key) - 1]);
+        const index = ANSWER_KEYS.indexOf(key);
+        if (index >= 0) this.choose(STROOP_COLORS[index]);
     }
 
     private choose(color: StroopColor) {

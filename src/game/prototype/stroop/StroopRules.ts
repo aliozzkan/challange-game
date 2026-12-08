@@ -20,6 +20,7 @@ export interface StroopQuestion {
 
 /** Stroop'u bitirmek için gereken doğru cevap sayısı. */
 export const STROOP_TARGET_CORRECT = 6;
+const ASK_FOR_TEXT_CHANCE = 0.5;
 
 export class StroopRules {
     private correct = 0;
@@ -79,7 +80,7 @@ export class StroopRules {
         // Kelime ile rengi hiçbir zaman aynı yapmıyoruz; Stroop'u zor yapan bu çakışma.
         const otherColors = STROOP_COLORS.filter(c => c !== word);
         const ink = pick(otherColors, this.random);
-        const askFor: AskFor = this.random() < 0.5 ? 'YAZI' : 'RENK';
+        const askFor: AskFor = this.random() < ASK_FOR_TEXT_CHANCE ? 'YAZI' : 'RENK';
         return { word, ink, askFor };
     }
 }
