@@ -13,13 +13,11 @@ const MIN_ROW_HEIGHT = 70; // satırda üç kat var: ad ve Sayı, Avatarlar, çu
 export type ScoreboardOptions = {
     rowHeight?: number;
     /**
-     * Tur Sonu: Turdan önceki Sayılar. Satırlar önce eski Sayılarla çizilir,
-     * delay ms sonra kazanılan Sayı eklenir ve sıra değiştiyse satırlar yer değiştirir.
+     * Tur Sonu: satırlar önce Turdan önceki Sayılarla çizilir, bu kadar ms sonra Turu alan Takımın kazandığı Sayı
+     * eklenir ve sıra değiştiyse satırlar yer değiştirir. Verilmezse ya da Turu alan Takım yoksa tablo son Sayılarla
+     * çizilir.
      */
-    before?: Record<number, number>;
-    /** Tur Sonu: Turu alan Takım. */
-    winner?: number | null;
-    delay?: number;
+    roundPointsAfter?: number;
 };
 
 type Row = {
@@ -62,8 +60,10 @@ export function scoreboard(
     const rowHeight = Math.max(MIN_ROW_HEIGHT, options.rowHeight ?? 78);
     const ids = room.teams.map(t => t.id).filter(id => id in match.scores);
     const final = match.scores;
-    const animate = options.before && options.winner != null;
-    const start = animate ? options.before! : final;
+    const roundWinner = match.roundWinner;
+    const delay = options.roundPointsAfter;
+    const animate = delay !== undefined && roundWinner !== null;
+    const start = animate ? { ...final, [roundWinner]: final[roundWinner] - match.roundPoints } : final;
     const target = match.targetScore;
     const myTeam = room.players.find(p => p.id === myId)?.teamId ?? null;
     const barWidth = w - 28;
@@ -120,7 +120,7 @@ export function scoreboard(
     if (!animate) return { objects, spots };
 
     const addRoundPointAndReorder = () => {
-        const winnerRow = rows.find(row => row.teamId === options.winner);
+        const winnerRow = rows.find(row => row.teamId === roundWinner);
         if (!winnerRow || !winnerRow.container.scene) return; // tablo bu arada yeniden çizildi
         winnerRow.score.setText(`${final[winnerRow.teamId]}/${target}`);
         scene.tweens.add({
@@ -129,7 +129,7 @@ export function scoreboard(
             duration: 500,
             ease: 'Quad.easeOut'
         });
-        const plus = label(scene, x + w - 80, winnerRow.container.y + 22, '+1', 34, {
+        const plus = label(scene, x + w - 80, winnerRow.container.y + 22, `+${match.roundPoints}`, 34, {
             head: true,
             shadow: true,
             color: hex(GOOD)
@@ -147,6 +147,6 @@ export function scoreboard(
                 scene.tweens.add({ targets: row.container, y: to, duration: 500, delay: 300, ease: 'Back.easeOut' });
         });
     };
-    scene.time.delayedCall(options.delay ?? 1200, addRoundPointAndReorder);
+    scene.time.delayedCall(delay, addRoundPointAndReorder);
     return { objects, spots };
 }

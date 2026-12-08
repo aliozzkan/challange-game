@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstLegOf, legResult, type MatchState } from '../src/game/prototype/online/MatchState.ts';
+import { firstLegOf, legResult, winsMatchWithRound, type MatchState } from '../src/game/prototype/online/MatchState.ts';
 import { GAME_POOL, matchOf } from './fixtures.ts';
 
 const TWO_PAIRS = [
@@ -134,6 +134,19 @@ test('Son Etabı ilk bitiren Takım Turu ve 1 Sayı alır, Tur Sonu başlar', ()
     assert.deepEqual([snapshot.phase, snapshot.roundWinner, snapshot.scores], ['roundOver', 1, { 0: 0, 1: 1 }]);
 });
 
+test('Tur Sonunda Turu alan Takımın o Turda kazandığı Sayı bilinir', () => {
+    const { match } = racing(SOLOS);
+    match.completeLeg('b1', 4000);
+    assert.equal(match.snapshot().roundPoints, 1);
+});
+
+test('Turu alan Takım yokken kazanılan Sayı sıfırdır', () => {
+    const { match } = racing(SOLOS);
+    match.completeLeg('b1', 4000);
+    match.startRound();
+    assert.equal(match.snapshot().roundPoints, 0);
+});
+
 test('Tur Sonunda Etap bitirilemez', () => {
     const { match } = racing(SOLOS);
     match.completeLeg('r1', 4000);
@@ -148,6 +161,40 @@ test('Hedef Sayıya ulaşan Takım Maçı kazanır', () => {
     match.completeLeg('r1', 4000);
     const snapshot = match.snapshot();
     assert.deepEqual([snapshot.phase, snapshot.winner, snapshot.scores[0]], ['matchOver', 0, 2]);
+});
+
+test('Turu alınca Hedef Sayıya ulaşacak Takımın Maçı da alacağı Oda Sahibinden önce bilinir', () => {
+    const { match } = racing(SOLOS, { target: 2 });
+    match.completeLeg('r1', 4000);
+    match.startRound();
+    const snapshot = match.snapshot();
+    assert.deepEqual([winsMatchWithRound(snapshot, 0), winsMatchWithRound(snapshot, 1)], [true, false]);
+});
+
+test('Maç sürerken bitiş nedeni yoktur', () => {
+    const { match } = racing(SOLOS, { target: 2 });
+    match.completeLeg('r1', 4000);
+    assert.equal(match.snapshot().endReason, null);
+});
+
+test('Hedef Sayıya ulaşılarak biten Maçın bitiş nedeni bilinir', () => {
+    const { match } = racing(SOLOS, { target: 1 });
+    match.completeLeg('r1', 4000);
+    assert.equal(match.snapshot().endReason, 'target_reached');
+});
+
+test('Tek Takım kaldığı için biten Maçın bitiş nedeni bilinir', () => {
+    const { match, online } = racing(SOLOS);
+    online.delete('b1');
+    match.playerLeft('b1');
+    assert.equal(match.snapshot().endReason, 'last_team');
+});
+
+test('Hiç Takım kalmadığı için biten Maçın bitiş nedeni bilinir', () => {
+    const { match, online } = racing(SOLOS);
+    online.clear();
+    match.playerLeft('r1');
+    assert.equal(match.snapshot().endReason, 'no_team');
 });
 
 test('Yeni Tur, Tur Açılışıyla ve ilk Etaptan başlar', () => {

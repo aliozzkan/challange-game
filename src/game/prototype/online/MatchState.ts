@@ -6,6 +6,7 @@
 //  - Tur Süresi, Maç Süresi ve Final Turu yok; Maç yalnızca Hedef Sayıyla biter.
 
 import { MIN_TEAMS } from '../../../shared/limits.ts';
+import type { MatchEndReason } from '../../../shared/measure.ts';
 
 /** Bir Takımın o Turdaki yarışı. */
 export type TeamRace = {
@@ -75,7 +76,11 @@ export type MatchSnapshot = {
     scores: Record<number, number>;
     phase: MatchPhase;
     roundWinner: number | null;
+    /** Turu alan Takımın bu Turda kazandığı Sayı; Turu alan Takım yoksa 0. */
+    roundPoints: number;
     winner: number | null;
+    /** Maç bittiyse neden bitti; sürüyorsa null. */
+    endReason: MatchEndReason | null;
     /** Süren Turda tamamlanan Etaplar (Etap Sonucu için). */
     legs: LegRecord[];
     /** Şu ana kadarki Etap Kralı (ya da Kralları); birincilik yoksa null. */
@@ -84,6 +89,17 @@ export type MatchSnapshot = {
 
 /** Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Berabere kalanların hepsi Etap Kralıdır. */
 export type LegKing = { players: string[]; firsts: number };
+
+/** Turu kazanan Takımın aldığı Sayı. */
+const ROUND_POINTS = 1;
+
+/**
+ * Takım süren Turu alırsa Hedef Sayıya ulaşıp Maçı da alır mı. Oda Sahibinin kararı da buradan çıkar; Oyuncunun
+ * cihazı onu beklemeden Etap Sonucu kartında gösterir.
+ */
+export function winsMatchWithRound(match: Pick<MatchSnapshot, 'scores' | 'targetScore'>, teamId: number): boolean {
+    return match.scores[teamId] + ROUND_POINTS >= match.targetScore;
+}
 
 /** Maçta her Etabın Mini Oyunu başlamadan önceki geri sayım (kuralı okuma süresi). Etap Süresine dahil değildir. */
 export const COUNTDOWN_MS = 3000;
@@ -130,8 +146,9 @@ export class MatchState {
     private races: TeamRace[] = [];
     private readonly scores: Record<number, number> = {};
     private currentPhase: MatchPhase = 'roundIntro';
-    private roundWinner: number | null = null;
+    private roundWin: { teamId: number; points: number } | null = null;
     private winner: number | null = null;
+    private endReason: MatchEndReason | null = null;
     private king: LegKing | null = null;
 
     private readonly teams: MatchSetup['teams'];
@@ -190,7 +207,7 @@ export class MatchState {
     startRound() {
         this.roundNumber++;
         this.currentPhase = 'roundIntro';
-        this.roundWinner = null;
+        this.roundWin = null;
         this.games = this.shuffle(this.pool).slice(0, this.legCount);
         this.races = this.teams.map(team => {
             const order = this.shuffle(team.members);
@@ -225,8 +242,9 @@ export class MatchState {
         const alive = this.races.filter(race => !race.out);
         if (alive.length > 1) return;
         this.currentPhase = 'matchOver';
-        this.roundWinner = null;
+        this.roundWin = null;
         this.winner = alive[0]?.teamId ?? null;
+        this.endReason = alive.length === 1 ? 'last_team' : 'no_team';
     }
 
     /** Tur Açılışı bitti: yarış başlar. Tur Açılışında değilse false döner. */
@@ -263,11 +281,13 @@ export class MatchState {
     }
 
     private winRound(race: TeamRace) {
-        this.scores[race.teamId] += 1;
-        this.roundWinner = race.teamId;
-        if (this.scores[race.teamId] >= this.targetScore) {
+        const winsMatch = winsMatchWithRound({ scores: this.scores, targetScore: this.targetScore }, race.teamId);
+        this.scores[race.teamId] += ROUND_POINTS;
+        this.roundWin = { teamId: race.teamId, points: ROUND_POINTS };
+        if (winsMatch) {
             this.currentPhase = 'matchOver';
             this.winner = race.teamId;
+            this.endReason = 'target_reached';
         } else {
             this.currentPhase = 'roundOver';
         }
@@ -323,8 +343,10 @@ export class MatchState {
             races: this.races.map(race => ({ ...race, order: [...race.order] })),
             scores: { ...this.scores },
             phase: this.currentPhase,
-            roundWinner: this.roundWinner,
+            roundWinner: this.roundWin?.teamId ?? null,
+            roundPoints: this.roundWin?.points ?? 0,
             winner: this.winner,
+            endReason: this.endReason,
             legs: this.finished.filter(l => l.round === this.roundNumber).map(({ round: _round, ...leg }) => leg),
             legKing: this.king
         };

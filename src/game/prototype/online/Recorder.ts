@@ -168,24 +168,18 @@ export class Recorder {
                         startedAt: this.roundSince,
                         roundMs: now - this.roundSince,
                         winner,
-                        points: match.scores[winner] - (before.scores[winner] ?? 0)
+                        points: match.roundPoints
                     });
             }
         }
 
-        if (match && before?.id === match.id && before.phase !== 'matchOver' && match.phase === 'matchOver') {
+        if (match && before?.id === match.id && before.endReason === null && match.endReason !== null) {
             const winner = match.winner;
-            const reason =
-                winner === null
-                    ? 'no_team'
-                    : match.scores[winner] >= match.targetScore
-                      ? 'target_reached'
-                      : 'last_team';
             records.push({
                 type: 'match_ended',
                 match: match.id,
                 at: now,
-                reason,
+                reason: match.endReason,
                 ...(winner === null ? {} : { winner })
             });
         }

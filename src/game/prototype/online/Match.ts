@@ -21,6 +21,7 @@ import {
     legResult,
     ROUND_END_MS,
     ROUND_INTRO_MS,
+    winsMatchWithRound,
     type MatchSnapshot,
     type TeamRace
 } from './MatchState.ts';
@@ -108,7 +109,7 @@ function legResultCard(
     const match = room.match!;
     const title = seconds(legMs);
     if (race.leg + 1 >= match.games.length) {
-        const winsMatch = match.scores[race.teamId] + 1 >= match.targetScore;
+        const winsMatch = winsMatchWithRound(match, race.teamId);
         return {
             card: {
                 title: winsMatch ? 'Maçı aldınız!' : 'Turu aldınız!',
@@ -465,9 +466,7 @@ export class Match extends Scene {
         const winner = match.roundWinner;
         if ((stage === 'roundOver' || stage === 'finalRound') && winner !== null && !animatedRounds.has(round)) {
             animatedRounds.add(round);
-            options.before = { ...match.scores, [winner]: match.scores[winner] - 1 };
-            options.winner = winner;
-            options.delay = 600;
+            options.roundPointsAfter = 600;
         }
         const { objects, spots } = scoreboard(this, BOARD.x, BOARD.y, BOARD.w, room, myId, options);
         this.board = objects;
@@ -846,14 +845,10 @@ export class Match extends Scene {
             color = won ? ACCENT : ALERT;
         }
         let detail = 'Bütün Takımlar Odadan ayrıldı.';
-        if (winner !== null) {
-            detail =
-                match.scores[winner] < match.targetScore
-                    ? won
-                        ? 'Diğer Takımlar ayrıldı: Maç sizin!'
-                        : `Diğer Takımlar ayrıldı: Maçı ${winnerName} aldı.`
-                    : `${winnerName} Takımı ${match.targetScore} Sayıya ilk ulaştı.`;
-        }
+        if (match.endReason === 'target_reached')
+            detail = `${winnerName} Takımı ${match.targetScore} Sayıya ilk ulaştı.`;
+        else if (match.endReason === 'last_team')
+            detail = won ? 'Diğer Takımlar ayrıldı: Maç sizin!' : `Diğer Takımlar ayrıldı: Maçı ${winnerName} aldı.`;
         if (myTeam !== null && winner !== null) once(`match:${match.id}`, () => play(won ? 'victory' : 'defeat'));
         const title = this.band(headline, color, { head: true, size: 48 });
         this.tweens.add({ targets: title, scale: { from: 2, to: 1 }, duration: 450, ease: 'Back.easeOut' });
