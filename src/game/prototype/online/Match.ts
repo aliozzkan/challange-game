@@ -10,6 +10,8 @@ import { MatchRun } from '../picker/MiniGame';
 import { STRIP_HEIGHT } from './RaceStrip';
 
 const FONT = 'Arial Black';
+const TRACK_LEFT = 300;    // kulvardaki yolun başladığı ve bittiği yer
+const TRACK_RIGHT = 890;
 
 // Bu cihazda en son bitirilen Etap. Oda Sahibinden onay gelene kadar aynı Etabı ikinci kez açmamak için.
 let finishedLeg = '';
@@ -138,25 +140,40 @@ export class Match extends Scene {
         }
         this.text(512, 150, status, 24, statusColor);
 
-        // Her Takım için bir satır: Sayı ve Etaplar.
-        const legWidth = Math.min(180, 640 / match.games.length);
+        // Her Takım için bir kulvar: yarış şeridinin büyük hâli. Solda Takım ve Sayısı, sağda Etap Etap yol.
+        const legs = match.games.length;
+        const at = (step: number) => TRACK_LEFT + ((TRACK_RIGHT - TRACK_LEFT) * step) / legs;
         match.races.forEach((race, row) => {
-            const y = 250 + row * 110;
+            // Kulvarlar ekranda dikey olarak ortalanır: 2 Takımda ortada, 4 Takımda yukarıdan aşağı dolu.
+            const y = 420 - (match.races.length - 1) * 56 + row * 112;
+            const trackY = y - 6;
             const color = TEAM_COLORS[race.teamId];
-            this.keep(this.add.rectangle(512, y, 960, 96, 0x242938));
-            this.keep(this.add.rectangle(42, y, 12, 96, color));
-            this.keep(this.add.text(66, y - 14, teamName(race.teamId), { fontFamily: FONT, fontSize: 24, color: '#ffffff' }).setOrigin(0, 0.5));
-            this.keep(this.add.text(66, y + 20, `Sayı: ${match.scores[race.teamId]}`, { fontFamily: 'Arial', fontSize: 20, color: '#ffd166' }).setOrigin(0, 0.5));
+            const mine = race.order.includes(this.session.myId);
+
+            this.keep(this.add.rectangle(512, y, 960, 100, mine ? 0x2d3346 : 0x242938));
+            this.keep(this.add.rectangle(38, y, 12, 100, color));
+            this.keep(this.add.text(62, y - 22, `${mine ? '▶ ' : ''}${teamName(race.teamId)}`, { fontFamily: FONT, fontSize: 22, color: '#ffffff' }).setOrigin(0, 0.5));
+            this.keep(this.add.text(62, y + 16, String(match.scores[race.teamId]), { fontFamily: FONT, fontSize: 36, color: '#ffd166' }).setOrigin(0, 0.5));
+            this.keep(this.add.text(104, y + 20, `/ ${match.targetScore} Sayı`, { fontFamily: 'Arial', fontSize: 16, color: '#aabbcc' }).setOrigin(0, 0.5));
+
+            // Yol: gri çizgi bütün Tur, renkli kısım Takımın geldiği yer (biten Etaplar + Etap içi ilerleme).
+            const position = at(Math.min(legs, race.leg + race.progress));
+            this.keep(this.add.rectangle(TRACK_LEFT, trackY, TRACK_RIGHT - TRACK_LEFT, 6, 0x3a4152).setOrigin(0, 0.5));
+            this.keep(this.add.rectangle(TRACK_LEFT, trackY, position - TRACK_LEFT, 6, color).setOrigin(0, 0.5));
 
             match.games.forEach((gameKey, leg) => {
-                const x = 330 + leg * (legWidth + 8) + legWidth / 2;
                 const done = leg < race.leg;
                 const current = leg === race.leg && match.phase === 'racing';
-                this.keep(this.add.rectangle(x, y, legWidth, 76, done ? 0x2e7d4f : current ? color : 0x3a4152));
-                this.text(x, y - 16, `${leg + 1}. Etap`, 14, '#ffffff', 'Arial');
-                this.text(x, y + 4, gameName(gameKey), 14, '#ffffff', 'Arial');
-                if (current) this.text(x, y + 24, playerName(race.runner), 14, '#ffffff');
+                // Her Etabın sonunda bir nokta, altında o Etabın Mini Oyununun adı.
+                this.keep(this.add.circle(at(leg + 1), trackY, 9, done ? color : 0x3a4152));
+                this.text((at(leg) + at(leg + 1)) / 2, trackY + 30, gameName(gameKey), 13,
+                    done ? '#6bd36b' : current ? '#ffffff' : '#778899', 'Arial');
             });
+            this.keep(this.add.text(TRACK_RIGHT + 18, trackY, 'BİTİŞ', { fontFamily: 'Arial', fontSize: 12, color: '#aabbcc' }).setOrigin(0, 0.5));
+
+            // Takımın işareti; yarış sürerken üstünde o Etabı oynayan Oyuncunun adı.
+            this.keep(this.add.circle(position, trackY, 13, color).setStrokeStyle(3, 0xffffff));
+            if (match.phase === 'racing') this.text(position, trackY - 28, playerName(race.runner), 14);
         });
 
         if (match.phase === 'matchOver' && this.session.isOwner) {
