@@ -8,23 +8,14 @@ import { RoomSession } from './Room.ts';
 import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState.ts';
 import { MATCH_GAMES } from '../picker/games.ts';
 import { feedbackButton } from './Feedback.ts';
-import { AVATAR_COUNT } from './avatars.ts';
-import { REACTIONS } from './reactions.ts';
+import { nextAvatar } from './avatars.ts';
+import { AvatarPicker } from './AvatarPicker.ts';
+import { roomControls } from './roomControls.ts';
 import { prepareArt } from '../../ui/art.ts';
 import { up } from '../../ui/format.ts';
 import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
 import { enterScene, isLeaving, leaveScene } from '../../ui/transitions.ts';
-import {
-    avatar,
-    box,
-    button,
-    drawBox,
-    floatReaction,
-    label,
-    reactionBar,
-    soundButton,
-    type Spot
-} from '../../ui/widgets.ts';
+import { avatar, box, button, drawBox, floatReaction, label, type Spot } from '../../ui/widgets.ts';
 import { saveAvatar } from './deviceAvatar.ts';
 import { playerById } from './roomLookup.ts';
 
@@ -34,6 +25,7 @@ const COLUMN_TOP = 186;
 const HEADER = 40;
 const ROW = 30;
 const COLUMN_HEIGHT = HEADER + 12 + MAX_PLAYERS * ROW;
+const AVATAR_PICKER = { x: 125, y: 96, size: 72, reach: 69, button: 40, text: 20 };
 
 export class Lobby extends Scene {
     private session!: RoomSession;
@@ -41,6 +33,8 @@ export class Lobby extends Scene {
     private redrawnObjects: GameObjects.GameObject[] = [];
     private spots = new Map<string, Spot>(); // Oyuncunun Avatarının ekrandaki yeri (Tepkiler için)
     private statusText!: GameObjects.Text;
+    private reactions!: GameObjects.Container;
+    private avatarPicker!: AvatarPicker;
     private needsRedraw = true;
 
     constructor() {
@@ -80,33 +74,14 @@ export class Lobby extends Scene {
             22
         );
 
+        this.createAvatarPicker();
         feedbackButton(this, () => ({ room: this.session.room.id }));
-        soundButton(this, 20, 752);
         this.statusText = label(this, 512, 680, '', 20, { head: true });
-        label(this, 512, 752, this.session.owner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
-            color: hex(MUTED),
-            origin: [0.5, 1]
-        });
-        reactionBar(this, 1004 - 163, 718, reaction => this.session.react(reaction));
+        this.reactions = roomControls(this, this.session, (from, reaction) => this.showReaction(from, reaction));
 
         this.session.onChange = () => {
             this.needsRedraw = true;
         };
-        this.session.onClosed = reason => leaveScene(this, 'Home', { message: reason });
-        // Ekranlar sırayla bu üç dinleyiciyi kendine bağlar; kapanmış bir sahne çizmeye çalışmasın.
-        this.session.onReaction = (from, reaction) => {
-            if (this.sys.isActive()) this.showReaction(from, reaction);
-        };
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            const reaction = Number(event.key) - 1;
-            if (reaction >= 0 && reaction < REACTIONS.length && !event.repeat) return this.session.react(reaction);
-            if (event.key !== 'Escape') return;
-            this.session.leave();
-            leaveScene(this, 'Home', {});
-        };
-        window.addEventListener('keydown', onKeyDown);
-        this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
     }
 
     // Ekranı olayın içinde değil, bir sonraki karede yeniliyoruz. Tıklanan nesneyi kendi tıklama
@@ -126,7 +101,7 @@ export class Lobby extends Scene {
 
     private showReaction(from: string, reaction: number) {
         const spot = this.spots.get(from);
-        floatReaction(this, spot?.x ?? 841, spot ? spot.y - 6 : 680, reaction, spot ? 3 : 4);
+        floatReaction(this, spot?.x ?? this.reactions.x, spot ? spot.y - 6 : 680, reaction, spot ? 3 : 4);
     }
 
     private render() {
@@ -138,7 +113,8 @@ export class Lobby extends Scene {
         // Seçili Oyuncu bu arada Odadan çıkmış olabilir.
         if (!players.some(p => p.id === this.selectedId)) this.selectedId = null;
 
-        this.drawAvatarPicker();
+        const me = playerById(this.session.room, this.session.myId);
+        if (me) this.avatarPicker.show(me.avatar, teamColor(me.teamId));
 
         const columns = [
             { teamId: null as number | null, title: 'İzleyiciler' },
@@ -180,19 +156,16 @@ export class Lobby extends Scene {
 
     // Sol üstte: bu Oyuncunun Avatarı. Oklarla değiştirilir; değişiklik herkese yayılır ve cihazda hatırlanır.
     // (Kartına tıklayarak değiştirmek yerine ayrı bir seçici: Oda Sahibinde kart tıklaması Oyuncu taşımak için.)
-    private drawAvatarPicker() {
-        const me = playerById(this.session.room, this.session.myId);
-        if (!me) return;
-        this.keep(box(this, 20, 18, 210, 128));
-        this.keep(label(this, 125, 38, 'Avatarın', 18, { head: true }));
-        this.keep(avatar(this, 125, 96, me.avatar, 72, teamColor(me.teamId)));
-        const change = (step: number) => {
-            const next = (me.avatar + step + AVATAR_COUNT) % AVATAR_COUNT;
+    private createAvatarPicker() {
+        box(this, 20, 18, 210, 128);
+        label(this, 125, 38, 'Avatarın', 18, { head: true });
+        this.avatarPicker = new AvatarPicker(this, AVATAR_PICKER, step => {
+            const me = playerById(this.session.room, this.session.myId);
+            if (!me) return;
+            const next = nextAvatar(me.avatar, step);
             saveAvatar(next);
             this.session.setAvatar(next);
-        };
-        this.keep(button(this, 56, 96, 40, 40, '<', () => change(-1), { size: 20 }));
-        this.keep(button(this, 194, 96, 40, 40, '>', () => change(1), { size: 20 }));
+        });
     }
 
     private drawMatchSettings() {

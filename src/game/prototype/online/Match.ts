@@ -19,7 +19,8 @@ import { gameName } from '../picker/games.ts';
 import type { MatchRun, MiniGame } from '../picker/MiniGame.ts';
 import { STRIP_HEIGHT } from './RaceStrip.ts';
 import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback.ts';
-import { canReact, REACTIONS } from './reactions.ts';
+import { canReact } from './reactions.ts';
+import { roomControls } from './roomControls.ts';
 import { currentLeg, playerOfLeg, type LegToPlay } from './legs.ts';
 import { alertTurn, play } from './sound.ts';
 import { scoreboard, type ScoreboardOptions } from './Scoreboard.ts';
@@ -42,18 +43,7 @@ import { prepareArt } from '../../ui/art.ts';
 import { seconds, up } from '../../ui/format.ts';
 import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { enterScene, isLeaving, leaveScene, slideIn } from '../../ui/transitions.ts';
-import {
-    avatar,
-    box,
-    button,
-    drawBox,
-    floatReaction,
-    label,
-    medal,
-    reactionBar,
-    soundButton,
-    type Spot
-} from '../../ui/widgets.ts';
+import { avatar, box, button, drawBox, floatReaction, label, medal, type Spot } from '../../ui/widgets.ts';
 
 const FEEDBACK_AFTER_MS = 4000; // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
 const ROUND_POINTS_AFTER_MS = 600; // Tur Sonu açıldıktan sonra kazanılan Sayı Skor Tablosuna eklenir
@@ -108,17 +98,12 @@ export class Match extends Scene {
         prepareArt(this);
         // Önceki Maçın sonunda açık bırakılan Geri Bildirim penceresi yeni Maçın önünü kapatmasın.
         if (this.session.room.match?.phase !== 'matchOver') closeFeedback('match_end');
-        soundButton(this, 20, 752);
-        label(this, 512, 752, this.session.owner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
-            color: hex(MUTED),
-            origin: [0.5, 1]
-        });
         // Geri Bildirim düğmesi yalnızca Maç bitince görünür; yarış sırasında dikkat dağıtmasın.
         // Sağ üst bandın üstüne binmesin diye sol altta, ses düğmesinin üstünde.
         this.feedback = feedbackButton(this, () => ({ room: this.session.room.id, match: this.session.room.match?.id }))
             .setPosition(110, 700)
             .setVisible(false);
-        this.reactions = reactionBar(this, 1004 - 163, 718, reaction => this.react(reaction)).setDepth(20);
+        this.reactions = roomControls(this, this.session, (from, reaction) => this.showReaction(from, reaction));
         this.feedWindow = new FeedWindow(this, this.session, {
             x: AREA_X + AREA_W / 2,
             y: FEED_TOP + FEED_OPEN_H / 2,
@@ -144,25 +129,12 @@ export class Match extends Scene {
             this.needsRedraw = true;
             this.cue();
         };
-        this.session.onClosed = reason => leaveScene(this, 'Home', { message: reason });
-        this.session.onReaction = (from, reaction) => {
-            if (this.sys.isActive()) this.showReaction(from, reaction);
-        };
         // Canlı Yayın başlayınca ya da kapanınca yarış panosu pencereye yer açar ya da kapatır.
         this.session.feed.onChange = () => {
             this.needsRedraw = true;
         };
 
-        const onKeyDown = (event: KeyboardEvent) => {
-            const reaction = Number(event.key) - 1;
-            if (reaction >= 0 && reaction < REACTIONS.length && !event.repeat) return this.react(reaction);
-            if (event.key !== 'Escape') return;
-            this.session.leave();
-            leaveScene(this, 'Home', {});
-        };
-        window.addEventListener('keydown', onKeyDown);
         this.events.once('shutdown', () => {
-            window.removeEventListener('keydown', onKeyDown);
             this.session.feed.onChange = () => {};
             this.feedWindow.destroy();
         });
@@ -208,10 +180,6 @@ export class Match extends Scene {
         if (!room.match) return;
         const me = { id: myId, teamId: teamOf(room, myId) };
         this.memory.cues(room.match, me, Date.now()).forEach(playCue);
-    }
-
-    private react(reaction: number) {
-        if (canReact(this.session.room.match, this.session.myId)) this.session.react(reaction);
     }
 
     private showReaction(from: string, reaction: number) {

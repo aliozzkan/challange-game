@@ -5,13 +5,16 @@ import { GameObjects, Scene } from 'phaser';
 import { hostRoom, joinRoom } from './Room.ts';
 import { MAX_NAME_LENGTH } from './RoomState.ts';
 import { feedbackButton } from './Feedback.ts';
-import { AVATAR_COUNT } from './avatars.ts';
+import { nextAvatar } from './avatars.ts';
+import { AvatarPicker } from './AvatarPicker.ts';
 import { prepareArt } from '../../ui/art.ts';
 import { up } from '../../ui/format.ts';
 import { ALERT, hex, MUTED } from '../../ui/palette.ts';
 import { enterScene, leaveScene } from '../../ui/transitions.ts';
-import { avatar, box, button, label, soundButton } from '../../ui/widgets.ts';
+import { box, button, label, soundButton } from '../../ui/widgets.ts';
 import { loadOrCreateAvatar, saveAvatar } from './deviceAvatar.ts';
+
+const AVATAR_PICKER = { x: 512, y: 316, size: 124, reach: 130, button: 52, text: 24 };
 
 export class Home extends Scene {
     private playerName = '';
@@ -20,7 +23,7 @@ export class Home extends Scene {
     private message = ''; // Lobiden dönerken gösterilecek not (ör. "Oda kapandı")
     private nameText!: GameObjects.Text;
     private statusText!: GameObjects.Text;
-    private avatarView: GameObjects.Container | null = null;
+    private avatarPicker!: AvatarPicker;
 
     constructor() {
         super('Home');
@@ -37,7 +40,6 @@ export class Home extends Scene {
         enterScene(this);
         this.scene.stop('RaceStrip'); // Maçtan buraya düşüldüyse yarış şeridi kapansın
         prepareArt(this);
-        this.avatarView = null;
         this.avatarIndex = loadOrCreateAvatar();
 
         label(this, 512, 92, 'CHALLANGE RACE', 64, { title: true });
@@ -47,7 +49,8 @@ export class Home extends Scene {
 
         box(this, 232, 190, 560, 420);
 
-        this.drawAvatarPicker();
+        label(this, 512, 222, 'Avatarın', 24, { head: true });
+        this.avatarPicker = new AvatarPicker(this, AVATAR_PICKER, step => this.pickAvatar(step));
 
         label(this, 512, 444, 'Adın', 24, { head: true });
         box(this, 302, 466, 420, 62, { shadow: 0 });
@@ -81,7 +84,7 @@ export class Home extends Scene {
         const onKeyDown = (event: KeyboardEvent) => this.onKey(event, roomCode);
         window.addEventListener('keydown', onKeyDown);
         this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
-        this.renderAvatar();
+        this.avatarPicker.show(this.avatarIndex);
         this.renderName();
     }
 
@@ -95,22 +98,11 @@ export class Home extends Scene {
         this.renderName();
     }
 
-    private drawAvatarPicker() {
-        label(this, 512, 222, 'Avatarın', 24, { head: true });
-        button(this, 382, 316, 52, 52, '<', () => this.pickAvatar(-1), { size: 24 });
-        button(this, 642, 316, 52, 52, '>', () => this.pickAvatar(1), { size: 24 });
-    }
-
     private pickAvatar(step: number) {
         if (this.connecting) return;
-        this.avatarIndex = (this.avatarIndex + step + AVATAR_COUNT) % AVATAR_COUNT;
+        this.avatarIndex = nextAvatar(this.avatarIndex, step);
         saveAvatar(this.avatarIndex);
-        this.renderAvatar();
-    }
-
-    private renderAvatar() {
-        this.avatarView?.destroy();
-        this.avatarView = avatar(this, 512, 316, this.avatarIndex, 124);
+        this.avatarPicker.show(this.avatarIndex);
     }
 
     private renderName() {

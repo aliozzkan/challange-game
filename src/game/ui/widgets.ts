@@ -162,14 +162,17 @@ export function floatReaction(scene: Scene, x: number, y: number, reaction: numb
     return icon;
 }
 
+const REACTION_SIZE = 46;
+const REACTION_GAP = 10;
+export const REACTION_BAR_WIDTH = REACTIONS.length * REACTION_SIZE + (REACTIONS.length - 1) * REACTION_GAP;
+
 /** Ortası (x, y) olan Tepki çubuğu: 1–6 tuşları ve tıklanabilir düğmeler. */
 export function reactionBar(scene: Scene, x: number, y: number, onPick: (reaction: number) => void) {
-    const size = 46;
-    const gap = 10;
-    const width = REACTIONS.length * size + (REACTIONS.length - 1) * gap;
+    const size = REACTION_SIZE;
+    const width = REACTION_BAR_WIDTH;
     const items: GameObjects.GameObject[] = [];
     REACTIONS.forEach((art, i) => {
-        const cx = -width / 2 + size / 2 + i * (size + gap);
+        const cx = -width / 2 + size / 2 + i * (size + REACTION_GAP);
         const g = scene.add.graphics();
         const draw = (fill: number) =>
             drawBox(g.clear(), cx - size / 2, -size / 2, size, size, { fill, shadow: 3, line: 3 });

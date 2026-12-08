@@ -229,6 +229,10 @@ export const AVATARS: PixelArt[] = [
 
 export const AVATAR_COUNT = AVATARS.length;
 
+/** Havuzda step adım ötedeki Avatar (-1 önceki, 1 sonraki); havuzun sonundan başa, başından sona döner. */
+export const nextAvatar = (avatar: AvatarIndex, step: number): AvatarIndex =>
+    (avatar + step + AVATAR_COUNT) % AVATAR_COUNT;
+
 /** value, list'te geçerli bir sıra numarası mı? Uzak eşten gelen Avatar ya da Tepki numarasını doğrulamak için. */
 export const isIndexOf = (list: readonly unknown[], value: unknown): value is number =>
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < list.length;
