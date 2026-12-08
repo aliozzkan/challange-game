@@ -55,11 +55,11 @@ export class LegLauncher {
                 return back();
             }
         };
-        // Canlı Yayın Mini Oyun açılırken başlar; Etap bitip sıra başkasına geçince LiveFeed onu (Etap Sonucu kartından
-        // sonra) kendisi kapatır.
+        // Canlı Yayın Mini Oyun açılırken başlar; Etap bitip sıra başkasına geçince FeedBroadcaster onu (Etap Sonucu
+        // kartından sonra) kendisi kapatır.
         leaveScene(this.scene, leg.gameKey, { match: run }, () => {
             this.scene.scene.launch('RaceStrip', { session });
-            session.feed.startFeed(this.scene.game, STRIP_HEIGHT);
+            session.feedBroadcaster.start(this.scene.game, STRIP_HEIGHT);
         });
     }
 }

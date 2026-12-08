@@ -105,12 +105,12 @@ export class Match extends Scene {
             this.cue();
         };
         // Canlı Yayın başlayınca ya da kapanınca yarış panosu pencereye yer açar ya da kapatır.
-        this.session.feed.onChange = () => {
+        const stopFeedUpdates = this.session.feedViewer.subscribe(() => {
             this.needsRedraw = true;
-        };
+        });
 
         this.events.once('shutdown', () => {
-            this.session.feed.onChange = () => {};
+            stopFeedUpdates();
             this.feedWindow.destroy();
         });
         this.cue();

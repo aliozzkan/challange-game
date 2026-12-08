@@ -87,16 +87,14 @@ export class RaceStrip extends Scene {
             this.add.image(0, 0, 'eye').setOrigin(0, MIDDLE).setScale(EYE_SCALE),
             this.viewerCount
         ]);
-        const feed = this.session.feed;
+        const broadcaster = this.session.feedBroadcaster;
         const showViewers = () => {
-            this.viewerCount.setText(String(feed.viewers));
-            this.viewers.setVisible(feed.viewers > 0);
+            this.viewerCount.setText(String(broadcaster.viewers));
+            this.viewers.setVisible(broadcaster.viewers > 0);
         };
-        feed.onViewers = showViewers;
+        const stopViewerUpdates = broadcaster.subscribe(showViewers);
         showViewers();
-        this.events.once('shutdown', () => {
-            feed.onViewers = () => {};
-        });
+        this.events.once('shutdown', stopViewerUpdates);
     }
 
     update() {

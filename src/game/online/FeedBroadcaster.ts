@@ -29,15 +29,18 @@ export class FeedBroadcaster {
     private calls = new Map<string, MediaConnection>(); // izleyen Oyuncu → ona giden görüntü
     private watching = 0;
     private closed = false;
+    private readonly listeners = new Set<() => void>();
 
-    /** @param onViewers viewers değişince çağrılır. */
-    constructor(
-        private readonly link: FeedLink,
-        private readonly onViewers: () => void
-    ) {
+    constructor(private readonly link: FeedLink) {
         link.peer.on('connection', conn => {
             if (isFeedConnection(conn)) this.incoming(conn);
         });
+    }
+
+    /** listener, viewers değişince çağrılır. Dönen fonksiyon aboneliği bitirir. */
+    subscribe(listener: () => void): () => void {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
     }
 
     /** Canlı Yayınımı şu an gerçekten alan kişi sayısı. */
@@ -142,7 +145,7 @@ export class FeedBroadcaster {
         const count = [...this.calls.values()].filter(c => c.peerConnection?.connectionState === 'connected').length;
         if (count === this.watching) return;
         this.watching = count;
-        this.onViewers();
+        this.listeners.forEach(listener => listener());
     }
 }
 

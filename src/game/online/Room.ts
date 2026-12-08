@@ -14,7 +14,9 @@ import { Heartbeat } from './Heartbeat.ts';
 import { throttle } from './throttle.ts';
 import { Recorder } from './Recorder.ts';
 import { deviceId, send, sendOnClose, VERSION } from './Measure.ts';
-import { isFeedConnection, LiveFeed } from './LiveFeed.ts';
+import { FeedBroadcaster } from './FeedBroadcaster.ts';
+import { isFeedConnection } from './feedLink.ts';
+import { FeedViewer } from './FeedViewer.ts';
 import { parseToOwner, parseToPlayer, ToOwner, ToPlayer } from './messages.ts';
 import type { AvatarIndex, Ms, PlayerId, ReactionIndex, Score, TeamId } from './domain.ts';
 
@@ -47,8 +49,10 @@ export interface RoomSession {
     onReaction: (from: PlayerId, reaction: ReactionIndex) => void;
     /** Odadan sessizce ayrılır: onClosed çağrılmaz. Oda Sahibi ayrılırsa Oda kapanır. */
     leave(): void;
-    /** Canlı Yayın: izlediğim yayın ve kendi yayınım. */
-    readonly feed: LiveFeed;
+    /** Canlı Yayının izleyen tarafı: izlediğim yayın. */
+    readonly feedViewer: FeedViewer;
+    /** Canlı Yayının oynayan tarafı: kendi yayınım. */
+    readonly feedBroadcaster: FeedBroadcaster;
 
     // Herkeste çalışır; istek Oda Sahibine gider, o kurallara göre uygular.
     /** Yalnızca Lobide. */
@@ -105,7 +109,9 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
     const peer = await openPeer(ID_PREFIX + code);
     const state = new RoomState({ id: peer.id, name: ownerName, avatar });
     const connections = new Map<PlayerId, DataConnection>();
-    const feed = new LiveFeed(peer, peer.id, () => session.room);
+    const feedLink = { peer, me: peer.id, room: () => session.room };
+    const feedViewer = new FeedViewer(feedLink);
+    const feedBroadcaster = new FeedBroadcaster(feedLink);
     // setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
     const clock = new MatchClock(state, {
         schedule: (ms, run) => void setTimeout(run, ms),
@@ -132,7 +138,8 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         heartbeat.stop();
         window.removeEventListener('pagehide', shutdown);
         sendOnClose(recorder.closed(Date.now()));
-        feed.close();
+        feedViewer.close();
+        feedBroadcaster.close();
         peer.destroy(); // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
     };
 
@@ -145,7 +152,8 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         onClosed: () => {},
         onReaction: () => {},
         leave: shutdown,
-        feed,
+        feedViewer,
+        feedBroadcaster,
         setAvatar: value => setAvatar(peer.id, value),
         react: reaction => react(peer.id, reaction),
         owner: {
@@ -178,7 +186,7 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
     };
 
     peer.on('connection', connection => {
-        if (isFeedConnection(connection)) return; // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
+        if (isFeedConnection(connection)) return; // Canlı Yayın isteği: FeedBroadcaster karşılar, Odaya katılma değil
         connection.on('data', raw => {
             heartbeat.heard(connection.peer);
             const message = parseToOwner(raw);
@@ -246,7 +254,8 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         connections.forEach(connection => connection.send({ type: 'state', room, phaseMsLeft } satisfies ToPlayer));
         session.room = room;
         session.phaseEndsAt = phaseEndsAt(phaseMsLeft, now);
-        feed.update();
+        feedViewer.update();
+        feedBroadcaster.update();
         session.onChange();
         send(recorder.observe(room, now));
     }
@@ -276,7 +285,9 @@ export async function joinRoom(
 
     return new Promise((resolve, reject) => {
         const connection = peer.connect(ID_PREFIX + code, { reliable: true });
-        const feed = new LiveFeed(peer, peer.id, () => session.room);
+        const feedLink = { peer, me: peer.id, room: () => session.room };
+        const feedViewer = new FeedViewer(feedLink);
+        const feedBroadcaster = new FeedBroadcaster(feedLink);
         let joined = false;
 
         const session: RoomSession = {
@@ -288,7 +299,8 @@ export async function joinRoom(
             onClosed: () => {},
             onReaction: () => {},
             leave: () => shutdown(),
-            feed,
+            feedViewer,
+            feedBroadcaster,
             setAvatar: value => connection.send({ type: 'avatar', value } satisfies ToOwner),
             react: reaction => connection.send({ type: 'react', reaction } satisfies ToOwner),
             completeLeg: legMs => connection.send({ type: 'legDone', legMs } satisfies ToOwner),
@@ -310,7 +322,8 @@ export async function joinRoom(
             closed = true;
             heartbeat.stop();
             window.removeEventListener('pagehide', shutdown);
-            feed.close();
+            feedViewer.close();
+            feedBroadcaster.close();
             peer.destroy();
         };
         const close = (reason: string) => {
@@ -341,7 +354,8 @@ export async function joinRoom(
             if (message.type === 'reaction') return void (joined && session.onReaction(message.from, message.reaction));
             session.room = message.room;
             session.phaseEndsAt = phaseEndsAt(message.phaseMsLeft, Date.now());
-            feed.update();
+            feedViewer.update();
+            feedBroadcaster.update();
             if (joined) return session.onChange();
             joined = true;
             heartbeat.watch(connection.peer);

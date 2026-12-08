@@ -1,7 +1,7 @@
 // Maç ekranındaki Canlı Yayın penceresi (.scratch/canli-yayin/issues/03).
 //
 // Yarış sırasında, oynamayan Oyuncuya Takımının (İzleyiciye seçtiği Takımın) o an oynayan Oyuncusunun Mini Oyununu
-// gösterir. Kimin izlendiğine ve görüntüye session.feed (LiveFeed) karar verir; bu sınıf yalnızca çizer.
+// gösterir. Kimin izlendiğine ve görüntüye session.feedViewer karar verir; bu sınıf yalnızca çizer.
 //  - Başlık: Takım renginde şerit, görüntüsü gösterilen Oyuncunun Avatarı, adı ve Mini Oyunu.
 //    İzleyici için Takım düğmeleri; herkes için kapatma düğmesi.
 //  - Görüntü yoksa (bot oynuyor, bağlantı kuruluyor ya da kurulamadı) yedek görünüm: Avatar, Mini Oyun ve
@@ -93,7 +93,7 @@ export class FeedWindow {
             openAt.w,
             FEED_OPEN_H,
             up('▶ Canlı Yayını aç'),
-            () => session.feed.setOff(false),
+            () => session.feedViewer.setOff(false),
             { size: 20 }
         )
             .setVisible(false)
@@ -105,7 +105,7 @@ export class FeedWindow {
      * Yayın kapalıysa ve açılabilirse "aç" düğmesi, yoksa 0. Sütunlar yalnızca bu yer kalmıyorsa kısalır.
      */
     minHeight(): number {
-        if (this.session.feed.target !== null) return FEED_MIN_H;
+        if (this.session.feedViewer.target !== null) return FEED_MIN_H;
         return this.offersOpen() ? FEED_OPEN_H : 0;
     }
 
@@ -115,12 +115,12 @@ export class FeedWindow {
      * yok sayılır.
      */
     layout(area: Rect) {
-        this.rect = this.session.feed.target !== null ? fitFeed(area) : null;
+        this.rect = this.session.feedViewer.target !== null ? fitFeed(area) : null;
     }
 
     /** Görüntünün ortası ve genişliği: Tepkiler pencerenin üstünde de uçuşsun diye. Pencere yoksa null. */
     reactionSpot(): { x: number; y: number } | null {
-        if (!this.rect || !this.session.feed.target) return null;
+        if (!this.rect || !this.session.feedViewer.target) return null;
         return {
             x: this.rect.x + PAD + REACTION_INSET.x + Math.random() * (this.rect.w - 2 * PAD - 2 * REACTION_INSET.x),
             y: this.rect.y + FEED_HEAD + REACTION_INSET.top
@@ -130,16 +130,16 @@ export class FeedWindow {
     // Canlı Yayın kapalı ve açılsa bir şey gösterecek mi (yarış sürüyor, bu Oyuncu oynamıyor, Takımı elenmemiş)?
     // Öyleyse pencere yerine "aç" düğmesi durur.
     private offersOpen(): boolean {
-        const { feed, room, myId } = this.session;
+        const { feedViewer, room, myId } = this.session;
         const me = playerById(room, myId);
         const myTeamOut = isTeamOut(room.match, teamOf(room, myId));
-        return room.match?.phase === 'racing' && feed.off && !isRunning(room.match, myId) && !myTeamOut && !!me;
+        return room.match?.phase === 'racing' && feedViewer.off && !isRunning(room.match, myId) && !myTeamOut && !!me;
     }
 
     /** Her karede çağrılır. Ucuzdur: yalnızca durum değişince yeniden çizer. */
     update() {
-        const { feed, room, myId } = this.session;
-        const view = this.rect ? feedView(room, myId, feed) : null;
+        const { feedViewer, room, myId } = this.session;
+        const view = this.rect ? feedView(room, myId, feedViewer) : null;
 
         this.openButton.setVisible(this.offersOpen());
 
@@ -156,7 +156,7 @@ export class FeedWindow {
             this.key = key;
             this.redraw(view);
         }
-        this.showStream(view ? feed.stream : null);
+        this.showStream(view ? feedViewer.stream : null);
         if (this.bar && view) this.bar.fill.setSize(Math.max(0, this.bar.width * view.progress), this.bar.fill.height);
     }
 
@@ -213,7 +213,7 @@ export class FeedWindow {
             const zone = add(
                 scene.add.zone(bx, buttonY, size, size).setOrigin(0).setInteractive({ useHandCursor: true })
             );
-            zone.on('pointerdown', () => this.session.feed.chooseTeam(teamId));
+            zone.on('pointerdown', () => this.session.feedViewer.chooseTeam(teamId));
         });
         const close = add(
             label(scene, x + w - CLOSE.labelRight, headMidY, '✕', CLOSE.size, { head: true, color: hex(PANEL) })
@@ -231,7 +231,7 @@ export class FeedWindow {
         );
         closeZone.on('pointerover', () => close.setColor(hex(TRACK)));
         closeZone.on('pointerout', () => close.setColor(hex(PANEL)));
-        closeZone.on('pointerdown', () => this.session.feed.setOff(true));
+        closeZone.on('pointerdown', () => this.session.feedViewer.setOff(true));
 
         if (view.stream) return;
         this.drawFallback(add, view, player, color);

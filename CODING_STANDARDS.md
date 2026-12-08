@@ -31,7 +31,7 @@ adı parantez içindedir.
 
 1. **Ayarlanabilir veriyi üst seviyede tut (Keep configurable data at high levels).** Süreler, limitler ve
    eşikler dosyanın başında adlandırılmış sabit olarak durur, iş mantığının içine gömülmez.
-   Örnek: `LiveFeed.ts`'deki `LINGER_MS`, `MAX_BITRATE`.
+   Örnek: `feedLink.ts`'deki `LINGER_MS`, `FeedBroadcaster.ts`'deki `MAX_BITRATE`.
 2. **Tekrarlanan tip ayrımında çok biçimlilik kullan (Prefer polymorphism to if/else or switch/case).** Aynı
    "hangi tür?" ayrımı birden çok yerde tekrarlanıyorsa davranış o türlerin kendisine taşınır. TypeScript'te bir
    birleşik tip (discriminated union) üzerinde, tek yerde ve eksiksiz yapılan `switch` kabul edilir.

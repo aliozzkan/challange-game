@@ -34,15 +34,18 @@ export class FeedViewer {
     private request: FeedRequest | null = null; // şu anki hedeften istek
     private previous: FeedRequest | null = null; // Devirde: yenisi gelene kadar gösterilen eski Canlı Yayın
     private closed = false;
+    private readonly listeners = new Set<() => void>();
 
-    /** @param onChange target, stream ya da streamFrom değişince çağrılır. */
-    constructor(
-        private readonly link: FeedLink,
-        private readonly onChange: () => void
-    ) {
+    constructor(private readonly link: FeedLink) {
         link.peer.on('call', call => {
             if (isFeedConnection(call)) this.answer(call);
         });
+    }
+
+    /** listener, target, stream ya da streamFrom değişince çağrılır. Dönen fonksiyon aboneliği bitirir. */
+    subscribe(listener: () => void): () => void {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
     }
 
     /** Kimi izliyorum; null: kimseyi. */
@@ -98,7 +101,11 @@ export class FeedViewer {
         if (handover) this.keepUntilReplaced(this.request!);
         else this.stopWatching();
         if (target?.live) this.ask(target.runner, 0);
-        this.onChange();
+        this.changed();
+    }
+
+    private changed() {
+        this.listeners.forEach(listener => listener());
     }
 
     // Eski görüntü, yenisi gelene ya da eski oynayan kapatana kadar kalır.
@@ -108,7 +115,7 @@ export class FeedViewer {
         previous.timer = setTimeout(() => {
             if (this.previous === previous) {
                 this.dropPrevious();
-                this.onChange();
+                this.changed();
             }
         }, PREVIOUS_KEPT_MS);
         this.previous = previous;
@@ -137,7 +144,7 @@ export class FeedViewer {
             request.tries = 0;
             request.stream = stream;
             this.dropPrevious(); // Devir tamamlandı: eski görüntü artık gerekmez
-            this.onChange();
+            this.changed();
         });
         call.on('close', () => this.lost(request));
     }
@@ -145,12 +152,12 @@ export class FeedViewer {
     private lost(request: FeedRequest) {
         if (request === this.previous) {
             this.dropPrevious();
-            return this.onChange();
+            return this.changed();
         }
         if (request !== this.request) return;
         const hadPicture = !!request.stream;
         this.retry(request);
-        if (hadPicture) this.onChange();
+        if (hadPicture) this.changed();
     }
 
     // Kopan ya da kurulamayan bağlantıyı bir süre sonra yeniden dene. Bekleme her denemede uzar; denemeler
