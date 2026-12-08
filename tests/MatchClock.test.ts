@@ -13,12 +13,12 @@ import { GAME_POOL, roomWithTeams } from './fixtures.ts';
 function clockedRoom(t: TestContext) {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const room = roomWithTeams([['owner'], ['p1']]);
-    const changed = t.mock.fn(() => clock.sync());
+    const changed = t.mock.fn(() => clock.sync(Date.now()));
     const schedule = t.mock.fn((ms: number, run: () => void) => void setTimeout(run, ms));
     const clock: MatchClock = new MatchClock(room, { schedule, onChange: changed });
     const change = (action: (room: RoomState) => unknown) => {
         action(room);
-        clock.sync();
+        clock.sync(Date.now());
     };
     return { room, change, changed, schedule, tick: (ms: number) => t.mock.timers.tick(ms) };
 }

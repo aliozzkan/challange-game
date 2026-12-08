@@ -80,7 +80,6 @@ export class Match extends Scene {
     private breakLabel!: GameObjects.Text;
     private breakLeft!: GameObjects.Text;
     private breakFill!: GameObjects.Rectangle;
-    private breakEnds = 0;
     private breakTotal = 1;
 
     private readonly memory: MatchScreenMemory;
@@ -192,7 +191,7 @@ export class Match extends Scene {
             // Yalnızca yarış panosu her değişiklikte yeniden çizilir; diğer görünümler bir kez çizilip canlandırılır.
             if (stage === 'racing') this.build(match, stage, false);
         }
-        this.drawBreak(stage);
+        this.drawBreak(match, stage);
         this.feedWindow.update();
 
         this.feedback.setVisible(stage === 'matchOver');
@@ -331,29 +330,25 @@ export class Match extends Scene {
     }
 
     // Tur arası süresi: Tur Sonu ile başlar ve Tur Açılışının sonuna (yarışın başlamasına) kadar tek çubuk olarak akar.
-    // Maçın son Turunda çubuk Maç sonuna kadar akar.
+    // Maçın son Turunda çubuk Maç sonuna kadar akar. Bitişi Oda Sahibinin saati belirler (breakEndsAt).
     private startBreak(match: MatchSnapshot, stage: Stage, previous: ViewKey | null) {
-        const now = Date.now();
         if (stage === 'finalRound') {
             this.breakTotal = ROUND_END_MS;
-            this.breakEnds = now + ROUND_END_MS;
             this.breakLabel.setText(up('Maç sonucu'));
         } else if (stage === 'roundOver') {
             this.breakTotal = ROUND_END_MS + ROUND_INTRO_MS;
-            this.breakEnds = now + this.breakTotal;
             this.breakLabel.setText(up(`Sıradaki Tur: ${match.round + 1}`));
         } else if (stage === 'roundIntro') {
             if (!followsRoundEnd(previous, viewKeyOf(match, stage))) this.breakTotal = ROUND_INTRO_MS;
-            this.breakEnds = now + ROUND_INTRO_MS;
             this.breakLabel.setText(up('Yarış başlıyor'));
         }
     }
 
-    private drawBreak(stage: Stage) {
-        const inBreak = stage === 'roundOver' || stage === 'roundIntro' || stage === 'finalRound';
-        this.breakBar.setVisible(inBreak);
-        if (!inBreak) return;
-        const left = Math.max(0, this.breakEnds - Date.now());
+    private drawBreak(match: MatchSnapshot, stage: Stage) {
+        const endsAt = this.memory.breakEndsAt(match, stage, this.session.phaseEndsAt);
+        this.breakBar.setVisible(endsAt !== null);
+        if (endsAt === null) return;
+        const left = Math.max(0, endsAt - Date.now());
         this.breakFill.setSize(AREA_W * Math.min(1, left / this.breakTotal), 10);
         this.breakLeft.setText(up(`${Math.ceil(left / 1000)} sn`));
     }
@@ -466,9 +461,14 @@ export class Match extends Scene {
             this.keep(label(this, AREA_MID, 594, rules, 22, { wrap: AREA_W - 40 }));
         }
 
-        // 3-2-1: Tur Açılışının son üç saniyesi. BAŞLA, yarış başlayınca (Oda Sahibinin işaretiyle) gelir.
-        [3, 2, 1].forEach(count =>
-            this.later(ROUND_INTRO_MS - count * 1000, () => {
+        // 3-2-1: Tur Açılışının (Oda Sahibinin saatiyle) son üç saniyesi; vakti geçmiş sayı gösterilmez. BAŞLA, yarış
+        // başlayınca (Oda Sahibinin işaretiyle) gelir.
+        const endsAt = this.session.phaseEndsAt;
+        if (endsAt === null) return;
+        [3, 2, 1].forEach(count => {
+            const delay = endsAt - count * 1000 - Date.now();
+            if (delay < 0) return;
+            this.later(delay, () => {
                 play('countdown');
                 const number = this.keep(
                     label(this, AREA_MID, 340, String(count), 200, { head: true, shadow: true, color: hex(ALERT) })
@@ -480,8 +480,8 @@ export class Match extends Scene {
                     duration: 900,
                     ease: 'Quad.easeIn'
                 });
-            })
-        );
+            });
+        });
     }
 
     // Yarış: sağda Takım sütunları. Sütunlar aşağıdan yukarı tırmanır: 1. Etap altta, bitiş üstte.

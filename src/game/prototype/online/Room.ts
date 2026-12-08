@@ -35,6 +35,11 @@ export interface RoomSession {
     readonly owner?: OwnerControls;
     /** Odanın o anki hâli: Oyuncular ve Takımlar. */
     room: RoomSnapshot;
+    /**
+     * Süren Tur Açılışının ya da Tur Sonunun bu cihazın saatiyle bittiği an (epoch ms); başka aşamada null. Süreyi
+     * Oda Sahibi sayar (MatchClock); ekranın ara çubuğu ve 3-2-1'i buna göre zamanlanır.
+     */
+    phaseEndsAt: Ms | null;
     onChange: () => void;
     /** Oda, Oyuncu leave() çağırmadan kapanınca çağrılır (Oda Sahibi ayrıldı, bağlantı koptu). */
     onClosed: (reason: string) => void;
@@ -77,6 +82,11 @@ export interface OwnerControls {
 function randomCode() {
     const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
     return Array.from({ length: CODE_LENGTH }, () => letters[randomBelow(letters.length)]).join('');
+}
+
+// Oda Sahibinin saydığı kalan süreyi bu cihazın saatine çevirir; mesajın yoldaki süresi kadar geç biter.
+function phaseEndsAt(phaseMsLeft: Ms | null, now: Ms): Ms | null {
+    return phaseMsLeft === null ? null : now + phaseMsLeft;
 }
 
 // Tanıştırıcı sunucuya bağlanır.
@@ -130,6 +140,7 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         code,
         myId: peer.id,
         room: state.snapshot(),
+        phaseEndsAt: null,
         onChange: () => {},
         onClosed: () => {},
         onReaction: () => {},
@@ -227,15 +238,17 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         if (state.completeLeg(playerId, legMs)) broadcast();
     }
 
-    // Odanın her değişikliği buradan geçer: herkese yayılır, kaydedilir ve Maçın zamanlı adımları kurulur.
+    // Odanın her değişikliği buradan geçer: Maçın zamanlı adımları kurulur, herkese yayılır ve kaydedilir.
     function broadcast() {
+        const now = Date.now();
         const room = state.snapshot();
-        connections.forEach(connection => connection.send({ type: 'state', room } satisfies ToPlayer));
+        const phaseMsLeft = clock.sync(now);
+        connections.forEach(connection => connection.send({ type: 'state', room, phaseMsLeft } satisfies ToPlayer));
         session.room = room;
+        session.phaseEndsAt = phaseEndsAt(phaseMsLeft, now);
         feed.update();
         session.onChange();
-        send(recorder.observe(room, Date.now()));
-        clock.sync();
+        send(recorder.observe(room, now));
     }
 
     // İki kez çağrılsa da sorun olmaz.
@@ -270,6 +283,7 @@ export async function joinRoom(
             code,
             myId: peer.id,
             room: { id: '', players: [], teams: [], startProblem: null, targetScore: 0, match: null },
+            phaseEndsAt: null,
             onChange: () => {},
             onClosed: () => {},
             onReaction: () => {},
@@ -326,6 +340,7 @@ export async function joinRoom(
             if (message.type === 'rejected') return fail('Oda dolu.');
             if (message.type === 'reaction') return void (joined && session.onReaction(message.from, message.reaction));
             session.room = message.room;
+            session.phaseEndsAt = phaseEndsAt(message.phaseMsLeft, Date.now());
             feed.update();
             if (joined) return session.onChange();
             joined = true;

@@ -59,7 +59,11 @@ test('İlerleme, Avatar ve Tepki mesajları sayı taşımıyorsa yok sayılır',
 
 test('Oyuncu Odanın durumunu yalnızca durum mesajından alır', () => {
     const room = { id: 'oda', players: [], teams: [], startProblem: null, targetScore: 5, match: null };
-    assert.deepEqual(parseToPlayer({ type: 'state', room }), { type: 'state', room });
+    assert.deepEqual(parseToPlayer({ type: 'state', room, phaseMsLeft: null }), {
+        type: 'state',
+        room,
+        phaseMsLeft: null
+    });
     assert.equal(parseToPlayer({ type: 'state' }), null);
     assert.equal(parseToPlayer({ type: 'state', room: null }), null);
 });

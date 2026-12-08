@@ -3,7 +3,8 @@
 // Hangi aşamanın çizileceği, hangi sesin çalınacağı ve Mini Oyunun geri sayımı burada karar verilir; ekran yalnızca
 // çizer. Ağ ya da ekran kodu yok (ADR 0001).
 
-import { COUNTDOWN_MS, ROUND_END_MS, type MatchPhase, type MatchSnapshot } from './MatchState.ts';
+import { COUNTDOWN_MS, ROUND_END_MS, ROUND_INTRO_MS, type MatchPhase, type MatchSnapshot } from './MatchState.ts';
+import type { Ms } from './domain.ts';
 import type { Card } from '../picker/LegHost.ts';
 import { currentLeg, legToPlayNow, type LegToPlay } from './legs.ts';
 import type { LegResultCard } from './matchCards.ts';
@@ -68,6 +69,23 @@ export class MatchScreenMemory {
         if (match.endReason !== 'target_reached') return match.phase;
         if (!this.finalRoundSince.has(match.id)) this.finalRoundSince.set(match.id, now);
         return this.finalRoundEnded(match, now) ? 'matchOver' : 'finalRound';
+    }
+
+    /**
+     * Tur arası çubuğunun bittiği an (epoch ms): Tur Sonu ve Tur Açılışında yarışın başlaması, Final Turunda Maç
+     * sonucu. Tur arası değilse ya da bitiş bilinmiyorsa null.
+     * @param phaseEndsAt Oda Sahibinin saydığı Tur Açılışının ya da Tur Sonunun bu cihazın saatiyle bitişi
+     *   (RoomSession.phaseEndsAt). Final Turunu Oda Sahibi saymaz: o, bu cihazda ilk gösterildiği andan sayılır.
+     */
+    breakEndsAt(match: MatchSnapshot, stage: Stage, phaseEndsAt: Ms | null): Ms | null {
+        if (stage === 'finalRound') {
+            const since = this.finalRoundSince.get(match.id);
+            return since === undefined ? null : since + ROUND_END_MS;
+        }
+        if (phaseEndsAt === null) return null;
+        if (stage === 'roundOver') return phaseEndsAt + ROUND_INTRO_MS;
+        if (stage === 'roundIntro') return phaseEndsAt;
+        return null;
     }
 
     private finalRoundEnded(match: MatchSnapshot, now: number) {

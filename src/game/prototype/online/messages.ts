@@ -18,9 +18,13 @@ export type ToOwner =
     | { type: 'react'; reaction: number }
     | { type: 'ping' };
 
-/** Oda Sahibinden Oyunculara giden mesajlar. reaction: Oda Sahibinin süzüp yaydığı Tepki. */
+/**
+ * Oda Sahibinden Oyunculara giden mesajlar. reaction: Oda Sahibinin süzüp yaydığı Tepki. state: phaseMsLeft süren
+ * Tur Açılışının ya da Tur Sonunun bitmesine Oda Sahibinin saatiyle kalan süre (başka aşamada null); Odanın durumuna
+ * değil mesaja ait, çünkü gönderildiği ana görelidir: alan onu geldiği anda kendi saatine çevirir.
+ */
 export type ToPlayer =
-    | { type: 'state'; room: RoomSnapshot }
+    | { type: 'state'; room: RoomSnapshot; phaseMsLeft: Ms | null }
     | { type: 'reaction'; from: PlayerId; reaction: ReactionIndex }
     | { type: 'rejected' }
     | { type: 'ping' };
@@ -60,7 +64,12 @@ export function parseToPlayer(raw: unknown): ToPlayer | null {
             return { type: raw.type };
         case 'state':
             // Odanın durumunu Oda Sahibinin kendi RoomState'i üretir; içi alan alan doğrulanmaz.
-            return isRecord(raw.room) ? { type: 'state', room: raw.room as RoomSnapshot } : null;
+            if (!isRecord(raw.room)) return null;
+            return {
+                type: 'state',
+                room: raw.room as RoomSnapshot,
+                phaseMsLeft: typeof raw.phaseMsLeft === 'number' ? raw.phaseMsLeft : null
+            };
         case 'reaction':
             if (typeof raw.from !== 'string' || typeof raw.reaction !== 'number') return null;
             return { type: 'reaction', from: raw.from, reaction: raw.reaction };
