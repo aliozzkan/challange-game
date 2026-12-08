@@ -8,10 +8,14 @@ export type MeasureRecord = { type: string } & Record<string, unknown>;
 
 export type RecorderContext = {
     roomId: string;
-    version: string;                          // oyunun sürümü
-    countdownMs: number;                      // Mini Oyun başlamadan önceki geri sayım
-    deviceOf: (peerId: string) => string;     // Oyuncunun anonim cihaz kimliği
-    isBot: (peerId: string) => boolean;       // geliştirme botu mu
+    /** Oyunun sürümü. */
+    version: string;
+    /** Mini Oyun başlamadan önceki geri sayım. */
+    countdownMs: number;
+    /** Oyuncunun anonim cihaz kimliği. */
+    deviceOf: (peerId: string) => string;
+    /** Geliştirme botu mu. */
+    isBot: (peerId: string) => boolean;
 };
 
 // Bir Takımın şu an oynanan Etabı: kimde ve Oda Sahibinin saatine göre ne zamandan beri.
@@ -37,12 +41,12 @@ export class Recorder {
         return [{ type: 'room_opened', room: this.ctx.roomId, owner: this.ctx.deviceOf(ownerId), at: now, version: this.ctx.version }];
     }
 
-    // Oda kapanıyor (Oda Sahibi ayrıldı).
+    /** Oda kapanıyor (Oda Sahibi ayrıldı). */
     closed (now: number): MeasureRecord[] {
         return [{ type: 'room_closed', room: this.ctx.roomId, at: now, maxPlayers: this.maxPlayers }];
     }
 
-    // Odanın yeni hâli: bir öncekine göre ne değiştiyse onun kayıtları.
+    /** Odanın yeni hâli: bir öncekine göre ne değiştiyse onun kayıtları. */
     observe (room: RoomSnapshot, now: number): MeasureRecord[] {
         const records: MeasureRecord[] = [];
         const playerRecord = (type: string, id: string) => ({ type, room: this.ctx.roomId, player: this.ctx.deviceOf(id), at: now });

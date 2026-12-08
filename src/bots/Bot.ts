@@ -8,9 +8,12 @@ import { AVATAR_COUNT } from '../game/prototype/online/avatars';
 import { REACTIONS } from '../game/prototype/online/reactions';
 
 export type BotOptions = {
-    minSeconds: number;   // bir Etabı en az bu kadar saniyede bitirir
-    maxSeconds: number;   // en çok bu kadar saniyede bitirir
-    flakiness: number;    // 0 ile 1 arası: bir Etabın ortasında Odadan kopma ihtimali
+    /** Bir Etabı en az bu kadar saniyede bitirir. */
+    minSeconds: number;
+    /** Bir Etabı en çok bu kadar saniyede bitirir. */
+    maxSeconds: number;
+    /** 0 ile 1 arası: bir Etabın ortasında Odadan kopma ihtimali. */
+    flakiness: number;
 };
 
 const PROGRESS_EVERY_MS = 250;
@@ -25,7 +28,8 @@ const legKey = (match: MatchSnapshot, race: TeamRace) => `${match.round}:${race.
 
 export class Bot {
     status = 'Bağlanmadı';
-    detail = '';      // örn. "1. Etap · Hızlı Yazma · %40"
+    /** Örn. "1. Etap · Hızlı Yazma · %40"; Etap oynamıyorsa boş. */
+    detail = '';
     private session: RoomSession | null = null;
     private code = '';
     private stopped = false;
@@ -40,10 +44,11 @@ export class Bot {
     private timers: ReturnType<typeof setTimeout>[] = [];
     private ticker: ReturnType<typeof setInterval> | null = null;
 
+    /** @param changed Durumu değişince çağrılır; sayfa kendini yeniler. */
     constructor (
         readonly name: string,
         private readonly options: BotOptions,
-        private readonly changed: () => void,        // durumu değişince sayfa kendini yeniler
+        private readonly changed: () => void,
         private readonly log: (text: string) => void
     ) {}
 
@@ -66,7 +71,7 @@ export class Bot {
         }
     }
 
-    // Botu tamamen durdurur (sayfadaki "Durdur" düğmesi).
+    /** Botu tamamen durdurur: bekleyen yeniden katılma da iptal olur. */
     stop () {
         this.stopped = true;
         this.cancelLeg();

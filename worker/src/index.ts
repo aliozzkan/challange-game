@@ -12,7 +12,8 @@ import { panel } from './panel';
 export interface Env {
     DB: D1Database;
     ALLOWED_ORIGINS: string;
-    PANEL_KEY?: string;   // ölçüm paneli şifresi (secret); tanımlı değilse panel verisi kapalı
+    /** Ölçüm paneli şifresi (secret); tanımlı değilse panel verisi kapalı. */
+    PANEL_KEY?: string;
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -132,7 +133,7 @@ const EVENTS: Record<string, { fields: Fields; build: Build }> = {
     }
 };
 
-// Kaydı denetler; sorun varsa açıklamasını döndürür.
+/** Kaydı denetler; geçerliyse null, sorun varsa açıklamasını döndürür. */
 export function problem (value: unknown): string | null {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return 'kayıt bir nesne olmalı';
     const r = value as Rec;

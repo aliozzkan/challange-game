@@ -4,14 +4,16 @@
 import type { MatchSnapshot } from './MatchState.ts';
 import type { RoomSnapshot } from './RoomState.ts';
 
-// off: Oyuncu Canlı Yayını kapattı (cihazda hatırlanır). teamId: İzleyicinin seçtiği Takım; null ise lider.
+/** off: Oyuncu Canlı Yayını kapattı (cihazda hatırlanır). teamId: İzleyicinin seçtiği Takım; null ise lider. */
 export type FeedPrefs = { off: boolean; teamId: number | null };
 
-// İzlenen: hangi Takımın hangi Oyuncusu. live false ise o Oyuncunun Canlı Yayını olamaz (ör. bot);
-// ekran yine onu gösterir ama bağlantı kurulmaz.
+/**
+ * İzlenen: hangi Takımın hangi Oyuncusu. live false ise o Oyuncunun Canlı Yayını olamaz (ör. bot);
+ * ekran yine onu gösterir ama bağlantı kurulmaz.
+ */
 export type WatchTarget = { teamId: number; runner: string; live: boolean };
 
-// Bu Oyuncu şu an kimi izlemeli? Kimseyi izlemiyorsa null.
+/** Bu Oyuncu şu an kimi izlemeli? Kimseyi izlemiyorsa null. */
 export function watchTarget (room: RoomSnapshot, me: string, prefs: FeedPrefs): WatchTarget | null {
     if (prefs.off) return null;
     // Canlı Yayın yalnızca yarış sırasında var; Tur Açılışında, Tur Sonunda ve Maç sonunda herkes aynı ekranı görür.
@@ -34,14 +36,16 @@ function leader (match: MatchSnapshot): number | null {
     return alive.reduce((best, r) => (match.scores[r.teamId] > match.scores[best.teamId] ? r : best)).teamId;
 }
 
-// Bu Oyuncu şu an bir Etabın Mini Oyununu oynuyor mu (yarış sürüyor ve elenmemiş bir Takımın sırası onda)?
+/** Bu Oyuncu şu an bir Etabın Mini Oyununu oynuyor mu (yarış sürüyor ve elenmemiş bir Takımın sırası onda)? */
 export function isRunning (room: RoomSnapshot, playerId: string): boolean {
     const match = room.match;
     return match?.phase === 'racing' && match.races.some(race => race.runner === playerId && !race.out);
 }
 
-// Bu Oyuncunun isteği hiç kabul edilebilir mi? Rakip Takımlar birbirinin Canlı Yayınını görmez; Takım arkadaşı ve
-// İzleyici kabul edilir. Sıranın gelip gelmediğine bakmaz: istek, Etap başlamadan da gelebilir ve bekletilir.
+/**
+ * Bu Oyuncunun isteği hiç kabul edilebilir mi? Rakip Takımlar birbirinin Canlı Yayınını görmez; Takım arkadaşı ve
+ * İzleyici kabul edilir. Sıranın gelip gelmediğine bakmaz: istek, Etap başlamadan da gelebilir ve bekletilir.
+ */
 export function mayAsk (room: RoomSnapshot, viewer: string, runner: string): boolean {
     const v = room.players.find(p => p.id === viewer);
     const r = room.players.find(p => p.id === runner);
@@ -49,7 +53,7 @@ export function mayAsk (room: RoomSnapshot, viewer: string, runner: string): boo
     return v.teamId === null || v.teamId === r.teamId;
 }
 
-// Oynayan, izlemek isteyen bu Oyuncuya şu an Canlı Yayınını vermeli mi?
+/** Oynayan, izlemek isteyen bu Oyuncuya şu an Canlı Yayınını vermeli mi? */
 export function mayWatch (room: RoomSnapshot, viewer: string, runner: string): boolean {
     return mayAsk(room, viewer, runner) && isRunning(room, runner);
 }

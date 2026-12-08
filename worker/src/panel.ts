@@ -32,7 +32,7 @@ const JSON_HEADERS = {
     'X-Content-Type-Options': 'nosniff'
 };
 
-// Panel isteğiyse cevabı döndürür, değilse null.
+/** Panel isteğiyse cevabı döndürür, değilse null. */
 export async function panel (request: Request, env: PanelEnv): Promise<Response | null> {
     const url = new URL(request.url);
     if (url.pathname !== '/panel' && url.pathname !== '/panel/data') return null;

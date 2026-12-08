@@ -11,9 +11,9 @@ import { COUNTDOWN_MS } from '../online/MatchState';
 import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui';
 
 export const randomBelow = (n: number) => Math.floor(Math.random() * n);
-export const pick = <T>(list: readonly T[]): T => list[randomBelow(list.length)]; // listeden rastgele bir eleman
+export const pick = <T>(list: readonly T[]): T => list[randomBelow(list.length)];
 
-// Listenin karıştırılmış bir kopyası (Fisher–Yates).
+/** Listenin karıştırılmış bir kopyası (Fisher–Yates). */
 export function shuffle<T> (list: readonly T[]): T[] {
     const out = [...list];
     for (let i = out.length - 1; i > 0; i--) {
@@ -24,34 +24,51 @@ export function shuffle<T> (list: readonly T[]): T[] {
 }
 
 const FONT = 'Arial Black';
-export const BOX = 0x3a4152;    // nötr kutu rengi
-export const GREEN = 0x2e7d4f;  // doğru / tamamlandı
-export const YELLOW = 0xffd166; // vurgu
+/** Nötr kutu rengi. */
+export const BOX = 0x3a4152;
+/** Doğru / tamamlandı. */
+export const GREEN = 0x2e7d4f;
+/** Vurgu. */
+export const YELLOW = 0xffd166;
 
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
-// Oyunun üstünde gösterilen kısa kart (ör. Etap Sonucu, "Tur bitti"). ms kadar gösterildikten sonra sonraki sahneye geçilir.
-// color verilirse başlık o renkte bir şeridin üstünde yazılır (Turu aldınız / kaybettiniz).
+/**
+ * Oyunun üstünde gösterilen kısa kart (ör. Etap Sonucu, "Tur bitti").
+ * ms kadar gösterildikten sonra sonraki sahneye geçilir.
+ * color verilirse başlık o renkte bir şeridin üstünde yazılır (Turu aldınız / kaybettiniz).
+ */
 export type Card = { title: string; lines: string[]; ms: number; color?: number };
 
-// Mini Oyun bir Maçın Etabı olarak açıldıysa Maç ekranı ona bunu verir.
-// Mini Oyun Maç hakkında başka hiçbir şey bilmez: bitince done(), her karede exit() sorar.
 // card verilirse oyun bırakılmadan önce o kart gösterilir.
 type NextScene = { key: string; data: object; card?: Card };
+
+/**
+ * Mini Oyun bir Maçın Etabı olarak açıldıysa Maç ekranı ona bunu verir.
+ * Mini Oyun Maç hakkında başka hiçbir şey bilmez: bitince done(), her karede exit() sorar.
+ */
 export type MatchRun = {
-    topInset: number;            // ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi)
-    countdown: boolean;          // false: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar
-    notice?: Card;               // geri sayım sırasında gösterilecek not (ör. Devir olmadıysa önceki Etabın Sonucu)
-    progress (fraction: number): void;   // Etabın ne kadarı bitti (0–1); yarış şeridi için
-    done (legMs: number): NextScene;   // Etap bitti (geri sayımdan sonra legMs sürdü): haber ver, sonra hangi sahneye gidileceğini söyle
-    exit (): NextScene | null;   // null değilse oyun bırakılır (ör. Turu başka Takım kazandı)
+    /** Ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi). */
+    topInset: number;
+    /** false: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar. */
+    countdown: boolean;
+    /** Geri sayım sırasında gösterilecek not (ör. Devir olmadıysa önceki Etabın Sonucu). */
+    notice?: Card;
+    /** Etabın ne kadarı bitti (0–1); yarış şeridi için. */
+    progress (fraction: number): void;
+    /** Etap bitti (geri sayımdan sonra legMs sürdü): haber ver, sonra hangi sahneye gidileceğini söyle. */
+    done (legMs: number): NextScene;
+    /** null değilse oyun bırakılır (ör. Turu başka Takım kazandı). */
+    exit (): NextScene | null;
 };
 
 export abstract class MiniGame extends Scene {
     protected phase: Phase = 'ready';
     protected mistakes = 0;
-    protected buffer = '';   // sayı yazılan oyunlarda o ana kadar yazılan rakamlar
-    protected held = new Set<string>();   // şu an basılı tutulan tuşlar (sürekli hareket eden oyunlar için)
+    /** Sayı yazılan oyunlarda o ana kadar yazılan rakamlar. */
+    protected buffer = '';
+    /** Şu an basılı tutulan tuşlar (sürekli hareket eden oyunlar için). */
+    protected held = new Set<string>();
 
     private startedAt = 0;
     private finishedAt = 0;
@@ -72,16 +89,20 @@ export abstract class MiniGame extends Scene {
     private notice: GameObjects.Container | null = null;
     private cardTimeBar: GameObjects.GameObject[] = [];
 
-    // gameHelp: kurallar. Maç ekranı da okur (Turun ilk Etabını oynayan kuralları Tur Açılışında görür).
+    /** @param gameHelp Kurallar. Maç ekranı da okur (Turun ilk Etabını oynayan kuralları Tur Açılışında görür). */
     constructor (key: string, private gameTitle: string, readonly gameHelp: string) {
         super(key);
     }
 
     // ---- Her oyunun dolduracağı yerler ----
-    protected abstract begin (): void;                         // oyun başlarken: ekranı kur
-    protected setup (): void {}                                // sahne açılırken bir kez (fare dinleme vb.)
-    protected onKey (_key: string, _event: KeyboardEvent): void {} // oyun sırasında basılan her tuş
-    protected tick (): void {}                                 // oyun sırasında her kare
+    /** Oyun başlarken: ekranı kur. */
+    protected abstract begin (): void;
+    /** Sahne açılırken bir kez (fare dinleme vb.). */
+    protected setup (): void {}
+    /** Oyun sırasında basılan her tuş. */
+    protected onKey (_key: string, _event: KeyboardEvent): void {}
+    /** Oyun sırasında her kare. */
+    protected tick (): void {}
 
     init (data: { match?: MatchRun }) {
         this.matchRun = data.match ?? null;
@@ -236,12 +257,14 @@ export abstract class MiniGame extends Scene {
 
     protected get playing () { return this.phase === 'playing'; }
 
-    // Son kareden bu yana geçen süre (saniye). Hareketi kare hızından bağımsız yapmak için: konum += hız * dt.
-    // rawDelta: Phaser'ın yumuşatmadığı gerçek süre; kare hızı düşen bilgisayarda oyun ağır çekime girmesin.
-    // Sekme arka planda kalınca dev bir sıçrama olmasın diye üstten sınırlı.
+    /**
+     * Son kareden bu yana geçen süre (saniye). Hareketi kare hızından bağımsız yapmak için: konum += hız * dt.
+     * rawDelta: Phaser'ın yumuşatmadığı gerçek süre; kare hızı düşen bilgisayarda oyun ağır çekime girmesin.
+     * Sekme arka planda kalınca dev bir sıçrama olmasın diye üstten sınırlı.
+     */
     protected get dt () { return Math.min(this.game.loop.rawDelta, 50) / 1000; }
 
-    // Oyunun eklediği nesneyi kaydeder; clear() çağrılınca hepsi silinir.
+    /** Oyunun eklediği nesneyi kaydeder; clear() çağrılınca hepsi silinir. */
     protected track<T extends GameObjects.GameObject> (obj: T): T {
         this.items.push(obj);
         return obj;
@@ -264,7 +287,7 @@ export abstract class MiniGame extends Scene {
         return this.track(this.add.circle(x, y, radius, color));
     }
 
-    // Nesneyi tıklanabilir yapar. Oyun kilitliyken ya da bitmişken tıklamalar yok sayılır.
+    /** Nesneyi tıklanabilir yapar. Oyun kilitliyken ya da bitmişken tıklamalar yok sayılır. */
     protected click (obj: GameObjects.GameObject, action: () => void) {
         obj.setInteractive({ useHandCursor: true });
         obj.on('pointerdown', () => { if (this.playing) action(); });
@@ -279,7 +302,7 @@ export abstract class MiniGame extends Scene {
         this.titleText.setText(up(value));
     }
 
-    // Yanlış: başarısızlık yok, ama ekran sarsılır ve oyun kısa süre kilitlenir.
+    /** Yanlış: başarısızlık yok, ama ekran sarsılır ve oyun kısa süre kilitlenir. */
     protected miss (lockMs = 700) {
         this.mistakes++;
         this.cameras.main.shake(120, 0.008);
@@ -297,7 +320,7 @@ export abstract class MiniGame extends Scene {
         this.showCard('Bitti!', `Süre: ${time}   ·   Yanlış: ${this.mistakes}\n\nMenü: ESC`, 'Tekrar: BOŞLUK');
     }
 
-    // Rakam yazılan oyunlar için: cevap kadar rakam yazılınca kendiliğinden kontrol eder (ENTER gerekmez).
+    /** Rakam yazılan oyunlar için: cevap kadar rakam yazılınca kendiliğinden kontrol eder (ENTER gerekmez). */
     protected typeDigits (key: string, answer: string, shown: GameObjects.Text, right: () => void, wrong?: () => void) {
         if (key === 'Backspace') this.buffer = this.buffer.slice(0, -1);
         else if (/^[0-9]$/.test(key)) this.buffer += key;

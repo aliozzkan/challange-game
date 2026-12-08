@@ -7,7 +7,7 @@ import type { PixelArt } from './avatars.ts';
 
 export const REACTION_PALETTE: Record<string, string> = { r: '#ff4d2e', y: '#ffd23f', k: '#3a2200', w: '#ffffff', b: '#4ec3ff' };
 
-// 8×8 piksel ikonlar; sırası klavyedeki 1–6 tuşlarıdır.
+/** 8×8 piksel ikonlar; sırası klavyedeki 1–6 tuşlarıdır. */
 export const REACTIONS: PixelArt[] = [
     { name: 'Ateş', palette: REACTION_PALETTE, rows: ['...r....', '..rr..r.', '..rrr.rr', '.rryrrrr', '.ryyyrr.', 'rryyyyrr', 'ryyyyyyr', '.rryyrr.'] },
     { name: 'Sevgi', palette: REACTION_PALETTE, rows: ['.rr..rr.', 'rrrrrrrr', 'rwrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...', '........'] },
@@ -20,7 +20,7 @@ export const REACTIONS: PixelArt[] = [
 export const isReaction = (value: unknown): value is number =>
     typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < REACTIONS.length;
 
-// Yarış sırasında o an Mini Oyun oynayan Oyuncu Tepki gönderemez: Tepki, bekleyenlerin ve İzleyicilerin işidir.
+/** Yarış sırasında o an Mini Oyun oynayan Oyuncu Tepki gönderemez: Tepki, bekleyenlerin ve İzleyicilerin işidir. */
 export function canReact (match: MatchSnapshot | null, playerId: string): boolean {
     if (!match || match.phase !== 'racing') return true;
     return !match.races.some(race => !race.out && race.runner === playerId);
@@ -28,7 +28,7 @@ export function canReact (match: MatchSnapshot | null, playerId: string): boolea
 
 export const REACTION_EVERY_MS = 1500;
 
-// Oyuncu başına en fazla 1 Tepki / 1,5 saniye. Oda Sahibi sınırı aşan Tepkiyi yaymaz.
+/** Oyuncu başına en fazla 1 Tepki / REACTION_EVERY_MS. Oda Sahibi sınırı aşan Tepkiyi yaymaz. */
 export class ReactionGate {
     private last = new Map<string, number>();
 

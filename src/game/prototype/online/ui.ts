@@ -9,33 +9,43 @@ import { AVATAR_COUNT, AVATARS, isAvatar, PIXEL_BASE, type PixelArt } from './av
 import { REACTIONS } from './reactions';
 import { isMuted, setMuted } from './sound';
 
-// Bir Oyuncunun Avatarının ekrandaki yeri (Tepkiler onun üstünde uçuşur).
+/** Bir Oyuncunun Avatarının ekrandaki yeri (Tepkiler onun üstünde uçuşur). */
 export type Spot = { x: number; y: number };
 
 // ---- Palet ----
-export const BG = 0xf2ead3;      // zemin
-export const PANEL = 0xfffaf0;   // kutu içi
-export const HOVER = 0xfff1c2;   // üstüne gelinen düğme, vurgulu kutu
-export const TRACK = 0xd8cfb4;   // boş kulvar ve çubuk
-export const DIM = 0xe2d9bf;     // pasif kutu
-export const INK = 0x1b1b1b;     // çerçeve ve yazı
-export const MUTED = 0x6b6355;   // ikincil yazı, İzleyici çerçevesi
-export const ACCENT = 0xc98a00;  // vurgu (sarı-altın)
-export const ALERT = 0xd7263d;   // uyarı (kırmızı)
-export const GOOD = 0x1e9e4a;    // olumlu (yeşil)
+/** zemin */
+export const BG = 0xf2ead3;
+/** kutu içi */
+export const PANEL = 0xfffaf0;
+/** üstüne gelinen düğme, vurgulu kutu */
+export const HOVER = 0xfff1c2;
+/** boş kulvar ve çubuk */
+export const TRACK = 0xd8cfb4;
+/** pasif kutu */
+export const DIM = 0xe2d9bf;
+/** çerçeve ve yazı */
+export const INK = 0x1b1b1b;
+/** ikincil yazı, İzleyici çerçevesi */
+export const MUTED = 0x6b6355;
+/** vurgu (sarı-altın) */
+export const ACCENT = 0xc98a00;
+/** uyarı (kırmızı) */
+export const ALERT = 0xd7263d;
+/** olumlu (yeşil) */
+export const GOOD = 0x1e9e4a;
 export const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
-// Takım id'si bu listedeki sırasıdır: Kırmızı, Mavi, Yeşil, Sarı.
+/** Takım id'si bu listedeki sırasıdır: Kırmızı, Mavi, Yeşil, Sarı. */
 export const TEAM_COLORS = [0xd7263d, 0x1b65d4, 0x1e9e4a, 0xe4a400];
 export const teamColor = (teamId: number | null | undefined) => teamId == null ? MUTED : TEAM_COLORS[teamId] ?? MUTED;
 
 export const HEAD = 'Tiny5';
 export const BODY = '"Jersey 10"';
 
-// Türkçe büyük harf: i → İ, ı → I.
+/** Türkçe büyük harf: i → İ, ı → I. */
 export const up = (value: string) => value.toLocaleUpperCase('tr');
 
-// 4235 ms → "4,2 SN"
+/** 4235 ms → "4,2 SN" */
 export const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} SN`;
 
 // ---- Piksel dokular ----
@@ -55,7 +65,7 @@ function pixelTexture (scene: Scene, key: string, art: PixelArt, base: Record<st
     scene.textures.addCanvas(key, canvas)?.setFilter(Textures.FilterMode.NEAREST);
 }
 
-// Avatar ve Tepki dokularını bir kez üretir. Her ekran create() başında çağırır (ikinci çağrı hiçbir şey yapmaz).
+/** Avatar ve Tepki dokularını bir kez üretir. Her ekran create() başında çağırır (ikinci çağrı hiçbir şey yapmaz). */
 export function prepareArt (scene: Scene) {
     AVATARS.forEach((art, i) => pixelTexture(scene, `avatar-${i}`, art, PIXEL_BASE));
     REACTIONS.forEach((art, i) => pixelTexture(scene, `reaction-${i}`, art));
@@ -77,13 +87,19 @@ const CROWN: PixelArt = { name: 'Taç', palette: { y: '#e4a400', r: '#d7263d', k
 // ---- Yazı ----
 export type TextOptions = {
     color?: string;
-    head?: boolean;                  // başlık fontu (Tiny5)
-    origin?: [number, number];       // varsayılan ortası
-    shadow?: boolean;                // sert siyah gölge (renkli zemin ya da renkli yazı)
-    title?: boolean;                 // krem zemindeki ekran başlığı: siyah yazı, altın sarısı sert gölge
+    /** başlık fontu (Tiny5) */
+    head?: boolean;
+    /** varsayılan ortası */
+    origin?: [number, number];
+    /** sert siyah gölge (renkli zemin ya da renkli yazı) */
+    shadow?: boolean;
+    /** krem zemindeki ekran başlığı: siyah yazı, altın sarısı sert gölge */
+    title?: boolean;
     align?: 'left' | 'center' | 'right';
-    wrap?: number;                   // bu genişlikte satır kaydır
-    keepCase?: boolean;              // büyük harfe çevirme (ör. link)
+    /** bu genişlikte satır kaydır */
+    wrap?: number;
+    /** büyük harfe çevirme (ör. link) */
+    keepCase?: boolean;
 };
 
 export function label (scene: Scene, x: number, y: number, value: string, size: number, options: TextOptions = {}) {
@@ -107,13 +123,16 @@ export function label (scene: Scene, x: number, y: number, value: string, size: 
 export const FADE_MS = 200;
 const leaving = new WeakSet<Scene>();
 
-// Sahne açılırken create() içinde çağrılır.
+/** Sahne açılırken create() içinde çağrılır. */
 export function enterScene (scene: Scene) {
     leaving.delete(scene);
     scene.cameras.main.fadeIn(FADE_MS, 27, 27, 27);
 }
 
-// Sahneden kararak çıkar. before, yeni sahne açılmadan hemen önce çalışır. Çıkış başladıysa sonraki çağrılar yok sayılır.
+/**
+ * Sahneden kararak çıkar. Çıkış başladıysa sonraki çağrılar yok sayılır.
+ * @param before yeni sahne açılmadan hemen önce çalışır.
+ */
 export function leaveScene (scene: Scene, key: string, data: object = {}, before?: () => void) {
     if (leaving.has(scene)) return;
     leaving.add(scene);
@@ -131,7 +150,7 @@ export function slideIn (scene: Scene, target: GameObjects.Container) {
     scene.tweens.add({ targets: target, x: { from: 40, to: 0 }, alpha: { from: 0, to: 1 }, duration: FADE_MS + 100, ease: 'Quad.easeOut' });
 }
 
-// Kendiliğinden geçen ekranlarda kalan süre: soldan sağa dolu, süre bittikçe kısalan çubuk. x, y sol üst köşe.
+/** Kendiliğinden geçen ekranlarda kalan süre: soldan sağa dolu, süre bittikçe kısalan çubuk. x, y sol üst köşe. */
 export function timeBar (scene: Scene, x: number, y: number, w: number, ms: number, height = 8) {
     const track = scene.add.rectangle(x, y, w, height, TRACK).setOrigin(0);
     const fill = scene.add.rectangle(x, y, w, height, INK).setOrigin(0);
@@ -142,7 +161,7 @@ export function timeBar (scene: Scene, x: number, y: number, w: number, ms: numb
 // ---- Kutu ----
 export type BoxOptions = { fill?: number; border?: number; shadow?: number; line?: number };
 
-// Graphics'e çerçeveli, gölgeli bir kutu çizer. x, y sol üst köşe.
+/** Graphics'e çerçeveli, gölgeli bir kutu çizer. x, y sol üst köşe. */
 export function drawBox (g: GameObjects.Graphics, x: number, y: number, w: number, h: number, options: BoxOptions = {}) {
     const { fill = PANEL, border = INK, shadow = 6, line = 4 } = options;
     if (shadow) g.fillStyle(INK).fillRect(x + shadow, y + shadow, w, h);
@@ -158,7 +177,7 @@ export function box (scene: Scene, x: number, y: number, w: number, h: number, o
 // ---- Düğme ----
 export type ButtonOptions = { fill?: number; color?: string; size?: number; enabled?: boolean; head?: boolean };
 
-// Ortası (x, y) olan bir düğme. Pasifken soluk görünür ve tıklanmaz.
+/** Ortası (x, y) olan bir düğme. Pasifken soluk görünür ve tıklanmaz. */
 export function button (scene: Scene, x: number, y: number, w: number, h: number, value: string, onClick: () => void, options: ButtonOptions = {}) {
     const enabled = options.enabled ?? true;
     const fill = enabled ? options.fill ?? PANEL : DIM;
@@ -177,7 +196,7 @@ export function button (scene: Scene, x: number, y: number, w: number, h: number
 }
 
 // ---- Avatar ----
-// Ortası (x, y), kenarı size olan çerçeveli Avatar. Çerçeve Takımın rengi; İzleyicide nötr.
+/** Ortası (x, y), kenarı size olan çerçeveli Avatar. Çerçeve Takımın rengi; İzleyicide nötr. */
 export function avatar (scene: Scene, x: number, y: number, index: number, size: number, frame = INK) {
     const line = Math.max(2, Math.round(size / 14));
     const g = scene.add.graphics();
@@ -192,7 +211,7 @@ export function avatar (scene: Scene, x: number, y: number, index: number, size:
 // ---- Etap Sonucu rozeti ----
 const MEDAL_COLORS = [0xe4a400, 0xb8bec6, 0xc07a3a];   // altın, gümüş, bronz
 
-// 1., 2., 3. için madalya; daha geride rozet yok (null).
+/** 1., 2., 3. için madalya; daha geride rozet yok (null). */
 export function medal (scene: Scene, x: number, y: number, rank: number, radius = 11) {
     if (rank < 1 || rank > 3) return null;
     const g = scene.add.graphics();
@@ -203,7 +222,8 @@ export function medal (scene: Scene, x: number, y: number, rank: number, radius 
     return scene.add.container(x, y, [g, text]);
 }
 
-// ---- Ses düğmesi: her ekranın köşesinde ----
+// ---- Ses düğmesi ----
+/** Her ekranın köşesinde. */
 export function soundButton (scene: Scene, x: number, y: number, origin: [number, number] = [0, 1]) {
     const w = 118;
     const h = 34;
@@ -217,14 +237,14 @@ export function soundButton (scene: Scene, x: number, y: number, origin: [number
 }
 
 // ---- Tepki ----
-// Tepki ikonu (x, y)'den yukarı süzülüp kaybolur. Ses yok.
+/** Tepki ikonu (x, y)'den yukarı süzülüp kaybolur. Ses yok. */
 export function floatReaction (scene: Scene, x: number, y: number, reaction: number, scale = 4) {
     const icon = scene.add.image(x + (Math.random() * 16 - 8), y, `reaction-${reaction}`).setScale(scale).setDepth(60);
     scene.tweens.add({ targets: icon, y: y - 70, alpha: 0, duration: 1600, ease: 'Quad.easeOut', onComplete: () => icon.destroy() });
     return icon;
 }
 
-// Ortası (x, y) olan Tepki çubuğu: 1–6 tuşları ve tıklanabilir düğmeler.
+/** Ortası (x, y) olan Tepki çubuğu: 1–6 tuşları ve tıklanabilir düğmeler. */
 export function reactionBar (scene: Scene, x: number, y: number, onPick: (reaction: number) => void) {
     const size = 46;
     const gap = 10;
@@ -250,7 +270,7 @@ export function reactionBar (scene: Scene, x: number, y: number, onPick: (reacti
 // ---- Bu cihazda seçilen Avatar ----
 const AVATAR_KEY = 'challange-race-avatar';
 
-// İlk ziyarette rastgele bir Avatar verilir ve hatırlanır.
+/** İlk ziyarette rastgele bir Avatar verilir ve hatırlanır. */
 export function savedAvatar (): number {
     try {
         const stored = localStorage.getItem(AVATAR_KEY);

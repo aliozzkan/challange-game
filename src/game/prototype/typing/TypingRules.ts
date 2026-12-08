@@ -18,7 +18,8 @@ export function isCharacterKey (key: string): boolean {
 
 export class TypingRules {
     readonly text: string;
-    position = 0;      // sıradaki yazılacak harfin yeri
+    /** Sıradaki yazılacak harfin yeri. */
+    position = 0;
     mistakeCount = 0;
 
     constructor (
@@ -36,8 +37,10 @@ export class TypingRules {
         return this.text[this.position];
     }
 
-    // Oyuncu bir tuşa bastığında çağrılır. Mini Oyunda başarısız olunmaz:
-    // yanlış harf yalnızca sayılır ve imleç ilerlemez; doğru harfi basana kadar aynı yerde kalınır.
+    /**
+     * Oyuncu bir tuşa bastığında çağrılır. Mini Oyunda başarısız olunmaz:
+     * yanlış harf yalnızca sayılır ve imleç ilerlemez; doğru harfi basana kadar aynı yerde kalınır.
+     */
     type (key: string): 'correct' | 'wrong' | 'ignored' {
         if (this.isFinished) return 'ignored';
         if (!isCharacterKey(key)) return 'ignored';

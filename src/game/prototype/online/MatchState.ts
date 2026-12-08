@@ -5,23 +5,33 @@
 //  - Turu kazanan Takım her zaman 1 Sayı alır (hıza göre artan Sayı henüz yok).
 //  - Tur Süresi, Maç Süresi ve Final Turu yok; Maç yalnızca Hedef Sayıyla biter.
 
-// Bir Takımın o Turdaki yarışı.
+/** Bir Takımın o Turdaki yarışı. */
 export type TeamRace = {
     teamId: number;
-    order: string[];   // Oyuncuların bu Turdaki Etap sırası (her Tur karıştırılır)
-    leg: number;       // Takımın şu an oynadığı Etabın sırası (0'dan başlar)
-    runner: string;    // o Etabı şu an oynayan Oyuncu
-    progress: number;  // oynanan Etabın ne kadarı bitti: 0 ile 1 arası. Yalnızca gösterim içindir.
-    out: boolean;      // Takım Maçtan elendi: bağlı hiçbir Oyuncusu kalmadı. Bir daha Tur oynamaz, Sayısı kalır.
+    /** Oyuncuların bu Turdaki Etap sırası (her Tur karıştırılır). */
+    order: string[];
+    /** Takımın şu an oynadığı Etabın sırası (0'dan başlar). */
+    leg: number;
+    /** O Etabı şu an oynayan Oyuncu. */
+    runner: string;
+    /** Oynanan Etabın ne kadarı bitti: 0 ile 1 arası. Yalnızca gösterim içindir. */
+    progress: number;
+    /** Takım Maçtan elendi: bağlı hiçbir Oyuncusu kalmadı. Bir daha Tur oynamaz, Sayısı kalır. */
+    out: boolean;
 };
 
-// Tamamlanan bir Etap. ms: Oyuncunun kendi cihazında ölçüp bildirdiği Etap Süresi (ADR 0002 eki);
-// bilinmiyorsa null ve o Etap Etap Sonucu sıralamasına girmez.
+/**
+ * Tamamlanan bir Etap. ms: Oyuncunun kendi cihazında ölçüp bildirdiği Etap Süresi (ADR 0002 eki);
+ * bilinmiyorsa null ve o Etap Etap Sonucu sıralamasına girmez.
+ */
 export type LegRecord = { leg: number; teamId: number; player: string; ms: number | null };
 
-// Etap Sonucu: Takımın o Etaptaki Oyuncusu, aynı Etabı tamamlayan rakip Takımların Oyuncuları arasında Etap
-// Süresine göre kaçıncı. rivals: Etap Süresi bilinen, o Etabı tamamlamış rakip sayısı (0 ise "şimdilik 1." ya da
-// "rakipler yetişemedi"). ms verilirse kayıttaki süre yerine o kullanılır (Oda Sahibine henüz ulaşmamış bir bitiş).
+/**
+ * Etap Sonucu: Takımın o Etaptaki Oyuncusu, aynı Etabı tamamlayan rakip Takımların Oyuncuları arasında Etap
+ * Süresine göre kaçıncı. rivals: Etap Süresi bilinen, o Etabı tamamlamış rakip sayısı (0 ise "şimdilik 1." ya da
+ * "rakipler yetişemedi").
+ * @param ms Verilirse kayıttaki süre yerine o kullanılır (Oda Sahibine henüz ulaşmamış bir bitiş).
+ */
 export function legResult (legs: LegRecord[], leg: number, teamId: number, ms?: number): { rank: number | null; rivals: number } {
     const mine = ms ?? legs.find(l => l.leg === leg && l.teamId === teamId)?.ms ?? null;
     const rivals = legs.filter(l => l.leg === leg && l.teamId !== teamId && l.ms !== null);
@@ -29,35 +39,43 @@ export function legResult (legs: LegRecord[], leg: number, teamId: number, ms?: 
     return { rank: 1 + rivals.filter(l => l.ms! < mine).length, rivals: rivals.length };
 }
 
-// roundIntro: Tur Açılışı (Etap sırası tanıtılıyor, yarış henüz başlamadı). racing: yarış sürüyor.
-// roundOver: Tur Sonu (Turu kimin aldığı duyuruluyor). matchOver: Maç bitti.
+/**
+ * roundIntro: Tur Açılışı (Etap sırası tanıtılıyor, yarış henüz başlamadı). racing: yarış sürüyor.
+ * roundOver: Tur Sonu (Turu kimin aldığı duyuruluyor). matchOver: Maç bitti.
+ */
 export type MatchPhase = 'roundIntro' | 'racing' | 'roundOver' | 'matchOver';
 
 export type MatchSnapshot = {
-    id: string;                       // Maçın kimliği; ölçüm kayıtları ve Geri Bildirim bu kimlikle bağlanır
+    /** Maçın kimliği; ölçüm kayıtları ve Geri Bildirim bu kimlikle bağlanır. */
+    id: string;
     targetScore: number;
     round: number;
-    games: string[];                  // her Etabın Mini Oyunu; bütün Takımlar için aynı
+    /** Her Etabın Mini Oyunu; bütün Takımlar için aynı. */
+    games: string[];
     races: TeamRace[];
-    scores: Record<number, number>;   // Takım id'si → Sayı
+    /** Takım id'si → Sayı. */
+    scores: Record<number, number>;
     phase: MatchPhase;
     roundWinner: number | null;
     winner: number | null;
-    legs: LegRecord[];                // süren Turda tamamlanan Etaplar (Etap Sonucu için)
-    legKing: LegKing | null;          // şu ana kadarki Etap Kralı (ya da Kralları); birincilik yoksa null
+    /** Süren Turda tamamlanan Etaplar (Etap Sonucu için). */
+    legs: LegRecord[];
+    /** Şu ana kadarki Etap Kralı (ya da Kralları); birincilik yoksa null. */
+    legKing: LegKing | null;
 };
 
-// Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Berabere kalanların hepsi Etap Kralıdır.
+/** Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Berabere kalanların hepsi Etap Kralıdır. */
 export type LegKing = { players: string[]; firsts: number };
 
-// Maçta her Etabın Mini Oyunu başlamadan önceki geri sayım (kuralı okuma süresi). Etap Süresine dahil değildir.
+/** Maçta her Etabın Mini Oyunu başlamadan önceki geri sayım (kuralı okuma süresi). Etap Süresine dahil değildir. */
 export const COUNTDOWN_MS = 3000;
 
-// Tur Açılışının ve Tur Sonunun süresi. İkisini de Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır.
+/** Tur Açılışının süresi. Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır. */
 export const ROUND_INTRO_MS = 5000;
+/** Tur Sonunun süresi. Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır. */
 export const ROUND_END_MS = 5000;
 
-// Kısa, rastgele bir kimlik (Oda ve Maç kayıtları için). crypto.randomUUID her yerde yok (yalnızca https).
+/** Kısa, rastgele bir kimlik (Oda ve Maç kayıtları için). crypto.randomUUID her yerde yok (yalnızca https). */
 export function randomId () {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
@@ -97,8 +115,10 @@ export class MatchState {
         return out;
     }
 
-    // Yeni Tur: Etapların Mini Oyunları seçilir ve her Takımın Oyuncu sırası karıştırılır.
-    // Tur, Tur Açılışıyla başlar; yarış beginRace() ile başlar.
+    /**
+     * Yeni Tur: Etapların Mini Oyunları seçilir ve her Takımın Oyuncu sırası karıştırılır.
+     * Tur, Tur Açılışıyla başlar; yarış beginRace() ile başlar.
+     */
     startRound () {
         this.round++;
         this.phase = 'roundIntro';
@@ -137,15 +157,17 @@ export class MatchState {
         this.winner = alive[0]?.teamId ?? null;
     }
 
-    // Tur Açılışı bitti: yarış başlar. Tur Açılışında değilse false döner.
+    /** Tur Açılışı bitti: yarış başlar. Tur Açılışında değilse false döner. */
     beginRace (): boolean {
         if (this.phase !== 'roundIntro') return false;
         this.phase = 'racing';
         return true;
     }
 
-    // Bir Oyuncu Etabını bitirdi. Geçerli değilse (sırası değilse, Tur bittiyse) false döner.
-    // legMs: Oyuncunun ölçtüğü Etap Süresi; geçerli değilse Etap yine tamamlanır ama sıralamaya girmez.
+    /**
+     * Bir Oyuncu Etabını bitirdi. Geçerli değilse (sırası değilse, Tur bittiyse) false döner.
+     * @param legMs Oyuncunun ölçtüğü Etap Süresi; geçerli değilse Etap yine tamamlanır ama sıralamaya girmez.
+     */
     completeLeg (playerId: string, legMs?: number): boolean {
         if (this.phase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
@@ -178,8 +200,10 @@ export class MatchState {
         }
     }
 
-    // Etabı oynayan Oyuncu Odadan çıktıysa Etabı bağlı bir Takım arkadaşı devralır.
-    // Takımda kimse kalmadıysa Takım elenir.
+    /**
+     * Etabı oynayan Oyuncu Odadan çıktıysa Etabı bağlı bir Takım arkadaşı devralır.
+     * Takımda kimse kalmadıysa Takım elenir.
+     */
     playerLeft (playerId: string) {
         this.races.forEach(race => {
             if (race.runner !== playerId) return;
@@ -190,8 +214,10 @@ export class MatchState {
         this.eliminateEmptyTeams();
     }
 
-    // Oyuncu Etabının içinde ne kadar ilerlediğini bildirdi. Kazananı etkilemez; yarış şeridi bunu gösterir.
-    // Durum değiştiyse true döner.
+    /**
+     * Oyuncu Etabının içinde ne kadar ilerlediğini bildirdi. Kazananı etkilemez; yarış şeridi bunu gösterir.
+     * Durum değiştiyse true döner.
+     */
     setProgress (playerId: string, value: number): boolean {
         if (this.phase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);

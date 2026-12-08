@@ -9,14 +9,17 @@ import { ACCENT, avatar, drawBox, GOOD, hex, HOVER, INK, label, MUTED, PANEL, ty
 const ROW_GAP = 8;
 const MIN_ROW_HEIGHT = 70;   // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk
 
-// Skor Tablosunun yüksekliği (altına başka bir şey çizmek için).
+/** Skor Tablosunun yüksekliği (altına başka bir şey çizmek için). */
 export const scoreboardHeight = (teams: number, rowHeight: number) => 34 + teams * (Math.max(MIN_ROW_HEIGHT, rowHeight) + ROW_GAP);
 
 export type ScoreboardOptions = {
     rowHeight?: number;
-    // Tur Sonu: before Turdan önceki Sayılar, winner Turu alan Takım. Satırlar önce eski Sayılarla çizilir,
-    // delay ms sonra kazanılan Sayı eklenir ve sıra değiştiyse satırlar yer değiştirir.
+    /**
+     * Tur Sonu: Turdan önceki Sayılar. Satırlar önce eski Sayılarla çizilir,
+     * delay ms sonra kazanılan Sayı eklenir ve sıra değiştiyse satırlar yer değiştirir.
+     */
     before?: Record<number, number>;
+    /** Tur Sonu: Turu alan Takım. */
     winner?: number | null;
     delay?: number;
 };
@@ -38,7 +41,10 @@ const gapText = (scores: Record<number, number>, ids: number[], id: number) => {
     return gap === 0 ? 'LİDER' : `-${gap}`;
 };
 
-// (x, y) sol üst köşe, w genişlik. Çizilen nesneleri ve Avatarların ekrandaki yerlerini (Tepkiler için) döner.
+/**
+ * (x, y) sol üst köşe. Çizilen nesneleri ve Avatarların ekrandaki yerlerini (Tepkiler için) döner.
+ * @param w genişlik
+ */
 export function scoreboard (scene: Scene, x: number, y: number, w: number, room: RoomSnapshot, myId: string, options: ScoreboardOptions = {}) {
     const match = room.match;
     const objects: GameObjects.GameObject[] = [];

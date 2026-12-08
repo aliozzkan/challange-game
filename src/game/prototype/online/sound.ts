@@ -59,8 +59,8 @@ export function play (name: SoundName) {
     try { SOUNDS[name](); } catch { /* ses çalınamadıysa oyun sürer */ }
 }
 
-// Sıran geldi: sekme arka plandaysa başlık Oyuncu sekmeye dönene kadar yanıp söner. Ses kapalıyken de çalışır.
 let blinking = false;
+/** Sıran geldi: sekme arka plandaysa başlık Oyuncu sekmeye dönene kadar yanıp söner. Ses kapalıyken de çalışır. */
 export function alertTurn () {
     if (!document.hidden || blinking) return;
     blinking = true;

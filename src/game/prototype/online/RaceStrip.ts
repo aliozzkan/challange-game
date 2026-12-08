@@ -10,7 +10,8 @@ import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room';
 import { ACCENT, avatar, enterScene, floatReaction, hex, INK, label, MUTED, PANEL, prepareArt, soundButton, teamColor, TRACK } from './ui';
 
-export const STRIP_HEIGHT = 88;   // şeridin yüksekliği; Mini Oyun bunun altına sığdırılır
+/** Mini Oyun bunun altına sığdırılır. */
+export const STRIP_HEIGHT = 88;
 const TRACK_LEFT = 300;
 const TRACK_RIGHT = 770;
 const MID_Y = STRIP_HEIGHT / 2 - 2;  // "Bitiş" ve izlenme sayacının dikey ortası

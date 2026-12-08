@@ -1,8 +1,7 @@
 // Avatar havuzu (GLOSSARY: Avatar). Her Avatar kodla çizilen 12×12 piksel bir resimdir; dosya yoktur.
 // Bu dosyada yalnızca veri var (Phaser yok), böylece Oda kuralları ve testler de kullanabilir.
-//
-// Satırlarda: '.' boş, o dış çizgi, a ana renk, b ikinci renk, r vurgu, w beyaz, k koyu.
 
+/** Satırlarda (rows): '.' boş, o dış çizgi, a ana renk, b ikinci renk, r vurgu, w beyaz, k koyu. */
 export type PixelArt = { name: string; palette: Record<string, string>; rows: string[] };
 
 export const PIXEL_BASE: Record<string, string> = { o: '#1a1a2e', w: '#ffffff', k: '#1a1a2e' };

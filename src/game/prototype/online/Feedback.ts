@@ -11,7 +11,8 @@ import { deviceId, sendNow, VERSION } from './Measure';
 import type { MeasureRecord } from './Recorder';
 import { button as uiButton } from './ui';
 
-export type FeedbackPlace = { room?: string; match?: string };   // Geri Bildirimin verildiği Oda ve Maç (varsa)
+/** Geri Bildirimin verildiği Oda ve Maç (varsa) */
+export type FeedbackPlace = { room?: string; match?: string };
 type PlayedGame = { key: string; name: string };
 
 const MAX_TEXT = 1000;
@@ -103,7 +104,10 @@ function openDialog (kind: Kind, title: string, intro: string, body: HTMLElement
     panel.querySelector('textarea')?.focus();
 }
 
-// Açık pencereyi kapatır. kind verilirse yalnızca o türdeyse kapatır.
+/**
+ * Açık pencereyi kapatır.
+ * @param kind verilirse yalnızca o türdeyse kapatır.
+ */
 export function close (kind?: Kind) {
     if (!open || (kind && open.kind !== kind)) return;
     open.overlay.remove();
@@ -122,7 +126,7 @@ function feedbackRecord (kind: 'match_end' | 'free', place: FeedbackPlace, extra
     };
 }
 
-// Maç sonu: puan, yazı ve oynanan Mini Oyunlar. Hepsi isteğe bağlı.
+/** Maç sonu: puan, yazı ve oynanan Mini Oyunlar. Hepsi isteğe bağlı. */
 export function openMatchFeedback (place: { room: string; match: string }, games: PlayedGame[]) {
     let rating = 0;
     const votes = new Map<string, 1 | -1>();
@@ -170,7 +174,7 @@ export function openMatchFeedback (place: { room: string; match: string }, games
     });
 }
 
-// Her an: serbest yazı (öneri, hata bildirimi).
+/** Her an: serbest yazı (öneri, hata bildirimi). */
 export function openFreeFeedback (place: FeedbackPlace) {
     const text = textArea('Öneri, beğendiğin ya da beğenmediğin bir şey, karşılaştığın bir hata…');
     openDialog('free', 'Geri Bildirim', 'Yazdıkların oyunu geliştirmek için okunur. İsim ya da e-posta sorulmaz.', [text], 'Gönder', 'Vazgeç', () => {
@@ -180,7 +184,10 @@ export function openFreeFeedback (place: FeedbackPlace) {
     });
 }
 
-// Ekranın sağ üst köşesine "Geri Bildirim" düğmesi koyar. place: tıklandığı andaki Oda ve Maç.
+/**
+ * Ekranın sağ üst köşesine "Geri Bildirim" düğmesi koyar.
+ * @param place tıklandığı andaki Oda ve Maç.
+ */
 export function feedbackButton (scene: Scene, place: () => FeedbackPlace): GameObjects.Container {
     const button = uiButton(scene, 1004 - 90, 34, 180, 40, 'Geri Bildirim', () => openFreeFeedback(place()), { size: 17 }).setDepth(40);
     // Ekran değişince (ör. Maç başladı) serbest Geri Bildirim kapanır; Maç sonu penceresi Lobiye dönünce de açık kalır.

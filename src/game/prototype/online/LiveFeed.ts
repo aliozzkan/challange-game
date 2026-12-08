@@ -45,11 +45,14 @@ type FeedRequest = {
 
 export class LiveFeed {
     // ---- İzleyen taraf: Maç ekranı (issue 03) bunları okur ----
-    target: WatchTarget | null = null;     // kimi izliyorum; null: kimseyi
-    onChange = () => {};                   // target, stream ya da streamFrom değişince
+    /** Kimi izliyorum; null: kimseyi. */
+    target: WatchTarget | null = null;
+    /** target, stream ya da streamFrom değişince çağrılır. */
+    onChange = () => {};
 
     // ---- Oynayan taraf: yarış şeridi (issue 04) bunları okur ----
-    viewers = 0;                           // Canlı Yayınımı şu an gerçekten alan kişi sayısı
+    /** Canlı Yayınımı şu an gerçekten alan kişi sayısı. */
+    viewers = 0;
     onViewers = () => {};
 
     private prefs: FeedPrefs = { off: loadOff(), teamId: null };
@@ -68,12 +71,12 @@ export class LiveFeed {
         peer.on('call', call => { if (isFeedConnection(call)) this.answer(call); });
     }
 
-    // Ekranda gösterilecek görüntü; yoksa ekran yedek görünümü çizer. Devirde bir süre eski oynayanınki olabilir.
+    /** Ekranda gösterilecek görüntü; yoksa ekran yedek görünümü çizer. Devirde bir süre eski oynayanınki olabilir. */
     get stream (): MediaStream | null {
         return this.request?.stream ?? this.previous?.stream ?? null;
     }
 
-    // stream kimin görüntüsü (Devirde target'tan farklı olabilir).
+    /** stream kimin görüntüsü (Devirde target'tan farklı olabilir). */
     get streamFrom (): string | null {
         if (this.request?.stream) return this.request.runner;
         return this.previous?.stream ? this.previous.runner : null;
@@ -83,20 +86,20 @@ export class LiveFeed {
         return this.prefs.off;
     }
 
-    // Tercih cihazda hatırlanır.
+    /** Tercih cihazda hatırlanır. */
     setOff (off: boolean) {
         this.prefs.off = off;
         try { localStorage.setItem(OFF_KEY, off ? '1' : '0'); } catch { /* gizli sekme: yalnızca bu oturumda */ }
         this.update();
     }
 
-    // İzleyici başka bir Takımın Canlı Yayınına geçer.
+    /** İzleyici başka bir Takımın Canlı Yayınına geçer. */
     chooseTeam (teamId: number) {
         this.prefs.teamId = teamId;
         this.update();
     }
 
-    // Oda her değiştiğinde çağrılır: kimin kimi izleyeceğini yeniden hesaplar, bağlantıları ona göre açıp kapar.
+    /** Oda her değiştiğinde çağrılır: kimin kimi izleyeceğini yeniden hesaplar, bağlantıları ona göre açıp kapar. */
     update () {
         if (this.closed) return;
         const room = this.room();
@@ -202,8 +205,10 @@ export class LiveFeed {
 
     // ---- Oynayan taraf ----
 
-    // Mini Oyun açılırken çağrılır: tuvalin kopyasını Canlı Yayına hazırlar ve bekleyen isteklere yollar.
-    // Etap bitip sıra başkasına geçince update() Canlı Yayını biraz sonra kendiliğinden kapatır.
+    /**
+     * Mini Oyun açılırken çağrılır: tuvalin kopyasını Canlı Yayına hazırlar ve bekleyen isteklere yollar.
+     * Etap bitip sıra başkasına geçince update() Canlı Yayını biraz sonra kendiliğinden kapatır.
+     */
     startFeed (game: Game, topInset: number) {
         if (this.closed) return;
         if (this.source) return this.serve();

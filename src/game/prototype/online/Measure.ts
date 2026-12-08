@@ -13,10 +13,12 @@ const MAX_BATCH = 50;   // Worker'ın bir istekte kabul ettiği en fazla kayıt
 
 export const VERSION = __APP_VERSION__;
 
-// Anonim cihaz kimliği: ilk açılışta rastgele üretilir ve tarayıcıda saklanır. İsim ya da iletişim bilgisi değildir.
-// Tarayıcı saklamaya izin vermiyorsa (gizli pencere vb.) bu oturum için yeni bir kimlik kullanılır.
 const DEVICE_KEY = 'challange-race-cihaz';
 let device: string | null = null;
+/**
+ * Anonim cihaz kimliği: ilk açılışta rastgele üretilir ve tarayıcıda saklanır. İsim ya da iletişim bilgisi değildir.
+ * Tarayıcı saklamaya izin vermiyorsa (gizli pencere vb.) bu oturum için yeni bir kimlik kullanılır.
+ */
 export function deviceId (): string {
     if (device) return device;
     try {
@@ -28,7 +30,7 @@ export function deviceId (): string {
     return device;
 }
 
-// Kayıtları arka planda yollar, sonucunu beklemez.
+/** Kayıtları arka planda yollar, sonucunu beklemez. */
 export function send (records: MeasureRecord[], { closing = false } = {}) {
     if (records.length === 0) return;
     if (!ENABLED) return void console.debug('[ölçüm]', ...records);
@@ -41,7 +43,7 @@ export function send (records: MeasureRecord[], { closing = false } = {}) {
     }
 }
 
-// Kayıtları yollar ve Worker'ın kabul edip etmediğini söyler (Geri Bildirim ekranı "gönderildi" diyebilsin diye).
+/** Kayıtları yollar ve Worker'ın kabul edip etmediğini söyler (Geri Bildirim ekranı "gönderildi" diyebilsin diye). */
 export async function sendNow (records: MeasureRecord[]): Promise<boolean> {
     if (!ENABLED) {
         console.debug('[ölçüm]', ...records);

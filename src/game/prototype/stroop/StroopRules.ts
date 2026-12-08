@@ -5,12 +5,14 @@
 export const STROOP_COLORS = ['KIRMIZI', 'MAVİ', 'YEŞİL', 'SARI'] as const;
 export type StroopColor = (typeof STROOP_COLORS)[number];
 
-// Oyuncuya neyi seçmesi gerektiği söylenir: yazının anlamını mı, yazının boyandığı rengi mi?
+/** Oyuncuya neyi seçmesi gerektiği söylenir: yazının anlamını mı, yazının boyandığı rengi mi? */
 export type AskFor = 'YAZI' | 'RENK';
 
 export interface StroopQuestion {
-    word: StroopColor;  // ekranda yazan kelime, örneğin "MAVİ"
-    ink: StroopColor;   // kelimenin boyandığı renk, örneğin kırmızı
+    /** Ekranda yazan kelime, örneğin "MAVİ". */
+    word: StroopColor;
+    /** Kelimenin boyandığı renk, örneğin kırmızı. */
+    ink: StroopColor;
     askFor: AskFor;
 }
 
@@ -30,8 +32,10 @@ export class StroopRules {
         return this.correctCount >= this.targetCorrect;
     }
 
-    // Oyuncu bir renge bastığında çağrılır. Mini Oyunda başarısız olunmaz:
-    // yanlış cevap yalnızca sayılır, oyuncu aynı soruda kalır.
+    /**
+     * Oyuncu bir renge bastığında çağrılır. Mini Oyunda başarısız olunmaz:
+     * yanlış cevap yalnızca sayılır, oyuncu aynı soruda kalır.
+     */
     answer (choice: StroopColor): 'correct' | 'wrong' {
         const expected = this.current.askFor === 'YAZI' ? this.current.word : this.current.ink;
 

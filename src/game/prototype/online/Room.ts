@@ -22,25 +22,31 @@ const ID_PREFIX = 'challange-race-';
 type ToOwner = { type: 'join'; name: string; avatar?: number; device?: string; bot?: boolean } | { type: 'legDone'; legMs?: number }
     | { type: 'progress'; value: number } | { type: 'avatar'; value: number } | { type: 'react'; reaction: number } | { type: 'ping' };
 
-// Odaya katılan Oyuncunun ölçüm için kimliği. Botlar kendi kimliğini verir (aynı tarayıcıda çalıştıkları için).
+/** Odaya katılan Oyuncunun ölçüm için kimliği. Botlar kendi kimliğini verir (aynı tarayıcıda çalıştıkları için). */
 export type Identity = { device: string; bot: boolean };
 // reaction: Oda Sahibinin süzüp yaydığı Tepki. Odanın durumuna girmez; gelen anda gösterilir ve unutulur.
 type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'reaction'; from: string; reaction: number } | { type: 'rejected' } | { type: 'ping' };
 
 export interface RoomSession {
-    readonly code: string;       // Odanın kısa kodu; linkte bu geçer
+    /** Odanın kısa kodu; linkte bu geçer. */
+    readonly code: string;
     readonly myId: string;
     readonly isOwner: boolean;
-    room: RoomSnapshot;                    // Odanın o anki hâli: Oyuncular ve Takımlar
-    onChange: () => void;                  // Oda değişince çağrılır
-    onClosed: (reason: string) => void;    // Oda kapanınca çağrılır
-    onReaction: (from: string, reaction: number) => void;   // biri (kendisi dahil) Tepki gönderince çağrılır
+    /** Odanın o anki hâli: Oyuncular ve Takımlar. */
+    room: RoomSnapshot;
+    onChange: () => void;
+    onClosed: (reason: string) => void;
+    /** Biri (kendisi dahil) Tepki gönderince çağrılır. */
+    onReaction: (from: string, reaction: number) => void;
     leave (): void;
-    readonly feed: LiveFeed;   // Canlı Yayın: izlediğim yayın ve kendi yayınım
+    /** Canlı Yayın: izlediğim yayın ve kendi yayınım. */
+    readonly feed: LiveFeed;
 
     // Herkeste çalışır; istek Oda Sahibine gider, o kurallara göre uygular.
-    setAvatar (avatar: number): void;   // yalnızca Lobide
-    react (reaction: number): void;     // Tepki; sınırın üstündekiler yayılmaz
+    /** Yalnızca Lobide. */
+    setAvatar (avatar: number): void;
+    /** Tepki; sınırın üstündekiler yayılmaz. */
+    react (reaction: number): void;
 
     // Yalnızca Oda Sahibinde işe yarar; diğer Oyuncularda hiçbir şey yapmaz.
     addTeam (): void;
@@ -50,9 +56,12 @@ export interface RoomSession {
     startMatch (gamePool: string[]): void;
     endMatch (): void;
 
-    // Etabını bitiren Oyuncu bunu çağırır; haber Oda Sahibine gider. legMs: Oyuncunun ölçtüğü Etap Süresi.
+    /**
+     * Etabını bitiren Oyuncu bunu çağırır; haber Oda Sahibine gider.
+     * @param legMs Oyuncunun ölçtüğü Etap Süresi.
+     */
     completeLeg (legMs?: number): void;
-    // Etabın ne kadarının bittiğini bildirir (0 ile 1 arası); yarış şeridinde görünür.
+    /** Etabın ne kadarının bittiğini bildirir (0 ile 1 arası); yarış şeridinde görünür. */
     reportProgress (value: number): void;
 }
 

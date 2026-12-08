@@ -24,11 +24,12 @@ const PAD = 8;
 const RATIO = 340 / 512;                // görüntünün en-boy oranı (LiveFeed: 512 piksel genişlik, şerit kırpılmış)
 const FEED_MIN_VIDEO_H = 200;    // görüntü bundan küçük olmasın
 const FEED_MAX_VIDEO_W = 512;    // görüntü kendi boyutundan büyütülmez
-// Pencerenin en küçük yüksekliği: başlık + görüntü + kenarlar.
+/** Başlık + görüntü + kenarlar. */
 export const FEED_MIN_H = FEED_HEAD + FEED_MIN_VIDEO_H + 2 * PAD;
-export const FEED_OPEN_H = 38;          // Canlı Yayın kapalıyken yerinde duran "aç" düğmesinin yüksekliği
+/** Canlı Yayın kapalıyken yerinde duran "aç" düğmesinin yüksekliği */
+export const FEED_OPEN_H = 38;
 
-// Pencereye verilen alanın içinde görüntünün oranını koruyarak sığan pencere (ortalanmış).
+/** Pencereye verilen alanın içinde görüntünün oranını koruyarak sığan pencere (ortalanmış). */
 export function fitFeed (area: Rect): Rect {
     const videoH = Math.min(area.h - FEED_HEAD - 2 * PAD, (Math.min(area.w, FEED_MAX_VIDEO_W + 2 * PAD) - 2 * PAD) * RATIO);
     const w = Math.round(videoH / RATIO + 2 * PAD);
@@ -51,25 +52,30 @@ export class FeedWindow {
     private shownStream: MediaStream | null = null;
     private openButton: GameObjects.Container;
 
-    // openAt: Canlı Yayın kapalıyken görünen "aç" düğmesinin ortası ve genişliği.
+    /** @param openAt Canlı Yayın kapalıyken görünen "aç" düğmesinin ortası ve genişliği. */
     constructor (private readonly scene: Scene, private readonly session: RoomSession, openAt: { x: number; y: number; w: number }) {
         this.openButton = button(scene, openAt.x, openAt.y, openAt.w, FEED_OPEN_H, up('▶ Canlı Yayını aç'), () => session.feed.setOff(false), { size: 20 })
             .setVisible(false).setDepth(5);
     }
 
-    // Pencerenin yeri; null ise pencere yok. Yarış panosu her çizildiğinde çağrılır.
+    /**
+     * Yarış panosu her çizildiğinde çağrılır.
+     * @param rect Pencerenin yeri; null ise pencere yok.
+     */
     place (rect: Rect | null) {
         this.rect = rect;
     }
 
-    // Görüntünün ortası ve genişliği: Tepkiler pencerenin üstünde de uçuşsun diye. Pencere yoksa null.
+    /** Görüntünün ortası ve genişliği: Tepkiler pencerenin üstünde de uçuşsun diye. Pencere yoksa null. */
     reactionSpot (): { x: number; y: number } | null {
         if (!this.rect || !this.session.feed.target) return null;
         return { x: this.rect.x + PAD + 30 + Math.random() * (this.rect.w - 2 * PAD - 60), y: this.rect.y + FEED_HEAD + 60 };
     }
 
-    // Canlı Yayın kapalı ve açılsa bir şey gösterecek mi (yarış sürüyor, bu Oyuncu oynamıyor, Takımı elenmemiş)?
-    // Öyleyse pencere yerine "aç" düğmesi durur.
+    /**
+     * Canlı Yayın kapalı ve açılsa bir şey gösterecek mi (yarış sürüyor, bu Oyuncu oynamıyor, Takımı elenmemiş)?
+     * Öyleyse pencere yerine "aç" düğmesi durur.
+     */
     offersOpen (): boolean {
         const { feed, room, myId } = this.session;
         const me = room.players.find(p => p.id === myId);
@@ -77,7 +83,7 @@ export class FeedWindow {
         return room.match?.phase === 'racing' && feed.off && !isRunning(room, myId) && !myTeamOut && !!me;
     }
 
-    // Her karede çağrılır. Ucuzdur: yalnızca durum değişince yeniden çizer.
+    /** Her karede çağrılır. Ucuzdur: yalnızca durum değişince yeniden çizer. */
     update () {
         const { feed, room, myId } = this.session;
         const match = room.match;

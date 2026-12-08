@@ -49,7 +49,6 @@ export class Target extends MiniGame {
     }
 }
 
-// 5. Aynısını Seç: döndürülmüş şekillerden aynı olanı bul. Diğer üçü ayna görüntüsü.
 type Cell = [number, number];
 const SHAPES: Cell[][] = [
     [[0, 0], [0, 1], [0, 2], [1, 2]],
@@ -65,6 +64,7 @@ const rotate = (cells: Cell[], turns: number) => {
     return out;
 };
 
+// 5. Aynısını Seç: döndürülmüş şekillerden aynı olanı bul. Diğer üçü ayna görüntüsü.
 export class SameShape extends MiniGame {
     private round = 0;
     private right = 0;
