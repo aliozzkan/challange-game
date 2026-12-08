@@ -2,7 +2,7 @@
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
 import { MAX_PLAYERS, MAX_TARGET_SCORE, MAX_TEAMS, MIN_TARGET_SCORE, MIN_TEAMS } from '../../../shared/limits.ts';
-import { MatchState, randomId, type MatchSnapshot } from './MatchState.ts';
+import { MatchState, randomId, type MatchSnapshot, type RandomSources } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
 
 /**
@@ -39,13 +39,19 @@ export const MAX_NAME_LENGTH = 12;
 export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];
 
 export class RoomState {
-    readonly id = randomId();
+    readonly id: string;
     readonly players: Player[] = [];
     readonly teams: Team[] = [];
     targetScore = 5;
     match: MatchState | null = null;
 
-    constructor(ownerId: string, ownerName: string, ownerAvatar: unknown = 0) {
+    constructor(
+        ownerId: string,
+        ownerName: string,
+        ownerAvatar: unknown = 0,
+        private readonly sources: RandomSources = {}
+    ) {
+        this.id = (sources.newId ?? randomId)();
         this.players.push({
             id: ownerId,
             name: playerName(ownerName, 'Oda Sahibi'),
@@ -104,7 +110,13 @@ export class RoomState {
             id: team.id,
             members: this.players.filter(p => p.teamId === team.id).map(p => p.id)
         }));
-        this.match = new MatchState(teams, gamePool, this.targetScore, id => this.players.some(p => p.id === id));
+        this.match = new MatchState(
+            teams,
+            gamePool,
+            this.targetScore,
+            id => this.players.some(p => p.id === id),
+            this.sources
+        );
         return true;
     }
 

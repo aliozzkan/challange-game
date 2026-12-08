@@ -96,8 +96,14 @@ export function randomId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
 
+/**
+ * Oda ve Maç durumunun rastgelelik kaynakları; testler sabitler. random: Etap sırası ve Mini Oyun seçimi
+ * (varsayılan Math.random). newId: Oda ve Maç kimlikleri (varsayılan randomId).
+ */
+export type RandomSources = { random?: () => number; newId?: () => string };
+
 export class MatchState {
-    readonly id = randomId();
+    readonly id: string;
     round = 0;
     games: string[] = [];
     races: TeamRace[] = [];
@@ -109,14 +115,17 @@ export class MatchState {
     private readonly legCount: number; // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
     private readonly eliminated = new Set<number>(); // elenen Takımların id'leri; Maç boyunca geri gelmez
     private finished: (LegRecord & { round: number })[] = []; // Maç boyunca tamamlanan bütün Etaplar
+    private readonly random: () => number;
 
     constructor(
         private readonly teams: { id: number; members: string[] }[],
         private readonly pool: string[], // Mini Oyun havuzu
         readonly targetScore: number,
         private readonly isConnected: (playerId: string) => boolean,
-        private readonly random: () => number = Math.random
+        { random = Math.random, newId = randomId }: RandomSources = {}
     ) {
+        this.id = newId();
+        this.random = random;
         this.legCount = teams[0].members.length;
         teams.forEach(team => {
             this.scores[team.id] = 0;

@@ -4,31 +4,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { roomWithTeams } from './fixtures.ts';
 import { mayAsk, mayWatch, watchTarget, type FeedPrefs } from '../src/game/prototype/online/feed.ts';
 
 const ON: FeedPrefs = { off: false, teamId: null };
 
 // Kırmızı (0): owner, r2. Mavi (1): b1, b2. İzleyici: s1. green: Yeşil (2) Takımı da olur: g1, g2.
 function room({ race = true, green = false } = {}) {
-    const state = new RoomState('owner', 'Ali', 0);
-    ['r2', 'b1', 'b2', 's1'].forEach(id => state.add(id, id));
-    if (green) {
-        state.addTeam();
-        ['g1', 'g2'].forEach(id => {
-            state.add(id, id);
-            state.assign(id, 2);
-        });
-    }
-    state.assign('owner', 0);
-    state.assign('r2', 0);
-    state.assign('b1', 1);
-    state.assign('b2', 1);
+    const teams = [
+        ['owner', 'r2'],
+        ['b1', 'b2']
+    ];
+    const state = roomWithTeams(green ? [...teams, ['g1', 'g2']] : teams, { spectators: ['s1'] });
     state.startMatch(['Stroop', 'Typing']);
     if (race) state.match!.beginRace();
     return state;
 }
 
-const runnerOf = (state: RoomState, teamId: number) => state.match!.races.find(r => r.teamId === teamId)!.runner;
+const runnerOf = (state: RoomState, teamId: number) =>
+    state.snapshot().match!.races.find(r => r.teamId === teamId)!.runner;
 const waiting = (state: RoomState, teamId: number) =>
     state.snapshot().players.find(p => p.teamId === teamId && p.id !== runnerOf(state, teamId))!.id;
 
@@ -130,14 +124,16 @@ test('Oynayan yayınını Takım arkadaşlarına ve İzleyicilere verir, rakip T
     assert.equal(mayWatch(room1, 'b2', runner), false);
 });
 
-test('Yarış sürmüyorsa ya da istenen Oyuncu artık oynamıyorsa yayın verilmez', () => {
+test('İstenen Oyuncu artık oynamıyorsa yayın verilmez', () => {
     const state = room();
     const first = runnerOf(state, 0);
     const watcher = waiting(state, 0);
     state.match!.completeLeg(first, 4000); // Devir: artık oynayan watcher
     assert.equal(mayWatch(state.snapshot(), watcher, first), false);
     assert.equal(mayWatch(state.snapshot(), first, first), false);
+});
 
+test('Yarış sürmüyorsa yayın verilmez', () => {
     const intro = room({ race: false });
     assert.equal(mayWatch(intro.snapshot(), waiting(intro, 0), runnerOf(intro, 0)), false);
 });

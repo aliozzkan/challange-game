@@ -3,10 +3,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MatchState } from '../src/game/prototype/online/MatchState.ts';
 import { Recorder } from '../src/game/prototype/online/Recorder.ts';
 import { RoomState } from '../src/game/prototype/online/RoomState.ts';
 import { parseRecord, type MeasureRecord } from '../src/shared/measure.ts';
+import { matchOf } from './fixtures.ts';
 
 // Sözleşme testi: Recorder'ın ürettiği her kayıt Worker'ın kabul ettiği biçimdedir. Her senaryonun bütün
 // çıktıları buradan geçer. Testler kayıtların alanlarına türüne bakmadan erişir.
@@ -17,6 +17,8 @@ function accepted(records: MeasureRecord[]): AnyRecord[] {
 }
 
 // İki Takım (Kırmızı 0, Mavi 1), Takım başına iki Oyuncu. Peer kimlikleri p1..p4, cihaz kimlikleri d1..d4.
+// Maç Odadan ayrı kurulur (RoomState.startMatch ile değil): Oyuncuların bağlantısı birlikte kopabilsin diye
+// (leave). Oda yalnızca katılma ve ayrılma kayıtları içindir.
 function setup({
     teams = [
         ['p1', 'p2'],
@@ -34,12 +36,10 @@ function setup({
         isBot: peer => bots.includes(peer)
     });
     const room = new RoomState('owner', 'owner');
-    room.setTargetScore(target);
-    let match: MatchState | null = null;
+    let fixture: ReturnType<typeof matchOf> | null = null;
     let now = 1_800_000_000_000;
 
-    // Maç RoomState.startMatch ile değil start() içinde kurulur; yoksa random dışarıdan verilemez.
-    const snapshot = () => ({ ...room.snapshot(), match: match?.snapshot() ?? null });
+    const snapshot = () => ({ ...room.snapshot(), match: fixture?.match.snapshot() ?? null });
     // Oda yalnızca Oda Sahibiyle açılır; diğerleri hemen ardından katılır.
     const opened = accepted(recorder.opened('owner', snapshot(), now));
     teams.flat().forEach(id => room.add(id, id));
@@ -55,25 +55,26 @@ function setup({
         get now() {
             return now;
         },
-        // Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar.
+        /** Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar. */
         start({ race = true } = {}) {
-            // Etap sırası karıştırılmasın diye random hep 0,999 döner: sıra olduğu gibi kalır.
-            match = new MatchState(
-                teams.map((members, id) => ({ id, members })),
-                ['Stroop', 'Typing', 'Mash'],
-                target,
-                id => room.players.some(p => p.id === id),
-                () => 0.999
-            );
+            fixture = matchOf(teams, { target });
             const records = accepted(recorder.observe(snapshot(), now));
             if (race) {
-                match.beginRace();
-                assert.deepEqual(recorder.observe(snapshot(), now), []);
+                fixture.match.beginRace();
+                recorder.observe(snapshot(), now);
             }
             return records;
         },
         get match() {
-            return match!;
+            return fixture!.match;
+        },
+        /** Oyuncular Odadan birlikte ayrılır: Maç ayrılışları ancak hepsinin bağlantısı koptuktan sonra görür. */
+        leave(...ids: string[]) {
+            ids.forEach(id => {
+                room.remove(id);
+                fixture!.online.delete(id);
+            });
+            ids.forEach(id => fixture!.match.playerLeft(id));
         },
         observe: () => accepted(recorder.observe(snapshot(), now)),
         closed: () => accepted(recorder.closed(now)),
@@ -195,8 +196,7 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     s.match.setProgress('p3', 0.5);
     s.observe();
     s.tick(6000);
-    s.room.remove('p3');
-    s.match.playerLeft('p3');
+    s.leave('p3');
     assert.deepEqual(raceOnly(s.observe()), [
         {
             type: 'leg_ended',
@@ -241,8 +241,7 @@ test('Hedef Sayıya ulaşan Takımla biten Maç, bitiş nedeni ve kazananla kayd
 test('Tek Takım kalınca biten Maçta kalan Takım kazanan kaydedilir, onun süren Etabı da kesilir', () => {
     const s = setup({ teams: [['p1'], ['p3']] });
     s.start();
-    s.room.remove('p3');
-    s.match.playerLeft('p3');
+    s.leave('p3');
     const records = raceOnly(s.observe());
     assert.deepEqual(
         records.map(r => [r.type, r.result ?? r.reason]),
@@ -258,10 +257,7 @@ test('Tek Takım kalınca biten Maçta kalan Takım kazanan kaydedilir, onun sü
 test('Hiç Takım kalmayınca biten Maç kazanansız kaydedilir', () => {
     const s = setup({ teams: [['p1'], ['p3']] });
     s.start();
-    s.room.remove('p1');
-    s.room.remove('p3');
-    s.match.playerLeft('p1');
-    s.match.playerLeft('p3');
+    s.leave('p1', 'p3');
     assert.deepEqual(ended(s.observe()), { type: 'match_ended', match: s.match.id, at: s.now, reason: 'no_team' });
 });
 
@@ -296,7 +292,7 @@ test('Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince, ayrı bir ger
     s.start({ race: false });
     s.tick(5000); // Tur Açılışı
     s.match.beginRace();
-    assert.deepEqual(s.observe(), []);
+    s.observe();
     const raceStart = s.now;
     s.tick(6000);
     s.match.completeLeg('p1');
@@ -312,9 +308,13 @@ test('Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince, ayrı bir ger
     assert.equal(records[2].roundMs, 6000);
 });
 
-test('Odaya katılan ve ayrılan Oyuncular, kapanışta da en kalabalık hâl kaydedilir', () => {
+test('Oda açılınca Oda Sahibinin cihazıyla kaydedilir', () => {
     const s = setup({ teams: [['p1'], ['p3']] });
     assert.deepEqual(s.opened, [{ type: 'room_opened', room: 'room1', owner: 'd0', at: s.now, version: 'v1' }]);
+});
+
+test('Odaya katılan Oyuncular kaydedilir', () => {
+    const s = setup({ teams: [['p1'], ['p3']] });
     assert.deepEqual(s.joined, [
         { type: 'player_joined', room: 'room1', player: 'd1', at: s.now },
         { type: 'player_joined', room: 'room1', player: 'd3', at: s.now }
@@ -322,15 +322,32 @@ test('Odaya katılan ve ayrılan Oyuncular, kapanışta da en kalabalık hâl ka
     s.tick(1000);
     s.room.add('p9', 'p9');
     assert.deepEqual(s.observe(), [{ type: 'player_joined', room: 'room1', player: 'd-p9', at: s.now }]);
+});
+
+test('Odadan ayrılan Oyuncular kaydedilir', () => {
+    const s = setup({ teams: [['p1'], ['p3']] });
     s.tick(1000);
+    s.room.remove('p1');
+    assert.deepEqual(s.observe(), [{ type: 'player_left', room: 'room1', player: 'd1', at: s.now }]);
+});
+
+test('Oda kapanınca en kalabalık hâli kaydedilir', () => {
+    const s = setup({ teams: [['p1'], ['p3']] });
+    s.room.add('p9', 'p9');
+    s.observe();
     s.room.remove('p9');
     s.room.remove('p1');
-    assert.deepEqual(s.observe(), [
-        { type: 'player_left', room: 'room1', player: 'd1', at: s.now },
-        { type: 'player_left', room: 'room1', player: 'd-p9', at: s.now }
-    ]);
+    s.observe();
     s.tick(1000);
     assert.deepEqual(s.closed(), [{ type: 'room_closed', room: 'room1', at: s.now, maxPlayers: 4 }]);
+});
+
+test('Tur Açılışının bitip yarışın başlaması kayıt üretmez', () => {
+    const s = setup();
+    s.start({ race: false });
+    s.tick(5000);
+    s.match.beginRace();
+    assert.deepEqual(s.observe(), []);
 });
 
 test('Bot Oyuncu içeren Maç işaretlenir', () => {
