@@ -193,6 +193,11 @@ export abstract class MiniGame extends Scene {
         return this.held.has(key);
     }
 
+    /** Basılı ok tuşlarından yatay yön: sağ 1, sol -1; ikisi birden ya da hiçbiri basılıysa 0. */
+    protected horizontalInput() {
+        return (this.isHeld('ArrowRight') ? 1 : 0) - (this.isHeld('ArrowLeft') ? 1 : 0);
+    }
+
     /**
      * Son güncellemeden bu yana geçen süre (saniye). Hareketi kare hızından bağımsız yapmak için: konum += hız * dt.
      * Nasıl ölçüldüğü ve neden üstten sınırlı olduğu: frameStepMs.

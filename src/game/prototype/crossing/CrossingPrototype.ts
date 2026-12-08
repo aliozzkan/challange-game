@@ -4,12 +4,17 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
+import { overlaps, type Box } from '../arcade/geometry.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const CELL = 70;
 const COLS = 13; // oyuncunun durabileceği sütun sayısı
 const START_ROW = 6; // 0: karşı kaldırım, 1–5: şeritler, 6: başlangıç kaldırımı
 const GOAL = 3;
+const CAR_H = 44;
+const PLAYER_SIZE = 40;
+// Çarpışmada oyuncu karesinin yarı boyu: çizilen kareden her yanda 2 piksel dar, araca sıyırmak çarpma sayılmaz.
+const PLAYER_HIT_HALF = 18;
 
 // Yukarıdan aşağıya şeritler. speed: piksel/saniye (eksi = sola), gap: iki araç arası, width: araç boyu.
 const LANES = [
@@ -57,31 +62,34 @@ export class CrossingPrototype extends MiniGame {
             // Şerit, ekrandan biraz uzun bir halka gibi düşünülür; araçlar bir uçtan çıkıp diğerinden girer.
             const count = Math.ceil(1250 / lane.gap);
             for (let n = 0; n < count; n++) {
-                const body = this.rect(0, rowY(i + 1), lane.width, 44, 0xe57373);
+                const body = this.rect(0, rowY(i + 1), lane.width, CAR_H, 0xe57373);
                 this.cars.push({ body, lane: i, offset: n * lane.gap, track: count * lane.gap });
             }
         });
 
-        this.player = this.rect(0, 0, 40, 40, YELLOW).setDepth(5);
+        this.player = this.rect(0, 0, PLAYER_SIZE, PLAYER_SIZE, YELLOW).setDepth(5);
         this.render();
     }
 
     private render() {
         this.cars.forEach(car => {
-            const travelled = car.offset + LANES[car.lane].speed * this.elapsed;
-            car.body.x = (((travelled % car.track) + car.track) % car.track) - 110;
+            car.body.x = this.carBox(car).x;
         });
         this.player.setPosition(colX(this.col), rowY(this.row));
+    }
+
+    private carBox(car: Car): Box {
+        const travelled = car.offset + LANES[car.lane].speed * this.elapsed;
+        const x = (((travelled % car.track) + car.track) % car.track) - 110;
+        return { x, y: rowY(car.lane + 1), halfW: LANES[car.lane].width / 2, halfH: CAR_H / 2 };
     }
 
     protected tick() {
         this.elapsed += this.dt;
         this.render();
 
-        const lane = this.row - 1;
-        if (lane < 0 || lane >= LANES.length) return; // kaldırımda güvende
-        const reach = LANES[lane].width / 2 + 18;
-        if (this.cars.some(car => car.lane === lane && Math.abs(car.body.x - this.player.x) < reach)) {
+        const player = { x: colX(this.col), y: rowY(this.row), halfW: PLAYER_HIT_HALF, halfH: PLAYER_HIT_HALF };
+        if (this.cars.some(car => overlaps(this.carBox(car), player))) {
             this.miss(LOCK_MS.medium);
             this.row = START_ROW;
             this.col = 6;

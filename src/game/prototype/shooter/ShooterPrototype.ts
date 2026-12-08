@@ -4,23 +4,31 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
+import { clamp, FIELD, overlaps, type Box } from '../arcade/geometry.ts';
 import { MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
-const LEFT = 62;
-const RIGHT = 962;
-const TOP = 150;
 const SHIP_Y = 680;
+const SHIP_W = 70;
 const SHIP_SPEED = 460; // piksel/saniye
+const BULLET_W = 6;
+const BULLET_H = 22;
 const BULLET_SPEED = 780;
+const TARGET_W = 56;
+const TARGET_H = 36;
 const TARGET_COUNT = 10;
 const SWING = 150; // hedeflerin sağa sola salınım genişliği
 
+// home: salınımın ortası. row: 0 ya da 1; iki sıra birbirine zıt yönde salınır.
+type Target = { home: number; row: number; box: Box; body: GameObjects.Rectangle };
+type Bullet = { box: Box; body: GameObjects.Rectangle };
+
 export class ShooterPrototype extends MiniGame {
-    private ship!: GameObjects.Rectangle;
-    private bullet: GameObjects.Rectangle | null = null;
-    private targets: GameObjects.Rectangle[] = [];
+    private shipX = 0;
+    private bullet: Bullet | null = null;
+    private targets: Target[] = [];
     private hits = 0;
     private elapsed = 0; // oyun içi süre; kilitliyken durur
+    private shipBody!: GameObjects.Rectangle;
 
     constructor() {
         super(
@@ -31,6 +39,7 @@ export class ShooterPrototype extends MiniGame {
     }
 
     protected begin() {
+        this.shipX = 512;
         this.hits = 0;
         this.elapsed = 0;
         this.bullet = null;
@@ -39,54 +48,70 @@ export class ShooterPrototype extends MiniGame {
         // 2 sıra × 5 hedef. Dizilim sabit: aynı Etapta bütün Takımlar aynı şeyi görür.
         this.targets = Array.from({ length: TARGET_COUNT }, (_, i) => {
             const row = Math.floor(i / 5);
-            const target = this.rect(0, 220 + row * 90, 56, 36, 0xe57373);
-            target.setData('home', 272 + (i % 5) * 120);
-            target.setData('row', row);
-            return target;
+            const box = { x: 0, y: 220 + row * 90, halfW: TARGET_W / 2, halfH: TARGET_H / 2 };
+            const body = this.rect(box.x, box.y, TARGET_W, TARGET_H, 0xe57373);
+            return { home: 272 + (i % 5) * 120, row, box, body };
         });
-        this.ship = this.rect(512, SHIP_Y, 70, 26, YELLOW);
-        this.placeTargets();
+        this.shipBody = this.rect(this.shipX, SHIP_Y, SHIP_W, 26, YELLOW);
+        this.swingTargets();
+        this.render();
     }
 
-    // İki sıra birbirine zıt yönde salınır.
-    private placeTargets() {
+    private swingTargets() {
         this.targets.forEach(target => {
-            const phase = this.elapsed * 1.7 + target.getData('row') * Math.PI;
-            target.x = target.getData('home') + Math.sin(phase) * SWING;
+            const phase = this.elapsed * 1.7 + target.row * Math.PI;
+            target.box.x = target.home + Math.sin(phase) * SWING;
         });
+    }
+
+    private render() {
+        this.shipBody.x = this.shipX;
+        this.targets.forEach(target => {
+            target.body.x = target.box.x;
+        });
+        if (this.bullet) this.bullet.body.y = this.bullet.box.y;
     }
 
     protected tick() {
         const dt = this.dt;
         this.elapsed += dt;
-        this.placeTargets();
+        this.swingTargets();
 
-        const direction = (this.isHeld('ArrowRight') ? 1 : 0) - (this.isHeld('ArrowLeft') ? 1 : 0);
-        this.ship.x = Math.max(LEFT + 35, Math.min(RIGHT - 35, this.ship.x + direction * SHIP_SPEED * dt));
+        const shipX = this.shipX + this.horizontalInput() * SHIP_SPEED * dt;
+        this.shipX = clamp(shipX, FIELD.left + SHIP_W / 2, FIELD.right - SHIP_W / 2);
 
-        if (!this.bullet && this.isHeld(' ')) {
-            this.bullet = this.rect(this.ship.x, SHIP_Y - 24, 6, 22, 0xffffff);
-        }
-        if (!this.bullet) return;
+        if (!this.bullet && this.isHeld(' ')) this.fire();
+        if (this.bullet && this.moveBullet(this.bullet)) return this.win();
+        this.render();
+    }
 
-        this.bullet.y -= BULLET_SPEED * dt;
-        const bullet = this.bullet;
+    private fire() {
+        const box = { x: this.shipX, y: SHIP_Y - 24, halfW: BULLET_W / 2, halfH: BULLET_H / 2 };
+        this.bullet = { box, body: this.rect(box.x, box.y, BULLET_W, BULLET_H, 0xffffff) };
+    }
 
-        const hit = this.targets.find(t => Math.abs(t.x - bullet.x) < 31 && Math.abs(t.y - bullet.y) < 29);
+    /** @returns bütün hedefler vuruldu mu */
+    private moveBullet(bullet: Bullet): boolean {
+        bullet.box.y -= BULLET_SPEED * this.dt;
+
+        const hit = this.targets.find(target => overlaps(target.box, bullet.box));
         if (hit) {
-            hit.destroy();
-            bullet.destroy();
-            this.bullet = null;
-            this.targets = this.targets.filter(t => t !== hit);
+            hit.body.destroy();
+            this.removeBullet();
+            this.targets = this.targets.filter(target => target !== hit);
             this.progress(++this.hits, TARGET_COUNT);
-            if (this.hits >= TARGET_COUNT) this.win();
-            return;
+            return this.hits >= TARGET_COUNT;
         }
 
-        if (bullet.y < TOP) {
-            bullet.destroy();
-            this.bullet = null;
+        if (bullet.box.y < FIELD.top) {
+            this.removeBullet();
             this.slip(); // kaybedilen zaman merminin yolculuğu
         }
+        return false;
+    }
+
+    private removeBullet() {
+        this.bullet?.body.destroy();
+        this.bullet = null;
     }
 }

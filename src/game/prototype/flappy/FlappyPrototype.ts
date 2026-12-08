@@ -4,9 +4,9 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
+import { FIELD, overlaps, passedObstacle, retryScroll, type Box } from '../arcade/geometry.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
-const TOP = 150;
 const BOTTOM = 720;
 const BIRD_X = 250;
 const BIRD_R = 14;
@@ -20,9 +20,23 @@ const SPACING = 380;
 const RETRY_DISTANCE = 300; // çarpınca kapının ne kadar gerisine dönülür
 const GAP_CENTERS = [430, 320, 520, 360, 540];
 
+// x: kapının parkurdaki konumu; ekrandaki konumu x - scroll.
+type Gate = { x: number; gapCenter: number; top: GameObjects.Rectangle; bottom: GameObjects.Rectangle };
+
+/** Kapının boşluğun üstündeki ve altındaki boruları, kapı ekranda x'teyken. */
+function pipes(x: number, gapCenter: number): [Box, Box] {
+    const pipe = (top: number, bottom: number) => ({
+        x,
+        y: (top + bottom) / 2,
+        halfW: GATE_W / 2,
+        halfH: (bottom - top) / 2
+    });
+    return [pipe(FIELD.top, gapCenter - GAP / 2), pipe(gapCenter + GAP / 2, BOTTOM)];
+}
+
 export class FlappyPrototype extends MiniGame {
     private bird!: GameObjects.Arc;
-    private gates: { x: number; top: GameObjects.Rectangle; bottom: GameObjects.Rectangle }[] = [];
+    private gates: Gate[] = [];
     private scroll = 0; // parkurda ne kadar ilerlendi
     private y = 0;
     private vy = 0;
@@ -43,17 +57,14 @@ export class FlappyPrototype extends MiniGame {
         this.passed = 0;
         this.progress(0, GAP_CENTERS.length);
 
-        this.track(this.add.rectangle(512, TOP - 3, 1024, 6, BOX));
+        this.track(this.add.rectangle(512, FIELD.top - 3, 1024, 6, BOX));
         this.track(this.add.rectangle(512, BOTTOM + 3, 1024, 6, BOX));
 
-        this.gates = GAP_CENTERS.map((center, i) => {
-            const gapTop = center - GAP / 2;
-            const gapBottom = center + GAP / 2;
-            return {
-                x: FIRST_GATE + i * SPACING,
-                top: this.rect(0, (TOP + gapTop) / 2, GATE_W, gapTop - TOP, GREEN),
-                bottom: this.rect(0, (gapBottom + BOTTOM) / 2, GATE_W, BOTTOM - gapBottom, GREEN)
-            };
+        this.gates = GAP_CENTERS.map((gapCenter, i) => {
+            const [top, bottom] = pipes(0, gapCenter).map(pipe =>
+                this.rect(pipe.x, pipe.y, GATE_W, pipe.halfH * 2, GREEN)
+            );
+            return { x: FIRST_GATE + i * SPACING, gapCenter, top, bottom };
         });
         this.bird = this.circle(BIRD_X, this.y, BIRD_R, YELLOW).setDepth(5);
         this.render();
@@ -77,22 +88,21 @@ export class FlappyPrototype extends MiniGame {
         this.scroll += SPEED * dt;
 
         // Tavan cezasız: yalnızca daha yukarı çıkılamaz.
-        if (this.y < TOP + BIRD_R) {
-            this.y = TOP + BIRD_R;
+        if (this.y < FIELD.top + BIRD_R) {
+            this.y = FIELD.top + BIRD_R;
             this.vy = 0;
         }
 
         const gate = this.gates[this.passed];
-        const gateX = gate.x - this.scroll;
-        const insideGate = Math.abs(gateX - BIRD_X) < GATE_W / 2 + BIRD_R;
-        const outsideGap = Math.abs(this.y - GAP_CENTERS[this.passed]) > GAP / 2 - BIRD_R;
+        const bird = { x: BIRD_X, y: this.y, halfW: BIRD_R, halfH: BIRD_R };
+        const [top, bottom] = pipes(gate.x - this.scroll, gate.gapCenter);
 
-        if (this.y > BOTTOM - BIRD_R || (insideGate && outsideGap)) {
+        if (this.y > BOTTOM - BIRD_R || overlaps(bird, top) || overlaps(bird, bottom)) {
             this.miss(LOCK_MS.medium);
-            this.scroll = gate.x - BIRD_X - RETRY_DISTANCE;
+            this.scroll = retryScroll(gate.x, BIRD_X, RETRY_DISTANCE);
             this.y = 435;
             this.vy = FLAP; // kilit bitince hemen düşmesin diye küçük bir sıçrama
-        } else if (gateX + GATE_W / 2 < BIRD_X - BIRD_R) {
+        } else if (passedObstacle(top, bird)) {
             this.progress(++this.passed, GAP_CENTERS.length);
             if (this.passed >= GAP_CENTERS.length) return this.win();
         }

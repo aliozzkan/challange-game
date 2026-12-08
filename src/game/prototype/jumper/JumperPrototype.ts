@@ -4,16 +4,18 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
+import { FIELD } from '../arcade/geometry.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
-const LEFT = 62;
-const RIGHT = 962;
 const GRAVITY = 1800;
 const JUMP = -840; // platforma değince verilen yukarı hız (yaklaşık 195 piksel yükselir)
 const MOVE_SPEED = 430;
 const PLATFORM_W = 110;
 const PLATFORM_H = 18;
 const PLAYER_SIZE = 36;
+// Karakterin ortası platformun kenarından en çok bu kadar dışarıdayken basabilir; yarı boyundan (18) az, yani
+// platformun ucuna yalnızca köşesiyle değen düşer.
+const LANDING_REACH = 14;
 const STEP = 135; // iki platform arası yükseklik
 const HUD_BOTTOM = 140; // bunun üstünde kalan nesneler gizlenir, süre ve başlıkla karışmasın
 
@@ -71,10 +73,9 @@ export class JumperPrototype extends MiniGame {
     protected tick() {
         const dt = this.dt;
 
-        const direction = (this.isHeld('ArrowRight') ? 1 : 0) - (this.isHeld('ArrowLeft') ? 1 : 0);
-        this.x += direction * MOVE_SPEED * dt;
-        if (this.x < LEFT) this.x = RIGHT;
-        if (this.x > RIGHT) this.x = LEFT;
+        this.x += this.horizontalInput() * MOVE_SPEED * dt;
+        if (this.x < FIELD.left) this.x = FIELD.right;
+        if (this.x > FIELD.right) this.x = FIELD.left;
 
         const feetBefore = this.y + PLAYER_SIZE / 2;
         this.vy += GRAVITY * dt;
@@ -85,7 +86,7 @@ export class JumperPrototype extends MiniGame {
         if (this.vy > 0) {
             const landed = this.platforms.findIndex(p => {
                 const top = p.y - PLATFORM_H / 2;
-                return feetBefore <= top && feet >= top && Math.abs(this.x - p.x) < PLATFORM_W / 2 + 14;
+                return feetBefore <= top && feet >= top && Math.abs(this.x - p.x) < PLATFORM_W / 2 + LANDING_REACH;
             });
             if (landed >= 0) {
                 this.y = this.platforms[landed].y - PLATFORM_H / 2 - PLAYER_SIZE / 2;

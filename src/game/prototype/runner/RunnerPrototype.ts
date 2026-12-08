@@ -4,6 +4,7 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
+import { overlaps, passedObstacle, retryScroll } from '../arcade/geometry.ts';
 import { BOX, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const GROUND = 600;
@@ -44,6 +45,7 @@ export class RunnerPrototype extends MiniGame {
     private scroll = 0;
     private feet = GROUND; // koşucunun ayaklarının y konumu
     private vy = 0;
+    private isDucking = false;
     private passed = 0;
 
     constructor() {
@@ -58,6 +60,7 @@ export class RunnerPrototype extends MiniGame {
         this.scroll = 0;
         this.feet = GROUND;
         this.vy = 0;
+        this.isDucking = false;
         this.passed = 0;
         this.progress(0, COURSE.length);
 
@@ -80,15 +83,15 @@ export class RunnerPrototype extends MiniGame {
         // Ayakta ve eğilmiş hâl için iki ayrı dikdörtgen; hangisi geçerliyse o görünür.
         this.standing = this.rect(PLAYER_X, 0, PLAYER_W, STAND_H, YELLOW).setDepth(5);
         this.ducking = this.rect(PLAYER_X, 0, PLAYER_W + 16, DUCK_H, YELLOW).setDepth(5);
-        this.render(false);
+        this.render();
     }
 
-    private render(isDucking: boolean) {
+    private render() {
         this.obstacles.forEach(o => {
             o.body.x = o.x - this.scroll;
         });
-        this.standing.setVisible(!isDucking).y = this.feet - STAND_H / 2;
-        this.ducking.setVisible(isDucking).y = this.feet - DUCK_H / 2;
+        this.standing.setVisible(!this.isDucking).y = this.feet - STAND_H / 2;
+        this.ducking.setVisible(this.isDucking).y = this.feet - DUCK_H / 2;
     }
 
     protected onKey(key: string, event: KeyboardEvent) {
@@ -104,24 +107,29 @@ export class RunnerPrototype extends MiniGame {
         const landed = this.feet >= GROUND && this.vy > 0;
         if (landed) this.vy = 0;
 
-        const isDucking = this.feet >= GROUND && this.isHeld('ArrowDown');
-        const head = this.feet - (isDucking ? DUCK_H : STAND_H);
+        this.isDucking = this.feet >= GROUND && this.isHeld('ArrowDown');
+        // Eğilince yalnızca boy kısalır; çarpışmada genişlik ayakta durana göre (çizim biraz daha geniş).
+        const height = this.isDucking ? DUCK_H : STAND_H;
+        const player = { x: PLAYER_X, y: this.feet - height / 2, halfW: PLAYER_W / 2, halfH: height / 2 };
 
         const obstacle = this.obstacles[this.passed];
         const shape = KINDS[obstacle.kind];
-        const x = obstacle.x - this.scroll;
-        const overlapsX = Math.abs(x - PLAYER_X) < (shape.width + PLAYER_W) / 2;
-        const overlapsY = head < shape.bottom && this.feet > shape.top;
+        const obstacleBox = {
+            x: obstacle.x - this.scroll,
+            y: (shape.top + shape.bottom) / 2,
+            halfW: shape.width / 2,
+            halfH: (shape.bottom - shape.top) / 2
+        };
 
-        if (overlapsX && overlapsY) {
+        if (overlaps(player, obstacleBox)) {
             this.miss(LOCK_MS.medium);
-            this.scroll = obstacle.x - PLAYER_X - RETRY_DISTANCE;
+            this.scroll = retryScroll(obstacle.x, PLAYER_X, RETRY_DISTANCE);
             this.feet = GROUND;
             this.vy = 0;
-        } else if (x + shape.width / 2 < PLAYER_X - PLAYER_W / 2) {
+        } else if (passedObstacle(obstacleBox, player)) {
             this.progress(++this.passed, COURSE.length);
             if (this.passed >= COURSE.length) return this.win();
         }
-        this.render(isDucking);
+        this.render();
     }
 }
