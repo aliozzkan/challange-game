@@ -104,6 +104,8 @@ export abstract class MiniGame extends Scene {
     protected setup (): void {}
     /** Oyun sırasında basılan her tuş. */
     protected onKey (_key: string, _event: KeyboardEvent): void {}
+    /** Oyun sırasında bırakılan her tuş. */
+    protected onKeyUp (_key: string): void {}
     /** Oyun sırasında her kare. */
     protected tick (): void {}
 
@@ -136,7 +138,7 @@ export abstract class MiniGame extends Scene {
         if (!this.matchRun) label(this, 512, 752, 'ESC: menü', 20, { color: hex(MUTED), origin: [0.5, 1] });
 
         // Klavyeyi doğrudan tarayıcıdan dinliyoruz (Hızlı Yazma'da bulduğumuz kural).
-        const onKeyDown = (event: KeyboardEvent) => {
+        const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape' && !this.matchRun) return this.scene.start('Menu');
             if (event.key === ' ' || event.key.startsWith('Arrow')) event.preventDefault();   // sayfa kaymasın
             this.held.add(event.key);
@@ -148,16 +150,19 @@ export abstract class MiniGame extends Scene {
             }
             if (this.phase === 'playing') this.onKey(event.key, event);
         };
-        const onKeyUp = (event: KeyboardEvent) => this.held.delete(event.key);
-        const onBlur = () => this.held.clear();   // pencere odağı kaybederse tuş "basılı" kalmasın
+        const handleKeyUp = (event: KeyboardEvent) => {
+            this.held.delete(event.key);
+            if (this.phase === 'playing') this.onKeyUp(event.key);
+        };
+        const handleBlur = () => this.held.clear();   // pencere odağı kaybederse tuş "basılı" kalmasın
         this.held.clear();
-        window.addEventListener('keydown', onKeyDown);
-        window.addEventListener('keyup', onKeyUp);
-        window.addEventListener('blur', onBlur);
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        window.addEventListener('blur', handleBlur);
         this.events.once('shutdown', () => {
-            window.removeEventListener('keydown', onKeyDown);
-            window.removeEventListener('keyup', onKeyUp);
-            window.removeEventListener('blur', onBlur);
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+            window.removeEventListener('blur', handleBlur);
         });
 
         this.finishedAt = -1000;
@@ -307,15 +312,24 @@ export abstract class MiniGame extends Scene {
         this.titleText.setText(up(value));
     }
 
-    /** Yanlış: başarısızlık yok, ama ekran sarsılır ve oyun kısa süre kilitlenir. */
+    /**
+     * Yanlış: başarısızlık yok, ama ekran sarsılır ve oyun kısa süre kilitlenir.
+     * Oyun aşamasında değilse (kilitliyken ya da bittikten sonra) yok sayılır.
+     */
     protected miss (lockMs = 700) {
+        if (!this.playing) return;
         this.mistakes++;
         this.cameras.main.shake(120, 0.008);
         this.phase = 'locked';
         this.time.delayedCall(lockMs, () => { if (this.phase === 'locked') this.phase = 'playing'; });
     }
 
+    /**
+     * Oyun bitti: Maçta Etabı bitirir, tek başına oynanırken sonucu gösterir.
+     * Oyun aşamasında değilse yok sayılır: Etap elden gittikten sonra gelen bitiş Etabı bitirmez.
+     */
     protected win () {
+        if (!this.playing) return;
         this.phase = 'finished';
         this.finishedAt = this.time.now;
         if (this.matchRun) return this.leave(this.matchRun.done(Math.round(this.finishedAt - this.startedAt)));

@@ -214,13 +214,6 @@ export class Bridge extends MiniGame {
         super('Bridge', 'KÖPRÜ KUR', 'BOŞLUK\'u basılı tut: çubuk uzar. Bırak: köprü olur.\nUcu karşı platforma denk gelmeli. 5 platform.');
     }
 
-    // İskelet yalnızca tuşa basılmasını bildiriyor; bırakılmasını burada kendimiz dinliyoruz.
-    protected setup () {
-        const onKeyUp = (event: KeyboardEvent) => { if (event.key === ' ') this.release(); };
-        window.addEventListener('keyup', onKeyUp);
-        this.events.once('shutdown', () => window.removeEventListener('keyup', onKeyUp));
-    }
-
     protected begin () {
         this.crossed = 0;
         this.next();
@@ -259,6 +252,10 @@ export class Bridge extends MiniGame {
         this.growStart = this.time.now;
     }
 
+    protected onKeyUp (key: string) {
+        if (key === ' ') this.release();
+    }
+
     private release () {
         if (!this.growing) return;
         this.growing = false;
@@ -273,6 +270,7 @@ export class Bridge extends MiniGame {
             return;
         }
         this.time.delayedCall(250, () => {
+            if (!this.playing) return;   // bu sırada Etap elden gitti: ayrılmakta olan sahneye çizme
             if (++this.crossed >= BRIDGE_PLATFORMS) this.win(); else this.next();
         });
     }
