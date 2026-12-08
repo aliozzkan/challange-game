@@ -11,6 +11,7 @@ import { COUNTDOWN_MS, ROUND_INTRO_MS, MatchState, ROUND_END_MS } from './MatchS
 import { canReact, isReaction, ReactionGate } from './reactions';
 import { Recorder } from './Recorder';
 import { deviceId, send, VERSION } from './Measure';
+import { isFeedConnection, LiveFeed } from './LiveFeed';
 
 // PeerJS'in ortak sunucusunda herkesin kimliği aynı havuzda; başkalarıyla çakışmasın diye önek koyuyoruz.
 const ID_PREFIX = 'challange-race-';
@@ -35,6 +36,7 @@ export interface RoomSession {
     onClosed: (reason: string) => void;    // Oda kapanınca çağrılır
     onReaction: (from: string, reaction: number) => void;   // biri (kendisi dahil) Tepki gönderince çağrılır
     leave (): void;
+    readonly feed: LiveFeed;   // Canlı Yayın: izlediğim yayın ve kendi yayınım
 
     // Herkeste çalışır; istek Oda Sahibine gider, o kurallara göre uygular.
     setAvatar (avatar: number): void;   // yalnızca Lobide
@@ -102,6 +104,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     const state = new RoomState(peer.id, ownerName.trim() || 'Oda Sahibi', avatar);
     const reactions = new ReactionGate();
     const connections = new Map<string, DataConnection>();
+    const feed = new LiveFeed(peer, peer.id, () => session.room);
 
     // Ölçüm (ADR 0002): Odanın her yeni hâlinden kayıt çıkarıp Worker'a yollar.
     const devices = new Map<string, string>([[peer.id, deviceId()]]);   // peer kimliği → anonim cihaz kimliği
@@ -120,6 +123,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         closed = true;
         clearInterval(pulse);
         send(recorder.closed(Date.now()), { closing: true });
+        feed.close();
         peer.destroy();   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
     };
 
@@ -132,6 +136,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         onClosed: () => {},
         onReaction: () => {},
         leave: close,
+        feed,
         setAvatar: value => { state.setAvatar(peer.id, value); broadcast(); },
         react: reaction => react(peer.id, reaction),
         // Her işlem önce gerçek durumu değiştirir, sonra yeni hâli herkese duyurur.
@@ -193,6 +198,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         const room = state.snapshot();
         connections.forEach(connection => connection.send({ type: 'state', room } satisfies ToPlayer));
         session.room = room;
+        feed.update();
         session.onChange();
         send(recorder.observe(room, Date.now()));
     }
@@ -218,6 +224,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     }, PING_EVERY_MS);
 
     peer.on('connection', connection => {
+        if (isFeedConnection(connection)) return;   // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
         connection.on('data', raw => {
             const message = raw as ToOwner;
             if (connections.has(connection.peer)) lastHeard.set(connection.peer, Date.now());
@@ -231,7 +238,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
                 return broadcast();
             }
             if (message.type !== 'join') return;
-            if (!state.add(connection.peer, String(message.name ?? ''), message.avatar)) {
+            if (!state.add(connection.peer, String(message.name ?? ''), message.avatar, message.bot === true)) {
                 connection.send({ type: 'rejected' } satisfies ToPlayer);
                 return;
             }
@@ -253,6 +260,7 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
 
     return new Promise((resolve, reject) => {
         const connection = peer.connect(ID_PREFIX + code, { reliable: true });
+        const feed = new LiveFeed(peer, peer.id, () => session.room);
         let joined = false;
 
         const session: RoomSession = {
@@ -263,7 +271,8 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
             onChange: () => {},
             onClosed: () => {},
             onReaction: () => {},
-            leave: () => { clearInterval(pulse); peer.destroy(); },
+            leave: () => { clearInterval(pulse); feed.close(); peer.destroy(); },
+            feed,
             setAvatar: value => connection.send({ type: 'avatar', value } satisfies ToOwner),
             react: reaction => connection.send({ type: 'react', reaction } satisfies ToOwner),
             addTeam: () => {},
@@ -282,6 +291,7 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
             if (closed) return;
             closed = true;
             clearInterval(pulse);
+            feed.close();
             peer.destroy();
             if (joined) session.onClosed(reason);
         };
@@ -308,6 +318,7 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
             if (message.type === 'rejected') return fail('Oda dolu.');
             if (message.type === 'reaction') return void (joined && session.onReaction(message.from, message.reaction));
             session.room = message.room;
+            feed.update();
             if (joined) return session.onChange();
             joined = true;
             resolve(session);

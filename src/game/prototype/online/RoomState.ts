@@ -5,7 +5,8 @@ import { MatchState, randomId, type MatchSnapshot } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
 
 // teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir. avatar: Avatar havuzundaki sırası.
-export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null; avatar: number };
+// bot: geliştirme botu (src/bots); ekranı ve Mini Oyunu yok, bu yüzden Canlı Yayını da olmaz.
+export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null; avatar: number; bot?: boolean };
 export type Team = { id: number; name: string };
 
 // Odanın o anki hâlinin tamamı. Oda Sahibi bunu her değişiklikte bütün Oyunculara yollar.
@@ -43,10 +44,10 @@ export class RoomState {
 
     // Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner. Yeni gelen Oyuncu İzleyici olarak başlar.
     // Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
-    add (id: string, name: string, avatar: unknown = 0): boolean {
+    add (id: string, name: string, avatar: unknown = 0, bot = false): boolean {
         if (this.isFull) return false;
         if (this.players.some(p => p.id === id)) return true;   // aynı Oyuncu iki kez eklenmez
-        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null, avatar: isAvatar(avatar) ? avatar : 0 });
+        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null, avatar: isAvatar(avatar) ? avatar : 0, ...(bot ? { bot: true } : {}) });
         return true;
     }
 

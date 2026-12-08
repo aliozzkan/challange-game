@@ -328,7 +328,11 @@ export class Match extends Scene {
         };
         this.registry.set('inMatch', true);
         // launch: bu sahneyi kapatmadan yanında bir sahne daha açar (yarış şeridi).
-        leaveScene(this, gameKey, { match: run }, () => this.scene.launch('RaceStrip', { session }));
+        // Canlı Yayın Mini Oyun açılırken başlar; Etap bitip sıra başkasına geçince LiveFeed onu (Etap Sonucu kartından sonra) kendisi kapatır.
+        leaveScene(this, gameKey, { match: run }, () => {
+            this.scene.launch('RaceStrip', { session });
+            session.feed.startFeed(this.game, STRIP_HEIGHT);
+        });
     }
 
     // ---- Görünümler ----
