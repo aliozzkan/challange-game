@@ -1,23 +1,35 @@
-# main dalına her push'ta oyunu derler ve GitHub Pages'e yayınlar.
+# Her pull request'te ve main dalına her push'ta tipleri ve testleri denetler. main'de denetim geçerse oyunu derler
+# ve GitHub Pages'e yayınlar.
 name: GitHub Pages'e yayınla
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:   # GitHub arayüzünden elle de çalıştırılabilir
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# Aynı anda tek yayın: yenisi gelince eskisi bitene kadar bekler.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # worker-configuration.d.ts repoda tutulmuyor; Worker'ın tip denetimi ona ihtiyaç duyuyor.
+      - run: npx --yes wrangler@4.171.1 types
+        working-directory: worker
+      - run: npm run typecheck
+      - run: npm test
+
   build:
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +46,14 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # Aynı anda tek yayın: yenisi gelince eskisi bitene kadar bekler. Yalnızca bu işte; workflow düzeyinde olsaydı
+    # bir pull request'in denetimi bekleyen bir yayını iptal edebilirdi.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

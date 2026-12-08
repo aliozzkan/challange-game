@@ -2,7 +2,7 @@
 // (bkz. ADR 0002, .scratch/olcumleme/spec.md). Yalnızca Oda Sahibinin cihazında çalışır (ADR 0001).
 // İçinde ağ yok: kayıtları döndürür, göndermek çağıranın işidir. Kayıt biçimi Worker'ınkiyle aynıdır (worker/README.md).
 
-import type { RoomSnapshot } from './RoomState';
+import type { RoomSnapshot } from './RoomState.ts';
 
 export type MeasureRecord = { type: string } & Record<string, unknown>;
 

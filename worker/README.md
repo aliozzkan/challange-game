@@ -38,6 +38,8 @@ Tarayıcı ön kontrolü (CORS preflight) gerekmesin diye gövde `text/plain` ol
 npx wrangler types && ../node_modules/.bin/tsc -p .
 ```
 
+Repo kökündeki `npm run typecheck` oyunu, testleri ve Worker'ı birlikte denetler; CI da bunu çalıştırır. Worker'ın denetimi için `worker-configuration.d.ts` önceden üretilmiş olmalı.
+
 ## Yerelde deneme
 
 ```bash

@@ -4,12 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MatchState } from '../src/game/prototype/online/MatchState.ts';
-import { Recorder } from '../src/game/prototype/online/Recorder.ts';
+import { Recorder, type MeasureRecord } from '../src/game/prototype/online/Recorder.ts';
+import { RoomState } from '../src/game/prototype/online/RoomState.ts';
 
 // İki Takım (Kırmızı 0, Mavi 1), Takım başına iki Oyuncu. Peer kimlikleri p1..p4, cihaz kimlikleri d1..d4.
-// Bağlı Oyuncular `online` kümesindedir; Oyuncu koparken kümeden çıkarılır.
 function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as string[] } = {}) {
-    const online = new Set(['owner', ...teams.flat()]);
     const devices: Record<string, string> = { owner: 'd0', p1: 'd1', p2: 'd2', p3: 'd3', p4: 'd4' };
     const recorder = new Recorder({
         roomId: 'room1',
@@ -18,40 +17,43 @@ function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as
         deviceOf: peer => devices[peer] ?? `d-${peer}`,
         isBot: peer => bots.includes(peer)
     });
-    const players = () => [...online].map(id => ({ id, name: id, isOwner: id === 'owner', teamId: null }));
+    const room = new RoomState('owner', 'owner');
+    room.setTargetScore(target);
     let match: MatchState | null = null;
     let now = 1_800_000_000_000;
 
-    const room = () => ({ id: 'room1', players: players(), teams: [], startProblem: null, targetScore: target, match: match?.snapshot() ?? null });
+    // Maç RoomState.startMatch ile değil start() içinde kurulur; yoksa random dışarıdan verilemez.
+    const snapshot = () => ({ ...room.snapshot(), match: match?.snapshot() ?? null });
     // Oda yalnızca Oda Sahibiyle açılır; diğerleri hemen ardından katılır.
-    const opened = recorder.opened('owner', { ...room(), players: players().filter(p => p.isOwner) }, now);
-    const joined = recorder.observe(room(), now);
+    const opened = recorder.opened('owner', snapshot(), now);
+    teams.flat().forEach(id => room.add(id, id));
+    const joined = recorder.observe(snapshot(), now);
     return {
         opened,
         joined,
-        online,
+        room,
         tick: (ms: number) => { now += ms; return now; },
         get now () { return now; },
         // Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar.
         start ({ race = true } = {}) {
             // Etap sırası karıştırılmasın diye random hep 0,999 döner: sıra olduğu gibi kalır.
             match = new MatchState(teams.map((members, id) => ({ id, members })), ['Stroop', 'Typing', 'Mash'], target,
-                id => online.has(id), () => 0.999);
-            const records = recorder.observe(room(), now);
+                id => room.players.some(p => p.id === id), () => 0.999);
+            const records = recorder.observe(snapshot(), now);
             if (race) {
                 match.beginRace();
-                assert.deepEqual(recorder.observe(room(), now), []);
+                assert.deepEqual(recorder.observe(snapshot(), now), []);
             }
             return records;
         },
         get match () { return match!; },
-        observe: () => recorder.observe(room(), now),
+        observe: () => recorder.observe(snapshot(), now),
         recorder
     };
 }
 
 // Oyuncunun Odaya katılma/ayrılma kayıtları dışındakiler.
-const raceOnly = (records: { type: string }[]) => records.filter(r => !r.type.startsWith('player_'));
+const raceOnly = (records: MeasureRecord[]) => records.filter(r => !r.type.startsWith('player_'));
 
 test('Maç başlayınca Takımlar cihaz kimlikleriyle kaydedilir', () => {
     const s = setup();
@@ -123,7 +125,7 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     s.match.setProgress('p3', 0.5);
     s.observe();
     s.tick(6000);
-    s.online.delete('p3');
+    s.room.remove('p3');
     s.match.playerLeft('p3');
     assert.deepEqual(raceOnly(s.observe()), [{
         type: 'leg_ended', match: s.match.id, round: 1, leg: 1, team: 1, player: 'd3', miniGame: 'Stroop',
@@ -139,7 +141,7 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     assert.equal(record.startedAt, takeover + 3000);   // devralan Mini Oyunu geri sayımla açar
 });
 
-const ended = (records: { type: string }[]) => records.find(r => r.type === 'match_ended');
+const ended = (records: MeasureRecord[]) => records.find(r => r.type === 'match_ended');
 
 test('Hedef Sayıya ulaşan Takımla biten Maç, bitiş nedeni ve kazananla kaydedilir', () => {
     const s = setup({ teams: [['p1'], ['p3']], target: 1 });
@@ -152,7 +154,7 @@ test('Hedef Sayıya ulaşan Takımla biten Maç, bitiş nedeni ve kazananla kayd
 test('Tek Takım kalınca biten Maçta kalan Takım kazanan kaydedilir, onun süren Etabı da kesilir', () => {
     const s = setup({ teams: [['p1'], ['p3']] });
     s.start();
-    s.online.delete('p3');
+    s.room.remove('p3');
     s.match.playerLeft('p3');
     const records = raceOnly(s.observe());
     assert.deepEqual(records.map(r => [r.type, r.result ?? r.reason]), [
@@ -164,8 +166,8 @@ test('Tek Takım kalınca biten Maçta kalan Takım kazanan kaydedilir, onun sü
 test('Hiç Takım kalmayınca biten Maç kazanansız kaydedilir', () => {
     const s = setup({ teams: [['p1'], ['p3']] });
     s.start();
-    s.online.delete('p1');
-    s.online.delete('p3');
+    s.room.remove('p1');
+    s.room.remove('p3');
     s.match.playerLeft('p1');
     s.match.playerLeft('p3');
     assert.deepEqual(ended(s.observe()), { type: 'match_ended', match: s.match.id, at: s.now, reason: 'no_team' });
@@ -220,11 +222,11 @@ test('Odaya katılan ve ayrılan Oyuncular, kapanışta da en kalabalık hâl ka
         { type: 'player_joined', room: 'room1', player: 'd3', at: s.now }
     ]);
     s.tick(1000);
-    s.online.add('p9');
+    s.room.add('p9', 'p9');
     assert.deepEqual(s.observe(), [{ type: 'player_joined', room: 'room1', player: 'd-p9', at: s.now }]);
     s.tick(1000);
-    s.online.delete('p9');
-    s.online.delete('p1');
+    s.room.remove('p9');
+    s.room.remove('p1');
     assert.deepEqual(s.observe(), [
         { type: 'player_left', room: 'room1', player: 'd1', at: s.now },
         { type: 'player_left', room: 'room1', player: 'd-p9', at: s.now }
