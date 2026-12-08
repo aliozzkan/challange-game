@@ -5,7 +5,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomState } from '../src/game/prototype/online/RoomState.ts';
 import { roomWithTeams } from './fixtures.ts';
-import { mayAsk, mayWatch, watchTarget, type FeedPrefs } from '../src/game/prototype/online/feed.ts';
+import {
+    FeedChoice,
+    feedView,
+    mayAsk,
+    mayWatch,
+    watchTarget,
+    type FeedPrefs
+} from '../src/game/prototype/online/feed.ts';
 
 const ON: FeedPrefs = { off: false, teamId: null };
 
@@ -145,4 +152,100 @@ test('Rakip Takımdan gelen istek, oynayanın sırası gelmeden de reddedilir; T
     assert.equal(mayAsk(state.snapshot(), waiting(state, 0), runner), true);
     assert.equal(mayAsk(state.snapshot(), 's1', runner), true);
     assert.equal(mayAsk(state.snapshot(), 'yok', runner), false);
+});
+
+test('İzleyici başta lider Takımı izler ve lider değişse de o Takımda kalır', () => {
+    const state = room(); // Sayılar eşit: lider Kırmızı
+    const choice = new FeedChoice(false);
+    assert.equal(choice.follow(state.snapshot(), 's1')?.teamId, 0);
+
+    state.completeLeg(runnerOf(state, 1), 4000);
+    state.completeLeg(runnerOf(state, 1), 4000); // Mavi Turu aldı: lider Mavi
+    state.startNextRound(state.currentRound!);
+    state.beginRace(state.currentRound!);
+    assert.equal(choice.follow(state.snapshot(), 's1')?.teamId, 0);
+});
+
+test('İzleyicinin Takım seçimi yeni Maçta sıfırlanır: yeniden lideri izler', () => {
+    const state = room();
+    const choice = new FeedChoice(false);
+    choice.follow(state.snapshot(), 's1');
+    choice.chooseTeam(1);
+    assert.equal(choice.follow(state.snapshot(), 's1')?.teamId, 1);
+
+    state.endMatch();
+    state.startMatch(['Stroop', 'Typing']);
+    state.beginRace(state.currentRound!);
+    assert.equal(choice.follow(state.snapshot(), 's1')?.teamId, 0); // Sayılar eşit: lider Kırmızı
+});
+
+test('Canlı Yayını kapalı İzleyici, açtığı andaki lideri izler', () => {
+    const state = room();
+    const choice = new FeedChoice(true);
+    assert.equal(choice.follow(state.snapshot(), 's1'), null);
+
+    state.completeLeg(runnerOf(state, 1), 4000);
+    state.completeLeg(runnerOf(state, 1), 4000);
+    state.startNextRound(state.currentRound!);
+    state.beginRace(state.currentRound!);
+    choice.setOff(false);
+    assert.equal(choice.follow(state.snapshot(), 's1')?.teamId, 1);
+});
+
+const RED: FeedPrefs = { off: false, teamId: 0 };
+
+test('Pencere izlenen Oyuncuyu, oynadığı Etabın Mini Oyununu ve ilerlemesini gösterir', () => {
+    const state = room();
+    const me = waiting(state, 0);
+    const target = watchTarget(state.snapshot(), me, ON);
+    state.setProgress(runnerOf(state, 0), 0.4);
+    assert.deepEqual(feedView(state.snapshot(), me, { target, streamFrom: null }), {
+        teamId: 0,
+        runner: runnerOf(state, 0),
+        gameKey: 'Stroop',
+        live: true,
+        stream: false,
+        teams: [],
+        progress: 0.4
+    });
+});
+
+test('Devirde yeni görüntü gelene kadar başlık eski oynayanı ve bitirdiği Etabı gösterir', () => {
+    const state = room();
+    const first = runnerOf(state, 0);
+    state.completeLeg(first, 4000);
+    const target = watchTarget(state.snapshot(), 's1', RED);
+    const view = feedView(state.snapshot(), 's1', { target, streamFrom: first });
+    assert.equal(view?.runner, first);
+    assert.equal(view?.gameKey, 'Stroop');
+    assert.equal(view?.progress, 1);
+    assert.equal(view?.stream, true);
+});
+
+test('Yeni oynayanın görüntüsü gelince başlık onu ve sıradaki Etabı gösterir', () => {
+    const state = room();
+    state.completeLeg(runnerOf(state, 0), 4000);
+    const target = watchTarget(state.snapshot(), 's1', RED);
+    const view = feedView(state.snapshot(), 's1', { target, streamFrom: runnerOf(state, 0) });
+    assert.equal(view?.runner, runnerOf(state, 0));
+    assert.equal(view?.gameKey, 'Typing');
+});
+
+test('İzleyici, elenmemiş Takımların düğmelerini görür; Takım üyesi görmez', () => {
+    const state = room();
+    const snapshot = state.snapshot();
+    const spectatorTarget = watchTarget(snapshot, 's1', RED);
+    assert.deepEqual(feedView(snapshot, 's1', { target: spectatorTarget, streamFrom: null })?.teams, [0, 1]);
+    const me = waiting(state, 0);
+    const memberTarget = watchTarget(snapshot, me, ON);
+    assert.deepEqual(feedView(snapshot, me, { target: memberTarget, streamFrom: null })?.teams, []);
+});
+
+test('Kimse izlenmiyorsa ya da yarış sürmüyorsa pencere yoktur', () => {
+    const state = room();
+    assert.equal(feedView(state.snapshot(), runnerOf(state, 0), { target: null, streamFrom: null }), null);
+    const target = watchTarget(state.snapshot(), 's1', RED);
+    state.completeLeg(runnerOf(state, 0), 4000);
+    state.completeLeg(runnerOf(state, 0), 4000); // Tur Sonu
+    assert.equal(feedView(state.snapshot(), 's1', { target, streamFrom: null }), null);
 });

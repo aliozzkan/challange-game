@@ -12,6 +12,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { gameName } from '../picker/games.ts';
+import { feedView, type FeedView } from './feed.ts';
 import { isRunning } from './legs.ts';
 import type { RoomSession } from './Room.ts';
 import type { Player } from './RoomState.ts';
@@ -23,7 +24,7 @@ export type Rect = { x: number; y: number; w: number; h: number };
 
 const FEED_HEAD = 40; // başlık şeridinin yüksekliği
 const PAD = 8;
-const RATIO = 340 / 512; // görüntünün en-boy oranı (LiveFeed: 512 piksel genişlik, şerit kırpılmış)
+const RATIO = 340 / 512; // görüntünün en-boy oranı (FeedBroadcaster: 512 piksel genişlik, şerit kırpılmış)
 const FEED_MIN_VIDEO_H = 200; // görüntü bundan küçük olmasın
 const FEED_MAX_VIDEO_W = 512; // görüntü kendi boyutundan büyütülmez
 /** Başlık + görüntü + kenarlar. */
@@ -42,7 +43,6 @@ export function fitFeed(area: Rect): Rect {
     return { x: Math.round(area.x + (area.w - w) / 2), y: area.y, w, h };
 }
 
-type FeedView = { teamId: number; runner: string; game: string; live: boolean; stream: boolean; teams: number[] };
 type Keep = <T extends GameObjects.GameObject>(obj: T) => T;
 
 const SCREEN = 0x1b1f2a; // yedek görünümün zemini: Mini Oyun ekranının rengi
@@ -108,49 +108,25 @@ export class FeedWindow {
     /** Her karede çağrılır. Ucuzdur: yalnızca durum değişince yeniden çizer. */
     update() {
         const { feed, room, myId } = this.session;
-        const match = room.match;
-        const target = this.rect && match?.phase === 'racing' ? feed.target : null;
-        const me = room.players.find(p => p.id === myId);
-        const race = match?.races.find(r => r.teamId === target?.teamId);
-        // Devirde, yenisi gelene kadar eski oynayanın görüntüsü (Etap Sonucu kartı) gösterilir; başlık da onu yazar.
-        const shown = feed.streamFrom ?? target?.runner;
-        const leg = race ? race.leg - (shown !== target?.runner ? 1 : 0) : 0;
-        const stream = target ? feed.stream : null;
-        const spectator = me?.teamId === null;
-        const teams = spectator ? (match?.races.filter(r => !r.out).map(r => r.teamId) ?? []) : [];
+        const view = this.rect ? feedView(room, myId, feed) : null;
 
         this.openButton.setVisible(this.offersOpen());
 
         const key = JSON.stringify([
             this.rect,
-            target?.teamId,
-            shown,
-            target?.live,
-            match?.games[leg],
-            !!stream,
-            teams
+            view?.teamId,
+            view?.runner,
+            view?.live,
+            view?.gameKey,
+            view?.stream,
+            view?.teams
         ]);
         if (key !== this.key) {
             this.key = key;
-            this.redraw(
-                target
-                    ? {
-                          teamId: target.teamId,
-                          runner: shown!,
-                          game: gameName(match?.games[leg]),
-                          live: target.live,
-                          stream: !!stream,
-                          teams
-                      }
-                    : null
-            );
+            this.redraw(view);
         }
-        this.showStream(stream);
-        if (this.bar && race)
-            this.bar.fill.setSize(
-                Math.max(0, this.bar.width * (shown === target?.runner ? race.progress : 1)),
-                this.bar.fill.height
-            );
+        this.showStream(view ? feed.stream : null);
+        if (this.bar && view) this.bar.fill.setSize(Math.max(0, this.bar.width * view.progress), this.bar.fill.height);
     }
 
     private redraw(view: FeedView | null) {
@@ -175,7 +151,7 @@ export class FeedWindow {
         // Uzun başlık düğmelerin altına taşmasın (bu fontta harf başına ~11 piksel). Sığmazsa önce "CANLI ·" düşer,
         // o da yetmezse sondan kısaltılır.
         const fits = Math.max(6, Math.floor((w - FEED_HEAD - 12 - buttons) / 11));
-        const runner = `${player?.name ?? '?'} · ${view.game}`;
+        const runner = `${player?.name ?? '?'} · ${gameName(view.gameKey)}`;
         const full = `CANLI · ${runner}`;
         const title = full.length <= fits ? full : runner.length <= fits ? runner : `${runner.slice(0, fits - 1)}…`;
         add(
@@ -224,7 +200,9 @@ export class FeedWindow {
         add(scene.add.rectangle(body.x, body.y, body.w, body.h, SCREEN).setOrigin(0));
         const cx = body.x + body.w / 2;
         add(avatar(scene, cx, body.y + body.h * 0.36, player?.avatar ?? 0, Math.min(84, body.h * 0.4), color));
-        add(label(scene, cx, body.y + body.h * 0.66, up(view.game), 24, { head: true, color: hex(PANEL) }));
+        add(
+            label(scene, cx, body.y + body.h * 0.66, up(gameName(view.gameKey)), 24, { head: true, color: hex(PANEL) })
+        );
         const width = body.w * 0.7;
         add(scene.add.rectangle(cx - width / 2, body.y + body.h * 0.8, width, 12, BAR_EMPTY).setOrigin(0));
         const fill = add(scene.add.rectangle(cx - width / 2, body.y + body.h * 0.8, 0, 12, color).setOrigin(0));
