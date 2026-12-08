@@ -3,8 +3,8 @@
 import { MS_PER_SECOND } from '../time.ts';
 import type { MiniGame, MiniGameInfo } from './MiniGame.ts';
 import { STROOP_TARGET_CORRECT } from './stroop/StroopRules.ts';
-import { StroopPrototype } from './stroop/StroopPrototype.ts';
-import { TypingPrototype } from './typing/TypingPrototype.ts';
+import { Stroop } from './stroop/Stroop.ts';
+import { Typing } from './typing/Typing.ts';
 import { ODD_ONE_ROUNDS, OddOne, SAME_SHAPE_ROUNDS, SameShape, Target, TARGET_HITS } from './attention/attention.ts';
 import { NUMBER_MEMORY_ROUNDS, NumberMemory } from './memory/memory.ts';
 import { Bigger, BIGGER_ROUNDS, SORT_BARS_ROUNDS, SortBars } from './numbers/numbers.ts';
@@ -29,13 +29,13 @@ import {
     TIMING_HITS
 } from './hands/hands.ts';
 // Klasik arcade mekaniklerinden uyarlananlar; her biri kendi klasöründe.
-import { ShooterPrototype, TARGETS_TO_HIT } from './shooter/ShooterPrototype.ts';
-import { BreakoutPrototype, BRICKS_TO_BREAK } from './breakout/BreakoutPrototype.ts';
-import { CROSSINGS_TO_WIN, CrossingPrototype } from './crossing/CrossingPrototype.ts';
-import { SokobanPrototype } from './sokoban/SokobanPrototype.ts';
-import { FlappyPrototype, GATES_TO_PASS } from './flappy/FlappyPrototype.ts';
-import { OBSTACLES_TO_PASS, RunnerPrototype } from './runner/RunnerPrototype.ts';
-import { JumperPrototype } from './jumper/JumperPrototype.ts';
+import { Shooter, TARGETS_TO_HIT } from './shooter/Shooter.ts';
+import { Breakout, BRICKS_TO_BREAK } from './breakout/Breakout.ts';
+import { CROSSINGS_TO_WIN, Crossing } from './crossing/Crossing.ts';
+import { Sokoban } from './sokoban/Sokoban.ts';
+import { Flappy, GATES_TO_PASS } from './flappy/Flappy.ts';
+import { OBSTACLES_TO_PASS, Runner } from './runner/Runner.ts';
+import { Jumper } from './jumper/Jumper.ts';
 import {
     Bridge,
     BRIDGE_PLATFORMS,
@@ -206,7 +206,7 @@ export const GAMES: GameEntry[] = [
         help:
             '← → ile gemiyi kaydır, BOŞLUK ile ateş et.\n' +
             `${TARGETS_TO_HIT} hedefi vur. Iskalarsan mermin dönene kadar beklersin.`,
-        scene: ShooterPrototype
+        scene: Shooter
     },
     {
         no: '32',
@@ -215,7 +215,7 @@ export const GAMES: GameEntry[] = [
         help:
             '← → ile raketi kaydır, topu düşürme.\n' +
             `${BRICKS_TO_BREAK} tuğla kır. Top raketin kenarına çarparsa yana doğru gider.`,
-        scene: BreakoutPrototype
+        scene: Breakout
     },
     {
         no: '33',
@@ -224,7 +224,7 @@ export const GAMES: GameEntry[] = [
         help:
             'Ok tuşlarıyla kare kare ilerle, araçlara çarpmadan\n' +
             `karşıya ${CROSSINGS_TO_WIN} kez geç. Çarparsan yolun başına dönersin.`,
-        scene: CrossingPrototype
+        scene: Crossing
     },
     {
         no: '34',
@@ -233,7 +233,7 @@ export const GAMES: GameEntry[] = [
         help:
             'Ok tuşlarıyla yürü, kutuları iterek sarı noktalara koy.\n' +
             'Kutu yalnızca itilir, çekilmez. Sıkışırsan R: bölümü baştan al.',
-        scene: SokobanPrototype
+        scene: Sokoban
     },
     {
         no: '35',
@@ -242,14 +242,14 @@ export const GAMES: GameEntry[] = [
         help:
             'BOŞLUK ile kanat çırp, kapıların boşluğundan geç.\n' +
             `${GATES_TO_PASS} kapı. Çarparsan o kapının biraz gerisine dönersin.`,
-        scene: FlappyPrototype
+        scene: Flappy
     },
     {
         no: '36',
         key: 'RunnerPrototype',
         name: 'Engelli Koşu',
         help: `Kırmızı engelde zıpla (BOŞLUK ya da ↑),\nmavi engelde eğil (↓ basılı tut). ${OBSTACLES_TO_PASS} engel.`,
-        scene: RunnerPrototype
+        scene: Runner
     },
     {
         no: '37',
@@ -258,7 +258,7 @@ export const GAMES: GameEntry[] = [
         help:
             '← → ile yönlendir, platformlara basarak yeşile çık.\n' +
             'Kenardan çıkınca öbür kenardan girersin. Düşersen son platformuna dönersin.',
-        scene: JumperPrototype
+        scene: Jumper
     },
     // İlk iki prototip. Kuralları kendi dosyalarında (StroopRules, TypingRules) duruyor.
     {
@@ -268,14 +268,14 @@ export const GAMES: GameEntry[] = [
         help:
             'Üstte yazan talimata göre\nYAZININ anlamını ya da RENGİNİ seç.\n' +
             `Tıkla ya da 1–4 tuşlarına bas. ${STROOP_TARGET_CORRECT} soru.`,
-        scene: StroopPrototype
+        scene: Stroop
     },
     {
         no: '39',
         key: 'TypingPrototype',
         name: 'Hızlı Yazma',
         help: 'Ekrandaki kelimeleri aynen yaz.\nYanlış harf seni ilerletmez.',
-        scene: TypingPrototype
+        scene: Typing
     }
 ];
 

@@ -28,7 +28,7 @@ const colX = (col: number) => WIDTH / 2 + (col - START_COL) * CELL;
 
 type Car = CarSlot & { body: GameObjects.Rectangle };
 
-export class CrossingPrototype extends MiniGame {
+export class Crossing extends MiniGame {
     private player!: GameObjects.Rectangle;
     private cars: Car[] = [];
     private row = START_ROW;

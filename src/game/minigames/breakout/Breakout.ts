@@ -35,7 +35,7 @@ const BORDER_ALPHA = 0.25;
 type Ball = { x: number; y: number; vx: number; vy: number };
 type Brick = { box: Box; body: GameObjects.Rectangle };
 
-export class BreakoutPrototype extends MiniGame {
+export class Breakout extends MiniGame {
     private paddleX = 0;
     private ball: Ball = { x: 0, y: 0, vx: 0, vy: 0 };
     private bricks: Brick[] = [];

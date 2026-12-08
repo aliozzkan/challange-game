@@ -20,7 +20,7 @@ const CRATE_SIZE = 50;
 const PLAYER_R = 22;
 const COLORS = { floor: 0x242936, crate: 0xb5793a, player: 0x4fc3f7 } as const;
 
-export class SokobanPrototype extends MiniGame {
+export class Sokoban extends MiniGame {
     private level = 0;
     private board!: SokobanBoard;
 

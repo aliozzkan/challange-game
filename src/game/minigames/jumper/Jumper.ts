@@ -47,7 +47,7 @@ const PLATFORMS = [
 ];
 const GOAL = PLATFORMS.length - 1;
 
-export class JumperPrototype extends MiniGame {
+export class Jumper extends MiniGame {
     private player!: GameObjects.Rectangle;
     private platforms: { x: number; y: number; body: GameObjects.Rectangle }[] = [];
     private x = 0;

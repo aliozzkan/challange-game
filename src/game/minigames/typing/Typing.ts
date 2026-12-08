@@ -21,7 +21,7 @@ const COLOR_PENDING = hex(PENDING);
 const COLOR_CURRENT = hex(WHITE);
 const COLOR_WRONG = '#ff6b6b'; // yanlış basınca kısa süre
 
-export class TypingPrototype extends MiniGame {
+export class Typing extends MiniGame {
     private rules!: TypingRules;
 
     // Metindeki her harf ayrı bir Text nesnesi; böylece her birini ayrı renklendirebiliyoruz.

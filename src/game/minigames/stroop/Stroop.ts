@@ -22,7 +22,7 @@ const WORD = { y: 330, size: 120 } as const;
 const BUTTON = { y: 620, w: 200, h: 90, step: 220, labelY: 612, labelSize: 30, keyY: 648, keySize: 18 } as const;
 const ANSWER_KEYS = STROOP_COLORS.map((_, i) => String(i + 1));
 
-export class StroopPrototype extends MiniGame {
+export class Stroop extends MiniGame {
     private rules!: StroopRules;
     private wordText!: GameObjects.Text;
 

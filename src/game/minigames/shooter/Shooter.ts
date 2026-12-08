@@ -28,7 +28,7 @@ const SWING_SPEED = 1.7; // radyan/saniye
 type Target = { home: number; row: number; box: Box; body: GameObjects.Rectangle };
 type Bullet = { box: Box; body: GameObjects.Rectangle };
 
-export class ShooterPrototype extends MiniGame {
+export class Shooter extends MiniGame {
     private shipX = 0;
     private bullet: Bullet | null = null;
     private targets: Target[] = [];

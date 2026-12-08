@@ -48,7 +48,7 @@ const COURSE: { kind: Kind; distance: number }[] = [
 ];
 export const OBSTACLES_TO_PASS = COURSE.length;
 
-export class RunnerPrototype extends MiniGame {
+export class Runner extends MiniGame {
     private standing!: GameObjects.Rectangle;
     private ducking!: GameObjects.Rectangle;
     private obstacles: { x: number; kind: Kind; body: GameObjects.Rectangle }[] = [];

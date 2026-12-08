@@ -40,7 +40,7 @@ function pipes(x: number, gapCenter: number): [Box, Box] {
     return [pipe(FIELD.top, gapCenter - GAP / 2), pipe(gapCenter + GAP / 2, BOTTOM)];
 }
 
-export class FlappyPrototype extends MiniGame {
+export class Flappy extends MiniGame {
     private bird!: GameObjects.Arc;
     private gates: Gate[] = [];
     private scroll = 0; // parkurda ne kadar ilerlendi
