@@ -7,6 +7,9 @@ import { GameObjects, Plugins, Scene, Scenes } from 'phaser';
 
 export const WIDTH = 1024;
 export const HEIGHT = 768;
+/** Ekranın kenarına yaslanan düğme ve kutuların kenardan uzaklığı: yanlarda MARGIN, altta MARGIN_BOTTOM. */
+export const MARGIN = 20;
+export const MARGIN_BOTTOM = 16;
 
 const fit = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
 /**

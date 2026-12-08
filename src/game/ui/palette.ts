@@ -25,11 +25,14 @@ export const GOOD = 0x1e9e4a;
 /** birincilik madalyası, seçili Geri Bildirim yıldızı */
 export const GOLD = 0xe4a400;
 
+const HEX_RADIX = 16;
+const HEX_DIGITS = 6;
 /** 0xd7263d → "#d7263d" (Phaser yazı rengi ve CSS için). */
-export const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
+export const hex = (color: number) => `#${color.toString(HEX_RADIX).padStart(HEX_DIGITS, '0')}`;
 
+const TEAM_BLUE = 0x1b65d4;
 /** Takım id'si bu listedeki sırasıdır: Kırmızı, Mavi, Yeşil, Sarı. */
-const TEAM_COLORS = [0xd7263d, 0x1b65d4, 0x1e9e4a, 0xe4a400];
+const TEAM_COLORS = [ALERT, TEAM_BLUE, GOOD, GOLD];
 /** Takımı olmayan (İzleyici) ya da bilinmeyen Takım için nötr renk. */
 export const teamColor = (teamId: number | null | undefined) =>
     teamId == null ? MUTED : (TEAM_COLORS[teamId] ?? MUTED);
