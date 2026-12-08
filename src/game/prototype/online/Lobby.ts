@@ -56,7 +56,6 @@ export class Lobby extends Scene {
             ? 'Bir Oyuncuya tıkla, sonra gideceği sütuna tıkla.'
             : 'Takımları Oda Sahibi kuruyor.', 22);
 
-        this.registry.set('inMatch', false);
         feedbackButton(this, () => ({ room: this.session.room.id }));
         soundButton(this, 20, 752);
         this.statusText = label(this, 512, 680, '', 20, { head: true });

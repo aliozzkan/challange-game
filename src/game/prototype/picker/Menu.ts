@@ -26,5 +26,11 @@ export class Menu extends Scene {
         });
 
         this.add.text(512, 745, 'Bir oyuna tıkla. Oyundan menüye dönmek için ESC.', { fontFamily: 'Arial', fontSize: 18, color: '#aabbcc' }).setOrigin(0.5);
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') this.scene.start('Home');
+        };
+        window.addEventListener('keydown', onKeyDown);
+        this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
     }
 }

@@ -166,7 +166,6 @@ export class Match extends Scene {
 
     create () {
         enterScene(this);
-        this.registry.set('inMatch', false);
         this.scene.stop('RaceStrip');   // şerit yalnızca Mini Oyun oynanırken görünür
         prepareArt(this);
         // Önceki Maçın sonunda açık bırakılan Geri Bildirim penceresi yeni Maçın önünü kapatmasın.
@@ -341,7 +340,6 @@ export class Match extends Scene {
                 return back();
             }
         };
-        this.registry.set('inMatch', true);
         // Canlı Yayın Mini Oyun açılırken başlar; Etap bitip sıra başkasına geçince LiveFeed onu (Etap Sonucu kartından sonra) kendisi kapatır.
         leaveScene(this, gameKey, { match: run }, () => {
             this.scene.launch('RaceStrip', { session });

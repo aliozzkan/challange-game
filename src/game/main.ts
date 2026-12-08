@@ -42,21 +42,7 @@ const config: Types.Core.GameConfig = {
 };
 
 const StartGame = (parent: string) => {
-    const game = new Game({ ...config, parent });
-
-    // PROTOTİP: ESC bir Mini Oyundan menüye, menüden giriş ekranına döner.
-    // Giriş ve Lobi ESC'yi kendileri yönetir.
-    window.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        game.scene.getScenes(true).forEach(scene => {
-            const key = scene.sys.settings.key;
-            if (key === 'Home' || key === 'Lobby' || key === 'Match') return;
-            if (game.registry.get('inMatch')) return;   // Maçtaki Mini Oyundan ESC ile çıkılmaz
-            scene.scene.start(key === 'Menu' ? 'Home' : 'Menu');
-        });
-    });
-
-    return game;
+    return new Game({ ...config, parent });
 }
 
 export default StartGame;

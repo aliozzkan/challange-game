@@ -137,6 +137,7 @@ export abstract class MiniGame extends Scene {
 
         // Klavyeyi doğrudan tarayıcıdan dinliyoruz (Hızlı Yazma'da bulduğumuz kural).
         const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !this.matchRun) return this.scene.start('Menu');
             if (event.key === ' ' || event.key.startsWith('Arrow')) event.preventDefault();   // sayfa kaymasın
             this.held.add(event.key);
             if (this.phase === 'ready' || this.phase === 'finished') {
