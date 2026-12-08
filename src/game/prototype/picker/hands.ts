@@ -4,6 +4,7 @@ import { GameObjects, Input } from 'phaser';
 import { pick, randomBelow } from '../../random.ts';
 import { GRID, PIPE_SIDES, PipesPuzzle } from './HandsRules.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from './MiniGame.ts';
+import { RoundGame } from './RoundGame.ts';
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
 export class Mash extends MiniGame {
@@ -200,29 +201,21 @@ export class NarrowPath extends MiniGame {
 }
 
 // 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
-// 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
 const TILE = 120;
+export const PIPES_ROUNDS = 2;
 
-export class Pipes extends MiniGame {
-    private round = 0;
+export class Pipes extends RoundGame {
+    protected readonly rounds = PIPES_ROUNDS;
 
     constructor() {
         super(
             'Pipes',
             'BORULARI ÇEVİR',
-            'Parçaları tıklayarak döndür.\nSol üstteki giriş ile sağ alttaki çıkış birleşsin.\n2 kez.'
+            `Parçaları tıklayarak döndür.\nSol üstteki giriş ile sağ alttaki çıkış birleşsin.\n${PIPES_ROUNDS} kez.`
         );
     }
 
-    protected begin() {
-        this.round = 0;
-        this.next();
-    }
-
-    private next() {
-        this.clear();
-        this.progress(this.round, 2);
-
+    protected showRound() {
         const puzzle = new PipesPuzzle();
         for (let i = 0; i < GRID * GRID; i++) {
             const x = 392 + (i % GRID) * TILE;
@@ -240,9 +233,7 @@ export class Pipes extends MiniGame {
             this.click(tile, () => {
                 puzzle.rotate(i);
                 draw();
-                if (!puzzle.isSolved) return;
-                if (++this.round >= 2) this.win();
-                else this.next();
+                if (puzzle.isSolved) this.roundWon();
             });
         }
         this.text(392 - TILE / 2 - 30, 290, '▶', 36, '#6bd36b');

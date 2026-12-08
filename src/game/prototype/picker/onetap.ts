@@ -5,6 +5,7 @@
 import { GameObjects } from 'phaser';
 import { pick, randomBelow, shuffle } from '../../random.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from './MiniGame.ts';
+import { RoundGame } from './RoundGame.ts';
 import {
     hitsPin,
     isOnTarget,
@@ -202,8 +203,8 @@ const GROUND = 540; // platformların üst kenarı
 const EDGE = 260; // üstünde durulan platformun sağ kenarı; çubuk buradan çıkar
 const GROW_SPEED = 430; // çubuğun uzama hızı (piksel/saniye)
 
-export class Bridge extends MiniGame {
-    private crossed = 0;
+export class Bridge extends RoundGame {
+    protected readonly rounds = BRIDGE_PLATFORMS;
     private span!: BridgeSpan;
     private growing = false;
     private growStart = 0;
@@ -216,21 +217,14 @@ export class Bridge extends MiniGame {
         super(
             'Bridge',
             'KÖPRÜ KUR',
-            "BOŞLUK'u basılı tut: çubuk uzar. Bırak: köprü olur.\nUcu karşı platforma denk gelmeli. 5 platform."
+            `BOŞLUK'u basılı tut: çubuk uzar. Bırak: köprü olur.\nUcu karşı platforma denk gelmeli. ${BRIDGE_PLATFORMS} platform.`
         );
     }
 
-    protected begin() {
-        this.crossed = 0;
-        this.next();
-    }
-
-    private next() {
-        this.clear();
-        this.progress(this.crossed, BRIDGE_PLATFORMS);
+    protected showRound(round: number) {
         this.growing = this.stickLaid = this.busy = false;
         this.stickLength = 0;
-        this.span = nextSpan(this.crossed);
+        this.span = nextSpan(round);
 
         const platform = (left: number, w: number) =>
             this.track(this.add.rectangle(left, GROUND, w, 180, BOX).setOrigin(0, 0));
@@ -277,9 +271,8 @@ export class Bridge extends MiniGame {
             return;
         }
         this.time.delayedCall(250, () => {
-            if (!this.playing) return; // bu sırada Etap elden gitti: ayrılmakta olan sahneye çizme
-            if (++this.crossed >= BRIDGE_PLATFORMS) this.win();
-            else this.next();
+            // Bu sırada Etap elden gittiyse ayrılmakta olan sahneye çizme.
+            if (this.playing) this.roundWon();
         });
     }
 }
@@ -347,8 +340,8 @@ const GRAVITY = 1100; // piksel/saniye²
 const JUMP = 380; // her basışta topa verilen yukarı hız (piksel/saniye)
 const BALL = 12;
 
-export class ColorGate extends MiniGame {
-    private passed = 0;
+export class ColorGate extends RoundGame {
+    protected readonly rounds = GATES;
     private order: number[] = []; // halkadaki dört dilimin renkleri, sırayla
     private ballColor = 0;
     private rotation = 0;
@@ -362,22 +355,15 @@ export class ColorGate extends MiniGame {
         super(
             'ColorGate',
             'RENK KAPISI',
-            'BOŞLUK ile topu zıplat.\nHalkanın yalnızca topla aynı renkteki yerinden geç. 4 halka.'
+            `BOŞLUK ile topu zıplat.\nHalkanın yalnızca topla aynı renkteki yerinden geç. ${GATES} halka.`
         );
     }
 
-    protected begin() {
-        this.passed = 0;
-        this.next();
-    }
-
-    private next() {
-        this.clear();
-        this.progress(this.passed, GATES);
+    protected showRound(round: number) {
         this.order = shuffle(GATE_COLORS);
         this.ballColor = pick(GATE_COLORS);
         this.rotation = Math.random() * TAU;
-        this.spin = (1.7 + this.passed * 0.35) * (this.passed % 2 === 0 ? 1 : -1); // her halka daha hızlı, ters yöne
+        this.spin = (1.7 + round * 0.35) * (round % 2 === 0 ? 1 : -1); // her halka daha hızlı, ters yöne
         this.y = FLOOR;
         this.speed = 0;
 
@@ -406,11 +392,7 @@ export class ColorGate extends MiniGame {
     }
 
     protected tick() {
-        if (this.y < EXIT) {
-            if (++this.passed >= GATES) this.win();
-            else this.next();
-            return;
-        }
+        if (this.y < EXIT) return this.roundWon();
         // Top dikey gittiği için halkayı yalnızca en altta (90°) ve en üstte (-90°) keser.
         const reach = GATE.thick / 2 + BALL - 3;
         const crossings: [number, number][] = [

@@ -3,11 +3,13 @@
 import { GameObjects } from 'phaser';
 import { DigitInput } from './DigitInput.ts';
 import { randomBelow } from '../../random.ts';
-import { MiniGame } from './MiniGame.ts';
+import { RoundGame } from './RoundGame.ts';
 
 // 8. Sayıyı Aklında Tut: 6 haneli sayı 2 saniye görünür, sonra yaz.
-export class NumberMemory extends MiniGame {
-    private round = 0;
+export const NUMBER_MEMORY_ROUNDS = 3;
+
+export class NumberMemory extends RoundGame {
+    protected readonly rounds = NUMBER_MEMORY_ROUNDS;
     private answer = '';
     private digits = new DigitInput('');
     private hidden = false;
@@ -17,18 +19,11 @@ export class NumberMemory extends MiniGame {
         super(
             'NumberMemory',
             'SAYIYI AKLINDA TUT',
-            '6 haneli sayı 2 saniye görünür.\nKaybolunca yaz. Yanlışsa yeni sayı gelir.\n3 kez.'
+            `6 haneli sayı 2 saniye görünür.\nKaybolunca yaz. Yanlışsa yeni sayı gelir.\n${NUMBER_MEMORY_ROUNDS} kez.`
         );
     }
 
-    protected begin() {
-        this.round = 0;
-        this.next();
-    }
-
-    private next() {
-        this.clear();
-        this.progress(this.round, 3);
+    protected showRound() {
         this.hidden = false;
         this.answer = String(100000 + randomBelow(900000));
         this.digits = new DigitInput(this.answer);
@@ -48,13 +43,8 @@ export class NumberMemory extends MiniGame {
         if (press === 'typing') this.typed.setText(this.digits.shown);
         if (press === 'wrong') {
             this.miss();
-            this.next();
+            this.retryRound();
         }
-        if (press === 'right') this.answered();
-    }
-
-    private answered() {
-        if (++this.round >= 3) this.win();
-        else this.next();
+        if (press === 'right') this.roundWon();
     }
 }

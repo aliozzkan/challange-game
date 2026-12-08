@@ -2,7 +2,8 @@
 
 import { GameObjects } from 'phaser';
 import { randomBelow, shuffle } from '../../random.ts';
-import { LOCK_MS, MiniGame } from './MiniGame.ts';
+import { LOCK_MS } from './MiniGame.ts';
+import { RoundGame } from './RoundGame.ts';
 import { isCharacterKey } from '../typing/TypingRules.ts';
 
 const WORDS = [
@@ -34,11 +35,12 @@ const lower = (s: string) => s.toLocaleLowerCase('tr');
 const upper = (s: string) => s.toLocaleUpperCase('tr');
 
 // 14. Karışık Harfler: harfleri karışık kelimeyi yaz. 4 saniye takılırsan sıradaki harf kendiliğinden açılır.
-const HINT_AFTER_MS = 4000;
+export const ANAGRAM_WORDS = 4;
+export const HINT_AFTER_MS = 4000;
 
-export class Anagram extends MiniGame {
+export class Anagram extends RoundGame {
+    protected readonly rounds = ANAGRAM_WORDS;
     private words: string[] = [];
-    private round = 0;
     private word = '';
     private position = 0;
     private lastAdvance = 0;
@@ -48,20 +50,16 @@ export class Anagram extends MiniGame {
         super(
             'Anagram',
             'KARIŞIK HARFLER',
-            'Harfleri karışık kelimeyi doğru sırayla yaz.\n4 saniye takılırsan bir harf açılır.\n4 kelime.'
+            `Harfleri karışık kelimeyi doğru sırayla yaz.\n${HINT_AFTER_MS / 1000} saniye takılırsan bir harf açılır.\n${ANAGRAM_WORDS} kelime.`
         );
     }
 
-    protected begin() {
-        this.words = shuffle(WORDS.filter(w => w.length >= 5)).slice(0, 4);
-        this.round = 0;
-        this.next();
+    protected prepareRounds() {
+        this.words = shuffle(WORDS.filter(w => w.length >= 5)).slice(0, ANAGRAM_WORDS);
     }
 
-    private next() {
-        this.clear();
-        this.progress(this.round, 4);
-        this.word = this.words[this.round];
+    protected showRound(round: number) {
+        this.word = this.words[round];
         this.position = 0;
         this.lastAdvance = this.time.now;
 
@@ -76,9 +74,7 @@ export class Anagram extends MiniGame {
         this.slots[this.position].setText(upper(this.word[this.position])).setColor('#6bd36b');
         this.position++;
         this.lastAdvance = this.time.now;
-        if (this.position < this.word.length) return;
-        if (++this.round >= 4) this.win();
-        else this.next();
+        if (this.position === this.word.length) this.roundWon();
     }
 
     protected onKey(key: string) {
@@ -93,25 +89,23 @@ export class Anagram extends MiniGame {
 }
 
 // 15. Eksik Harf: kelimedeki boşluğa gelen harfe bas.
-export class MissingLetter extends MiniGame {
+export const MISSING_LETTER_WORDS = 8;
+
+export class MissingLetter extends RoundGame {
+    protected readonly rounds = MISSING_LETTER_WORDS;
     private words: string[] = [];
-    private round = 0;
     private missing = '';
 
     constructor() {
-        super('MissingLetter', 'EKSİK HARF', 'Kelimedeki eksik harfe bas.\n8 kelime.');
+        super('MissingLetter', 'EKSİK HARF', `Kelimedeki eksik harfe bas.\n${MISSING_LETTER_WORDS} kelime.`);
     }
 
-    protected begin() {
-        this.words = shuffle(WORDS.filter(w => w.length >= 4)).slice(0, 8);
-        this.round = 0;
-        this.next();
+    protected prepareRounds() {
+        this.words = shuffle(WORDS.filter(w => w.length >= 4)).slice(0, MISSING_LETTER_WORDS);
     }
 
-    private next() {
-        this.clear();
-        this.progress(this.round, 8);
-        const letters = [...this.words[this.round]];
+    protected showRound(round: number) {
+        const letters = [...this.words[round]];
         const gap = randomBelow(letters.length);
         this.missing = letters[gap];
         letters[gap] = '_';
@@ -121,33 +115,30 @@ export class MissingLetter extends MiniGame {
     protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
         if (lower(key) !== this.missing) return this.miss(LOCK_MS.medium);
-        if (++this.round >= 8) this.win();
-        else this.next();
+        this.roundWon();
     }
 }
 
 // 16. Tersten Yaz: kelimeyi sondan başa yaz.
-export class Reverse extends MiniGame {
+export const REVERSE_WORDS = 5;
+
+export class Reverse extends RoundGame {
+    protected readonly rounds = REVERSE_WORDS;
     private words: string[] = [];
-    private round = 0;
     private target = '';
     private position = 0;
     private typed!: GameObjects.Text;
 
     constructor() {
-        super('Reverse', 'TERSTEN YAZ', 'Kelimeyi son harfinden başlayarak yaz.\n5 kelime.');
+        super('Reverse', 'TERSTEN YAZ', `Kelimeyi son harfinden başlayarak yaz.\n${REVERSE_WORDS} kelime.`);
     }
 
-    protected begin() {
-        this.words = shuffle(WORDS).slice(0, 5);
-        this.round = 0;
-        this.next();
+    protected prepareRounds() {
+        this.words = shuffle(WORDS).slice(0, REVERSE_WORDS);
     }
 
-    private next() {
-        this.clear();
-        this.progress(this.round, 5);
-        const word = this.words[this.round];
+    protected showRound(round: number) {
+        const word = this.words[round];
         this.target = [...word].reverse().join('');
         this.position = 0;
         this.text(512, 300, upper(word), 96, '#ffd166');
@@ -159,8 +150,6 @@ export class Reverse extends MiniGame {
         if (lower(key) !== this.target[this.position]) return this.slip();
         this.position++;
         this.typed.setText(upper(this.target.slice(0, this.position)));
-        if (this.position < this.target.length) return;
-        if (++this.round >= 5) this.win();
-        else this.next();
+        if (this.position === this.target.length) this.roundWon();
     }
 }

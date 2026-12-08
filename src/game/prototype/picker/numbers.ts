@@ -1,25 +1,25 @@
 // PROTOTİP: Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { BOX, GREEN, LOCK_MS, MiniGame } from './MiniGame.ts';
+import { BOX, GREEN, LOCK_MS } from './MiniGame.ts';
 import { biggerRound, SortBarsRound } from './NumbersRules.ts';
+import { RoundGame } from './RoundGame.ts';
 
 // 11. Hangisi Büyük?: iki işlemden sonucu büyük olanı seç.
-export class Bigger extends MiniGame {
-    private round = 0;
+export const BIGGER_ROUNDS = 8;
+
+export class Bigger extends RoundGame {
+    protected readonly rounds = BIGGER_ROUNDS;
     private biggerIndex = 0;
 
     constructor() {
-        super('Bigger', 'HANGİSİ BÜYÜK?', 'Sonucu büyük olan işlemi seç.\nTıkla ya da ← → tuşlarına bas. 8 kez.');
+        super(
+            'Bigger',
+            'HANGİSİ BÜYÜK?',
+            `Sonucu büyük olan işlemi seç.\nTıkla ya da ← → tuşlarına bas. ${BIGGER_ROUNDS} kez.`
+        );
     }
 
-    protected begin() {
-        this.round = 0;
-        this.next();
-    }
-
-    private next() {
-        this.clear();
-        this.progress(this.round, 8);
+    protected showRound() {
         const { questions, biggerIndex } = biggerRound();
         this.biggerIndex = biggerIndex;
 
@@ -34,8 +34,7 @@ export class Bigger extends MiniGame {
 
     private choose(i: number) {
         if (i !== this.biggerIndex) return this.miss();
-        if (++this.round >= 8) this.win();
-        else this.next();
+        this.roundWon();
     }
 
     protected onKey(key: string) {
@@ -45,22 +44,17 @@ export class Bigger extends MiniGame {
 }
 
 // 13. Sırala: çubukları kısadan uzuna tıkla.
-export class SortBars extends MiniGame {
-    private round = 0;
+export const SORT_BARS_ROUNDS = 4;
+
+export class SortBars extends RoundGame {
+    protected readonly rounds = SORT_BARS_ROUNDS;
     private sorting!: SortBarsRound;
 
     constructor() {
-        super('SortBars', 'SIRALA', 'Çubukları en kısadan en uzuna doğru tıkla.\n4 kez.');
+        super('SortBars', 'SIRALA', `Çubukları en kısadan en uzuna doğru tıkla.\n${SORT_BARS_ROUNDS} kez.`);
     }
 
-    protected begin() {
-        this.round = 0;
-        this.next();
-    }
-
-    private next() {
-        this.clear();
-        this.progress(this.round, 4);
+    protected showRound() {
         this.sorting = new SortBarsRound();
 
         this.sorting.levels.forEach((level, i) => {
@@ -70,9 +64,7 @@ export class SortBars extends MiniGame {
             this.click(bar, () => {
                 if (!this.sorting.take(level)) return this.miss(LOCK_MS.short);
                 bar.setFillStyle(GREEN).disableInteractive();
-                if (!this.sorting.isSorted) return;
-                if (++this.round >= 4) this.win();
-                else this.next();
+                if (this.sorting.isSorted) this.roundWon();
             });
         });
     }
