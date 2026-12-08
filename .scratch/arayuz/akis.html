@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challange Race ekran akışı</title>
+<meta name="claude:search" content="Bir parti yarış oyununun örnek maçından alınmış ekran görüntülerinin senaryolara göre dizildiği akış şeması. Her senaryo bir şerit; ekranlar oklarla, geçiş tetikleyicisi ve süresiyle bağlanmış. Her ekranın altında çalışan yanlar ve önem derecesiyle sorunlar yazıyor; sonda tüm bulguların tablosu var. Storyboard, kullanıcı akışı, ekran haritası.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: bir ekip ekran ekran tartışacak, net ve sıkı
+   IDEA oyunun kendi Kartuş Kutusu dili: krem zemin, kalın mürekkep çerçeve, sert gölge, piksel başlık
+   PICTURE en üstte maçın metro hattı (20 durak), altında her senaryo bir film şeridi gibi oklu ekranlar
+   COLOUR oyunun paleti: krem #f2ead3, mürekkep #1b1b1b, altın #c98a00, uyarı kırmızısı; takım renkleri yalnız işaret
+   TYPE Tiny5 başlıklar + Atkinson Hyperlegible metin
+   LAYOUT dizüstünde şeritler yana kayar, 3 kart görünür; telefonda tek kart ve oklar */
+:root{color-scheme:light dark;--bg:light-dark(#f2ead3,#17160f);--panel:light-dark(#fffaf0,#24221a);--ink:light-dark(#1b1b1b,#f2ead3);--muted:light-dark(#6b6352,#b3a988);--acc:#c98a00;--alert:light-dark(#c83a3a,#ec6a6a);--rule:light-dark(#1b1b1b,#f2ead3);--shadow:light-dark(#1b1b1b,#000);--red:#c8393f;--blue:#2f63c8;--green:#3b9a4b;--yellow:#d9b400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-family:Tiny5,"Courier New",monospace;font-weight:400;letter-spacing:0}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;text-shadow:3px 3px 0 var(--acc)}
+.lead{max-width:70ch;margin:0 0 18px}
+.who{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px;padding:0;list-style:none}
+.who li{border:2px solid var(--rule);background:var(--panel);padding:3px 10px;font-size:14px;box-shadow:3px 3px 0 var(--shadow)}
+.who b{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:1px}
+.small{font-size:14px;color:var(--muted)}
+/* metro hattı */
+.metro{margin-top:26px;border:3px solid var(--rule);background:var(--panel);box-shadow:6px 6px 0 var(--shadow);padding:18px 18px 8px}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+.ph h3{font-size:16px;margin:0 0 8px;padding:4px 8px;color:#fffaf0;background:var(--c)}
+.stops{display:flex;flex-wrap:wrap;gap:6px 0;align-items:center;margin-bottom:10px}
+.stop{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 6px;border:3px solid var(--rule);background:var(--bg);color:var(--ink);font:15px Tiny5,monospace;text-decoration:none;position:relative}
+.stop:hover,.stop:focus-visible{background:var(--acc);color:#1b1b1b;outline:none}
+.stop.bad::after{content:"";position:absolute;top:-6px;right:-6px;width:12px;height:12px;background:var(--alert);border:2px solid var(--rule)}
+.stop.side{border-style:dashed}
+.link{width:14px;height:3px;background:var(--rule)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);border-top:2px solid var(--rule);padding-top:8px}
+.key i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px;border:2px solid var(--rule)}
+/* şeritler */
+.lane{border-top:3px solid var(--rule)}
+.lane h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 6px}
+.lane h2 span{display:inline-block;min-width:1.6em;margin-right:10px;padding:0 6px;background:var(--ink);color:var(--bg);text-align:center}
+.lane .ctx{margin:0 0 4px;max-width:75ch}
+.strip{display:flex;align-items:stretch;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 4px 18px;margin:0 -4px}
+.card{flex:0 0 min(360px,84vw);scroll-snap-align:start;border:3px solid var(--rule);background:var(--panel);box-shadow:5px 5px 0 var(--shadow);display:flex;flex-direction:column}
+.card button.shot{all:unset;cursor:zoom-in;display:block;border-bottom:3px solid var(--rule)}
+.card button.shot:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:18px;margin:0;line-height:1.15}
+.card h3 small{color:var(--muted);font-size:14px;margin-right:6px}
+.card p{margin:0;font-size:15px}
+.card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.card li{font-size:15px;line-height:1.4;padding-left:76px;position:relative}
+.card li::before{position:absolute;left:0;top:1px;width:68px;font:12px/18px Tiny5,monospace;text-align:center;border:2px solid var(--rule)}
+.ok::before{content:"iyi";background:var(--bg)}
+.y::before{content:"yüksek";background:var(--alert);color:#fffaf0}
+.o::before{content:"orta";background:var(--acc);color:#1b1b1b}
+.d::before{content:"düşük";background:var(--panel)}
+.arrow{flex:0 0 112px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:0 8px;text-align:center}
+.arrow svg{width:96px;height:20px;color:var(--ink)}
+.arrow b{font:14px Tiny5,monospace;white-space:nowrap}
+.arrow span{font-size:13px;line-height:1.3;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:0}
+/* bulgular */
+.find table{width:100%;border-collapse:collapse;background:var(--panel);border:3px solid var(--rule);box-shadow:6px 6px 0 var(--shadow)}
+.find th,.find td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:2px solid color-mix(in srgb,var(--rule) 25%,transparent)}
+.find th{font:14px Tiny5,monospace;border-bottom:3px solid var(--rule)}
+.find td:first-child{white-space:nowrap}
+.find a{color:inherit;font-family:Tiny5,monospace}
+.tag{display:inline-block;font:12px/18px Tiny5,monospace;padding:0 6px;border:2px solid var(--rule)}
+.tag.y{background:var(--alert);color:#fffaf0}.tag.o{background:var(--acc);color:#1b1b1b}.tag.d{background:var(--bg)}
+dialog{border:3px solid var(--rule);padding:0;background:var(--panel);color:var(--ink);box-shadow:8px 8px 0 var(--shadow);max-width:min(96vw,1040px)}
+dialog::backdrop{background:rgba(20,18,12,.72)}
+dialog img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
+.dbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-top:3px solid var(--rule)}
+.dbar button{min-height:44px;min-width:44px;border:3px solid var(--rule);background:var(--bg);color:var(--ink);font:15px Tiny5,monospace;cursor:pointer;box-shadow:3px 3px 0 var(--shadow)}
+.dbar button:focus-visible{outline:3px solid var(--acc)}
+@media(max-width:600px){.arrow{flex-basis:84px}.arrow svg{width:64px}.find table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:2px 12px}.find td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:no-preference){.stop{transition:background .12s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Ekran akışı: örnek bir maç</h1>
+  <p class="lead">Bir maç, Ali'nin (Kırmızı, Oda sahibi) ekranından baştan sona. Her senaryo bir şerit; ekranlar arasındaki okun üstünde geçişi neyin tetiklediği ve ne kadar sürdüğü yazıyor. Kesik çizgili duraklar başka bir oyuncunun ekranı.</p>
+  <ul class="who">
+   <li><b style="background:var(--red)"></b>Kırmızı: Ali, Deniz</li>
+   <li><b style="background:var(--blue)"></b>Mavi: Ece, Mert</li>
+   <li><b style="background:var(--green)"></b>Yeşil: Zeynep, Can</li>
+   <li><b style="background:var(--muted)"></b>İzleyici: Selin</li>
+   <li>Hedef 2 Sayı · Ok Dizisi, Tam Zamanında</li>
+  </ul>
+  <p class="small">Görüntüler 1024×768 oyundan küçültüldü. Botlarla sahte veriyle alındı; süre ve sıralama değerlerinin bir kısmı bu yüzden gerçek oyundan farklı olabilir.</p>
+  <nav class="metro" aria-label="Maç boyunca ekranlar">
+   <div class="phases" id="metro"></div>
+   <div class="key"><span><i style="background:var(--alert)"></i>Sorun var</span><span><i style="border-style:dashed"></i>Başka oyuncunun ekranı</span><span>Durağa tıkla, ekrana git</span></div>
+  </nav>
+ </div>
+</header>
+<main id="lanes"></main>
+<section class="band find" id="bulgular">
+ <div class="wrap">
+  <h2 style="font-size:clamp(24px,3vw,34px);margin:0 0 6px">Bulgular önem sırasıyla</h2>
+  <p class="lead">En çok yüksek önemli sorun, kazanma ve kaybetme anlarında toplanıyor: oyuncu sonucu hissedeceği yerde nötr bir kart ya da hiç ekran görmüyor.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Önem</th><th>Ekran</th><th>Sorun</th></tr></thead><tbody id="rows"></tbody></table></div>
+ </div>
+</section>
+<dialog id="dlg" aria-label="Ekran görüntüsü">
+ <img id="dimg" alt="">
+ <div class="dbar"><button id="prev" aria-label="Önceki ekran">&lt;</button><span id="dcap" class="px"></span><button id="next" aria-label="Sonraki ekran">&gt;</button><button id="close">Kapat</button></div>
+</dialog>
+<script>
+{
+const S={
+'01':{n:'Giriş',f:'01-giris',see:'Avatar ve ad seçilir, Enter ile Oda kurulur.',ok:['Başlık artık koyu mürekkep ve altın gölgeyle okunuyor.','Tek kutu, tek iş: göz nereye bakacağını biliyor.'],bad:[['d','Linkle gelen oyuncu Odanın kime ait olduğunu görmüyor; yalnız Oda kodu yazıyor.']]},
+'02':{n:'Lobi',f:'02-lobi',see:'Oda kodu ve link, takım sütunları, Hedef Sayı, Maçı başlat.',ok:['Takım rengi sütun başlığında ve her oyuncu satırında; kim nerede hemen görülüyor.','Alt satır maçın başlayabileceğini yeşille söylüyor.'],bad:[['d','Girişte seçilen Avatar seçici sol üstte ikinci kez yer kaplıyor.'],['d','Hangi Mini Oyunların oynanacağı Lobide görünmüyor; ilk kez Tur Açılışında öğreniliyor.']]},
+'03':{n:'Tur 1 Açılışı',f:'03-tur1-acilisi-ilk-etap',see:'Altın bant "İlk Etap sende: Ok Dizisi". Sağda Etap sırası, altta kural kutusu ve 5 sn\'lik bar.',ok:['Kime hangi oyunun düştüğü tek bakışta okunuyor; kendi takımının satırı vurgulu.','Kural kutusu yalnız ilk Etabı oynayana çıkıyor.'],bad:[['o','Üç takım 0/2 iken hepsi "1. Lider". Henüz lider yok; bu satır gürültü.'],['d','Tablodaki "0 Sayı" soldaki Skor Tablosunu tekrar ediyor.']]},
+'04':{n:'Açılış geri sayımı',f:'04-tur1-acilisi-geri-sayim',see:'Son 3 saniye: büyük 3-2-1 tablonun ortasında.',ok:['Bar ve sayı birlikte azalıyor; zaman iki yerden okunuyor.'],bad:[['o','Sayı yarı saydam ve tablonun üstüne biniyor: Ece ile Zeynep\'i kapatıyor, kendisi de zor okunuyor.']]},
+'05':{n:'Mini Oyun, ilk Etap',f:'05-mini-oyun-ilk-etap',see:'Geri sayım yok, oyun hemen başlıyor. Üstte Yarış Şeridi.',ok:['Açılışta sayıldığı için ikinci sayım yok.','Yarış Şeridi üç takımın yerini oyundan çıkmadan gösteriyor.'],bad:[['d','İlk Etabı oynayan iki kez "BAŞLA!" görüyor: biri açılış kararırken, biri Mini Oyun açılırken.']]},
+'06':{n:'Etap Sonucu, Devir',f:'06-etap-sonucu-devir',see:'Kart: 4,8 sn, "Şimdilik 1.", "Devir → Deniz". Alttaki bar kartın kalan süresi.',ok:['Kaçıncı olduğun ve sıranın kime geçtiği tek kartta.','Bar kartın ne zaman kapanacağını gösteriyor.'],bad:[['d','Üst sayaç 8,9 sn, kart 4,8 sn diyor. Sahte veriden olabilir; gerçek maçta üst sayacın durduğu doğrulanmalı.']]},
+'07':{n:'Yarış Panosu, Etabın bitti',f:'07-yaris-panosu-etap-bitti',see:'Takım renginde bant: "Deniz oynuyor · Etabını bitirdin". Altta takım sütunları ve madalyalar.',ok:['Şimdi kimin oynadığı en üstte, takım renginde.','Biten Etaplarda sıra madalyası (1, 2) var.'],bad:[['o','Bant ile sütunlar arasında ekranın üçte biri boş; sütunlar aşağıda sıkışıyor.'],['o','Sütunda 1. Etap altta, 2. Etap üstte. Açılış tablosunda 1. Etap solda. Aynı sıra iki ekranda iki yönde okunuyor.']]},
+'08a':{n:'Tur Sonu, Sayı ekleniyor',f:'08a-tur-sonu-sayi-ekleniyor',see:'Mavi bant "Turu Mavi aldı". Bitiren: Mert 5,9 sn. Skor Tablosunda Mavi\'ye +1.',ok:['Turu kimin aldığı ve kimin bitirdiği büyük ve takım renginde.','+1 Sayının nereye gittiğini gösteriyor.'],bad:[['d','Takımların yanında "-1" var ama neye göre eksi olduğu yazmıyor (lidere fark).']]},
+'08b':{n:'Tur Sonu, sıra değişti',f:'08b-tur-sonu-sira-degisti',see:'Satırlar yer değiştirdi: Mavi 1., Kırmızı ve Yeşil 2. Bar "Sıradaki Tur: 2".',ok:['Sıralama animasyonu tablo yerinde dururken oynuyor; göz kaybolmuyor.','Bar Tur Açılışına kadar kesilmeden akıyor.'],bad:[['d','"Etap sırası birazdan burada" satırının altı boş; bu alan sıradaki Turun sırasını önceden gösterebilir.']]},
+'09':{n:'Tur 2 Açılışı',f:'09-tur2-acilisi-2-etap',see:'Altın bant "Sen 2. Etaptasın: Tam Zamanında". Ali bu kez sağ sütunda.',ok:['Tur Sonundaki bar burada devam ediyor; iki ekran tek bekleme gibi okunuyor.'],bad:[['d','Kural kutusu yok; 2. Etabı oynayan kuralı ancak kendi 3 sn\'lik geri sayımında okuyor.']]},
+'10':{n:'Yarış Panosu, sıra bekleniyor',f:'10-yaris-panosu-sira-bekliyor',see:'Bant "Deniz oynuyor: Ok Dizisi · Sıran 1 Etap sonra".',ok:['Ne kadar bekleyeceğin bantta yazıyor.'],bad:[['o','07\'deki boşluk burada da var; bekleme ekranı en uzun bakılan ekran.'],['d','Bekleyen oyuncunun tek işi Tepki göndermek, ama Tepki tuşları sağ altta küçük.']]},
+'11':{n:'Mini Oyun, geri sayım',f:'11-mini-oyun-geri-sayim',see:'Devirle gelen oyuncuya 3 sn\'lik kart: oyun adı, kural, kırmızı "2".',ok:['Devirle gelen kuralı okuyacak zaman buluyor.','Yarış Şeridinde Yeşil\'in bitişe yakın olduğu görülüyor.'],bad:[['d','Oyun adı iki kez yazıyor: üst başlıkta ve kartta.'],['d','Sol üstteki "0,0 sn" geri sayım sırasında anlamsız.']]},
+'12':{n:'"Tur bitti" kartı',f:'12-tur-bitti-karti',see:'Ali oynarken Yeşil Turu bitiriyor: "Tur bitti! Turu Yeşil aldı" (1,2 sn).',ok:['Oyun yarıda kesilince nedeni hemen söyleniyor.'],bad:[['y','Kart nötr: senin takımının kaybettiği ya da kaçıncı kaldığı yazmıyor, renk de yok. "Kaybettik" hissi buradan gelmiyor.']]},
+'13':{n:'Tur Sonu, kaybedilen',f:'13-tur-sonu-kaybedilen',see:'Yeşil bant "Turu Yeşil aldı". Zeynep 4,7 sn. Kırmızı 3. sıraya iniyor.',ok:['Kendi satırının aşağı indiğini görüyorsun.'],bad:[['o','Bant yalnız kazananı söylüyor; kaybedenin kendi durumu ("3. kaldınız") yok.'],['d','Karttan gelen oyuncuda bar yaklaşık 1,6 sn fazla gösteriyor; Tur Açılışı beklenenden önce geliyor.']]},
+'14':{n:'Etap Sonucu, son Etap',f:'14-etap-sonucu-son-etap',see:'Ali son Etabı 5,2 sn\'de bitiriyor; kart "Şimdilik 1." (1,5 sn).',ok:['Kartın süresi bar ile görünüyor.'],bad:[['y','Bu Etap Turu bitirdi ama kart yalnız "Şimdilik 1." diyor. En güzel an kartta kaçıyor; oyuncu Turu aldığını sonraki ekranda öğreniyor.']]},
+'15':{n:'Tur Sonu, kazanılan',f:'15-tur-sonu-kazanilan',see:'Kırmızı bant "Turu aldınız!". Bitiren: Ali 5,2 sn. Üç takım 1/2\'de.',ok:['Kazanan takıma özel cümle; maçtaki tek gerçek kutlama anı bu.'],bad:[['d','Üç takım da bir Sayı uzakta, ama "Sıradaki Turu alan maçı alır" gibi gerilim kuran bir satır yok.']]},
+'16':{n:'Maç sonu, Zafer',f:'16-mac-sonu-zafer',see:'Altın bant "Zafer!", kürsü, Etap Kralı (Ali, 3 birincilik), "Lobiye dön".',ok:['Kürsüde takım avatarları; kimin kazandığı tartışmasız.'],bad:[['y','Son Turun Tur Sonu yok: son Etap biter bitmez Zafer geliyor, maçı kimin bitirdiği hiç gösterilmiyor.'],['o','Mavi ve Yeşil 1 Sayıyla berabere; tablo ikisine de "2." derken kürsü birini 2., birini 3. yapıyor.'],['d','Başlıkta "Tur 4" kalıyor; maç bitti.']]},
+'17':{n:'Maç sonu, Geri Bildirim',f:'17-mac-sonu-geri-bildirim',see:'4 sn sonra modal: yıldızlar, not, Geç / Gönder.',ok:['Arka plan kararıyor; modal tek iş istiyor.'],bad:[['d','4. saniyede kürsünün ve Etap Kralının üstüne geliyor; kutlama okunmadan kapanıyor.']]},
+'18':{n:'Maç sonu, Mağlubiyet',f:'18-mac-sonu-maglubiyet',side:'Can (Yeşil)',see:'Kırmızı bant "Mağlubiyet". Aynı kürsü. "Oda sahibi Lobiye dönünce yeni maç kurulabilir".',ok:['Kaybeden açıkça kaybettiğini görüyor.'],bad:[['o','Bant uyarı kırmızısı; kazanan da Kırmızı olduğu için kazananın rengi gibi okunuyor.'],['d','Kaçıncı olduğun bantta yok; kürsüde aranıyor.']]},
+'19':{n:'İzleyici, Tur Açılışı',f:'19-izleyici-tur-acilisi',side:'Selin (İzleyici)',see:'Beyaz bant "İzleyicisin: yarışı izle, tepki gönder". Kural kutusu ve vurgulu takım yok.',ok:['İzleyici oynamadığını hemen anlıyor.'],bad:[['d','Pano tamamen pasif; izleyicinin takip edeceği bir odak (ilk kim oynuyor) yok.']]}
+};
+const L=[
+{k:'a',n:'Odaya giriş',c:'var(--muted)',ctx:'Ali Odayı kurar, arkadaşları linkle katılır, Oda sahibi maçı başlatır.',s:['01','02'],e:[['Oda kur','Enter · 0,2 sn kararma']],out:['Maçı başlat','0,2 sn kararma → 03']},
+{k:'b',n:'Tur 1: ilk Etap sende',c:'var(--red)',ctx:'Ali takımının ilk Etabını oynar, Devir yapar, sonra Turun bitmesini izler.',s:['03','04','05','06','07','08a','08b'],e:[['5 sn','Son 3 sn sayaç'],['0,2 sn','Kararma, sayım yok'],['Etap bitti','20 ok tamamlandı'],['Kart 2,5 sn','Bar ile'],['Mavi bitirdi','Tur Sonu 5 sn'],['~0,6 sn','Sayı eklenince sıra kayar']],out:['Bar devam','Tur Sonu + Açılış ≈ 10 sn → 09']},
+{k:'c',n:'Tur 2: sıra bekleniyor',c:'var(--blue)',ctx:'Ali 2. Etapta. Önce bekler, Deniz Devir yapınca geri sayımla oyuna girer.',s:['09','10','11'],e:[['5 sn','Açılış'],['Deniz Devir yaptı','0,2 sn kararma']],out:['3 sn sayım','Ali oynamaya başlar → 12']},
+{k:'d',n:'Oynarken Tur biter',c:'var(--green)',ctx:'Ali daha oynarken Yeşil Turu bitirir; oyun kesilir.',s:['12','13'],e:[['Kart 1,2 sn','0,2 sn kararma']],out:['Tur Sonu 5 sn','sonra Tur 3 → 14']},
+{k:'e',n:'Tur 3: Turu sen bitirirsin',c:'var(--red)',ctx:'Ali son Etabı birinci bitirir; Turu Kırmızı alır.',s:['14','15'],e:[['Kart 1,5 sn','0,2 sn kararma']],out:['Tur 4 oynanır','Tur Sonu gelmez → 16']},
+{k:'f',n:'Maç sonu',c:'var(--acc)',ctx:'Kırmızı 2 Sayıya ulaşır. Ali Zafer görür; Can aynı anda Mağlubiyet görür.',s:['16','17','18'],e:[['4 sn','Modal açılır'],['Aynı an','Can\'ın ekranı']]},
+{k:'g',n:'İzleyici',c:'var(--muted)',ctx:'Selin takımda değil; aynı Tur 1 Açılışını izleyici olarak görür.',s:['19'],e:[]}
+];
+const SEV={y:'yüksek',o:'orta',d:'düşük'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ORDER=L.flatMap(l=>l.s);
+const src=id=>'ekranlar/'+S[id].f+'.jpg';
+
+document.getElementById('metro').innerHTML=L.map(l=>'<div class="ph" style="--c:'+l.c+'"><h3>'+esc(l.n)+'</h3><div class="stops">'+l.s.map((id,i)=>(i?'<span class="link"></span>':'')+'<a class="stop'+(S[id].bad.some(b=>b[0]!=='d')?' bad':'')+(S[id].side?' side':'')+'" href="#e'+id+'" title="'+esc(S[id].n)+'">'+id+'</a>').join('')+'</div></div>').join('');
+
+const arrow=(a,b)=>'<div class="arrow" aria-hidden="false"><b>'+esc(a)+'</b><svg viewBox="0 0 96 20"><path d="M2 10H84" stroke="currentColor" stroke-width="4"/><path d="M80 2L94 10L80 18Z" fill="currentColor"/></svg><span>'+esc(b)+'</span></div>';
+const card=id=>{const s=S[id];return '<article class="card" id="e'+id+'"><button class="shot" data-id="'+id+'" aria-label="'+esc(s.n)+' görüntüsünü büyüt"><img loading="lazy" src="'+src(id)+'" alt="'+esc(s.n)+' ekranı"></button><div class="body"><h3><small>'+id+'</small>'+esc(s.n)+'</h3>'+(s.side?'<p class="small">'+esc(s.side)+' ekranı</p>':'')+'<p>'+esc(s.see)+'</p><ul>'+s.ok.map(t=>'<li class="ok">'+esc(t)+'</li>').join('')+s.bad.map(b=>'<li class="'+b[0]+'">'+esc(b[1])+'</li>').join('')+'</ul></div></article>'};
+
+document.getElementById('lanes').innerHTML=L.map((l,i)=>'<section class="band lane" id="s-'+l.k+'"><div class="wrap"><h2><span style="background:'+l.c+';color:#fffaf0">'+String.fromCharCode(65+i)+'</span>'+esc(l.n)+'</h2><p class="ctx">'+esc(l.ctx)+'</p>'+(l.s.length>2?'<p class="hint">Şeridi yana kaydır.</p>':'')+'<div class="strip">'+l.s.map((id,j)=>(j?arrow(l.e[j-1][0],l.e[j-1][1]):'')+card(id)).join('')+(l.out?arrow(l.out[0],l.out[1]):'')+'</div></div></section>').join('');
+
+const rank={y:0,o:1,d:2};
+const rows=ORDER.flatMap(id=>S[id].bad.map(b=>({id,sev:b[0],t:b[1]}))).sort((a,b)=>rank[a.sev]-rank[b.sev]||ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
+document.getElementById('rows').innerHTML=rows.map(r=>'<tr><td data-l="Önem"><span class="tag '+r.sev+'">'+SEV[r.sev]+'</span></td><td data-l="Ekran"><a href="#e'+r.id+'">'+r.id+'</a> '+esc(S[r.id].n)+'</td><td data-l="Sorun">'+esc(r.t)+'</td></tr>').join('');
+
+const dlg=document.getElementById('dlg'),dimg=document.getElementById('dimg'),dcap=document.getElementById('dcap');
+let cur=0;
+const show=i=>{cur=(i+ORDER.length)%ORDER.length;const id=ORDER[cur];dimg.src=src(id);dimg.alt=S[id].n+' ekranı';dcap.textContent=id+' · '+S[id].n};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button.shot');if(!b)return;show(ORDER.indexOf(b.dataset.id));try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}});
+document.getElementById('prev').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+document.getElementById('close').onclick=()=>dlg.close();
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+document.addEventListener('keydown',ev=>{if(!dlg.open)return;if(ev.key==='ArrowLeft')show(cur-1);if(ev.key==='ArrowRight')show(cur+1)});
+}
+</script>
+</body>
+</html>

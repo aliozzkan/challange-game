@@ -15,7 +15,8 @@ export type RecorderContext = {
 };
 
 // Bir Takımın şu an oynanan Etabı: kimde ve Oda Sahibinin saatine göre ne zamandan beri.
-type Running = { runner: string; leg: number; since: number };
+// countdown: Mini Oyun geri sayımla açıldı. Turun ilk Etapları yarışla birlikte başlar; geri sayımları Tur Açılışınınkidir.
+type Running = { runner: string; leg: number; since: number; countdown: boolean };
 
 export class Recorder {
     private last: RoomSnapshot | null = null;
@@ -76,14 +77,14 @@ export class Recorder {
                 if (race.leg > was.leg) {
                     records.push(this.legEnded(match.id, match.round, race.teamId, match.games[was.leg], was, 'completed', 1, now));
                     this.running.delete(race.teamId);
-                    if (race.leg < match.games.length) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now });
+                    if (race.leg < match.games.length) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now, countdown: true });
                 } else if (race.out || race.runner !== was.runner) {
                     // Etabı oynayan Oyuncu koptu: Etabı bir Takım arkadaşı baştan devralır ya da Takım elenir.
                     // Devralanın ilerlemesi sıfırlandığı için kopanınkini bir önceki hâlden alıyoruz.
                     const progress = before.races.find(r => r.teamId === race.teamId)?.progress ?? 0;
                     records.push(this.legEnded(match.id, match.round, race.teamId, match.games[was.leg], was, 'disconnected', progress, now));
                     this.running.delete(race.teamId);
-                    if (!race.out) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now });
+                    if (!race.out) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now, countdown: true });
                 }
             });
 
@@ -118,11 +119,11 @@ export class Recorder {
         this.running.clear();
         if (match.phase !== 'racing') return;
         this.roundSince = now;
-        match.races.forEach(race => { if (!race.out) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now }); });
+        match.races.forEach(race => { if (!race.out) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now, countdown: false }); });
     }
 
     private legEnded (match: string, round: number, team: number, miniGame: string, leg: Running, result: string, progress: number, now: number): MeasureRecord {
-        const startedAt = leg.since + this.ctx.countdownMs;
+        const startedAt = leg.since + (leg.countdown ? this.ctx.countdownMs : 0);
         const reported = this.reported.get(leg.runner);
         this.reported.delete(leg.runner);
         // Bildirilen süre yoksa (Etap kesildi ya da eski sürüm) Oda Sahibinin saatinden tahmin edilir.

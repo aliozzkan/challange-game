@@ -72,8 +72,23 @@ test('Tamamlanan Etap, Oyuncunun kendi ölçtüğü Etap Süresiyle kaydedilir',
     s.match.completeLeg('p1');
     assert.deepEqual(s.observe(), [{
         type: 'leg_ended', match: s.match.id, round: 1, leg: 1, team: 0, player: 'd1', miniGame: 'Stroop',
-        startedAt: assignedAt + 3000, legMs: 5800, result: 'completed', progress: 1
+        startedAt: assignedAt, legMs: 5800, result: 'completed', progress: 1   // Turun ilk Etabı: geri sayımı Tur Açılışınınki
     }]);
+});
+
+test('Devirden sonraki Etap, Mini Oyunun geri sayımı bitince başlar', () => {
+    const s = setup();
+    s.start();
+    s.tick(5000);
+    s.match.completeLeg('p1');
+    s.observe();
+    const handedAt = s.now;
+    s.tick(7000);
+    s.match.completeLeg('p2');
+    const [record] = s.observe();
+    assert.equal(record.player, 'd2');
+    assert.equal(record.startedAt, handedAt + 3000);
+    assert.equal(record.legMs, 4000);
 });
 
 test('Tur bitince Tur kaydı yazılır, diğer Takımın süren Etabı ilerlemesiyle "kesildi" olarak kaydedilir', () => {
@@ -94,7 +109,7 @@ test('Tur bitince Tur kaydı yazılır, diğer Takımın süren Etabı ilerlemes
     ]);
     assert.deepEqual(records[1], {
         type: 'leg_ended', match: s.match.id, round: 1, leg: 1, team: 1, player: 'd3', miniGame: 'Stroop',
-        startedAt: blueSince + 3000, legMs: 15000 - 3000, result: 'round_over', progress: 0.4
+        startedAt: blueSince, legMs: 15000, result: 'round_over', progress: 0.4
     });
     assert.deepEqual(records[2], {
         type: 'round_ended', match: s.match.id, round: 1, startedAt: roundStart, roundMs: 15000, winner: 0, points: 1
@@ -112,7 +127,7 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     s.match.playerLeft('p3');
     assert.deepEqual(raceOnly(s.observe()), [{
         type: 'leg_ended', match: s.match.id, round: 1, leg: 1, team: 1, player: 'd3', miniGame: 'Stroop',
-        startedAt: since + 3000, legMs: 3000, result: 'disconnected', progress: 0.5
+        startedAt: since, legMs: 6000, result: 'disconnected', progress: 0.5
     }]);
 
     const takeover = s.now;
@@ -121,7 +136,7 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     const [record] = s.observe();
     assert.equal(record.player, 'd4');
     assert.equal(record.result, 'completed');
-    assert.equal(record.startedAt, takeover + 3000);
+    assert.equal(record.startedAt, takeover + 3000);   // devralan Mini Oyunu geri sayımla açar
 });
 
 test('Maç bitince bitiş nedeni ve kazanan kaydedilir', () => {
@@ -172,13 +187,13 @@ test('Yeni Turda Etaplar o Turun başladığı andan sayılır', () => {
     s.match.completeLeg('p3');
     const records = s.observe();
     assert.deepEqual(records.map(r => [r.type, r.team ?? r.winner, r.round, r.startedAt]), [
-        ['leg_ended', 1, 2, round2 + 3000],     // Mavi bitirdi
-        ['leg_ended', 0, 2, round2 + 3000],     // Kırmızı'nınki kesildi
+        ['leg_ended', 1, 2, round2],     // Mavi bitirdi
+        ['leg_ended', 0, 2, round2],     // Kırmızı'nınki kesildi
         ['round_ended', 1, 2, round2]
     ]);
 });
 
-test('Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince başlar', () => {
+test('Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince, ayrı bir geri sayım olmadan başlar', () => {
     const s = setup({ teams: [['p1'], ['p3']], target: 2 });
     s.start({ race: false });
     s.tick(5000);                 // Tur Açılışı
@@ -189,8 +204,8 @@ test('Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince başlar', () =
     s.match.completeLeg('p1');
     const records = s.observe();
     assert.deepEqual(records.map(r => [r.type, r.startedAt]), [
-        ['leg_ended', raceStart + 3000],    // Kırmızı bitirdi
-        ['leg_ended', raceStart + 3000],    // Mavi'ninki kesildi
+        ['leg_ended', raceStart],    // Kırmızı bitirdi
+        ['leg_ended', raceStart],    // Mavi'ninki kesildi
         ['round_ended', raceStart]
     ]);
     assert.equal(records[2].roundMs, 6000);

@@ -7,7 +7,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room';
-import { ACCENT, avatar, floatReaction, hex, INK, label, MUTED, PANEL, prepareArt, soundButton, teamColor, TRACK } from './ui';
+import { ACCENT, avatar, enterScene, floatReaction, hex, INK, label, MUTED, PANEL, prepareArt, soundButton, teamColor, TRACK } from './ui';
 
 export const STRIP_HEIGHT = 88;   // şeridin yüksekliği; Mini Oyun bunun altına sığdırılır
 const TRACK_LEFT = 300;
@@ -29,6 +29,7 @@ export class RaceStrip extends Scene {
     }
 
     create () {
+        enterScene(this);
         prepareArt(this);
         // Mini Oyun küçültülünce iki yanında boşluk kalır; onları koyu, şeridin zeminini krem renkle kapatıyoruz.
         // +1: yuvarlama yüzünden oyunla yan dolgu arasında ince bir çizgi kalmasın.

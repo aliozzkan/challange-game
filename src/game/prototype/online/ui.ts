@@ -73,7 +73,8 @@ export type TextOptions = {
     color?: string;
     head?: boolean;                  // başlık fontu (Tiny5)
     origin?: [number, number];       // varsayılan ortası
-    shadow?: boolean;                // sert siyah gölge (büyük başlıklar)
+    shadow?: boolean;                // sert siyah gölge (renkli zemin ya da renkli yazı)
+    title?: boolean;                 // krem zemindeki ekran başlığı: siyah yazı, altın sarısı sert gölge
     align?: 'left' | 'center' | 'right';
     wrap?: number;                   // bu genişlikte satır kaydır
     keepCase?: boolean;              // büyük harfe çevirme (ör. link)
@@ -81,15 +82,55 @@ export type TextOptions = {
 
 export function label (scene: Scene, x: number, y: number, value: string, size: number, options: TextOptions = {}) {
     const text = scene.add.text(x, y, options.keepCase ? value : up(value), {
-        fontFamily: options.head ? HEAD : BODY,
+        fontFamily: options.head || options.title ? HEAD : BODY,
         fontSize: size,
-        color: options.color ?? hex(INK),
+        color: options.title ? hex(INK) : options.color ?? hex(INK),
         align: options.align ?? 'center',
         wordWrap: options.wrap ? { width: options.wrap } : undefined,
         lineSpacing: Math.round(size * 0.1)
     }).setOrigin(...(options.origin ?? [0.5, 0.5]));
-    if (options.shadow) text.setShadow(Math.max(2, Math.round(size / 14)), Math.max(2, Math.round(size / 14)), hex(INK), 0, false, true);
+    const offset = Math.max(2, Math.round(size / 14));
+    if (options.title) text.setShadow(offset, offset, hex(ACCENT), 0, false, true);
+    else if (options.shadow) text.setShadow(offset, offset, hex(INK), 0, false, true);
     return text;
+}
+
+// ---- Ekran geçişleri ----
+// Bütün ekranlar aynı geçişi kullanır: sahne değişirken kısa bir karartma (çıkarken kararır, girerken açılır);
+// aynı ekranda aşama değişirken değişen içerik yandan kayarak gelir, sabit parçalar (Skor Tablosu) yerinde kalır.
+export const FADE_MS = 200;
+const leaving = new WeakSet<Scene>();
+
+// Sahne açılırken create() içinde çağrılır.
+export function enterScene (scene: Scene) {
+    leaving.delete(scene);
+    scene.cameras.main.fadeIn(FADE_MS, 27, 27, 27);
+}
+
+// Sahneden kararak çıkar. before, yeni sahne açılmadan hemen önce çalışır. Çıkış başladıysa sonraki çağrılar yok sayılır.
+export function leaveScene (scene: Scene, key: string, data: object = {}, before?: () => void) {
+    if (leaving.has(scene)) return;
+    leaving.add(scene);
+    scene.cameras.main.fadeOut(FADE_MS, 27, 27, 27);
+    scene.time.delayedCall(FADE_MS, () => {
+        before?.();
+        scene.scene.start(key, data);
+    });
+}
+
+export const isLeaving = (scene: Scene) => leaving.has(scene);
+
+export function slideIn (scene: Scene, target: GameObjects.Container) {
+    scene.tweens.killTweensOf(target);
+    scene.tweens.add({ targets: target, x: { from: 40, to: 0 }, alpha: { from: 0, to: 1 }, duration: FADE_MS + 100, ease: 'Quad.easeOut' });
+}
+
+// Kendiliğinden geçen ekranlarda kalan süre: soldan sağa dolu, süre bittikçe kısalan çubuk. x, y sol üst köşe.
+export function timeBar (scene: Scene, x: number, y: number, w: number, ms: number, height = 8) {
+    const track = scene.add.rectangle(x, y, w, height, TRACK).setOrigin(0);
+    const fill = scene.add.rectangle(x, y, w, height, INK).setOrigin(0);
+    scene.tweens.addCounter({ from: w, to: 0, duration: ms, onUpdate: tween => fill.setSize(tween.getValue() ?? 0, height) });
+    return [track, fill];
 }
 
 // ---- Kutu ----

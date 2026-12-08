@@ -11,7 +11,7 @@ import { feedbackButton } from './Feedback';
 import { AVATAR_COUNT } from './avatars';
 import { REACTIONS } from './reactions';
 import {
-    ACCENT, ALERT, avatar, box, button, drawBox, floatReaction, GOOD, hex, HOVER, INK, label, MUTED, PANEL, prepareArt,
+    ACCENT, ALERT, avatar, box, button, drawBox, enterScene, floatReaction, GOOD, hex, HOVER, INK, isLeaving, label, leaveScene, MUTED, PANEL, prepareArt,
     reactionBar, saveAvatar, soundButton, type Spot, teamColor, up
 } from './ui';
 
@@ -42,10 +42,11 @@ export class Lobby extends Scene {
     }
 
     create () {
+        enterScene(this);
         const link = `${window.location.origin}${window.location.pathname}?oda=${this.session.code}`;
         prepareArt(this);
 
-        label(this, 512, 40, `Oda ${this.session.code}`, 44, { head: true, shadow: true, color: hex(PANEL) });
+        label(this, 512, 40, `Oda ${this.session.code}`, 44, { title: true });
         const linkText = label(this, 512, 92, link, 26, { keepCase: true, color: hex(ACCENT) }).setInteractive({ useHandCursor: true });
         const linkHint = label(this, 512, 120, 'Linki kopyalamak için tıkla ve arkadaşlarına gönder', 20, { color: hex(MUTED) });
         linkText.on('pointerdown', () => {
@@ -65,7 +66,7 @@ export class Lobby extends Scene {
 
         // Ağdan haber geldikçe ekranı yenile.
         this.session.onChange = () => { this.dirty = true; };
-        this.session.onClosed = reason => this.scene.start('Home', { message: reason });
+        this.session.onClosed = reason => leaveScene(this, 'Home', { message: reason });
         // Ekranlar sırayla bu üç dinleyiciyi kendine bağlar; kapanmış bir sahne çizmeye çalışmasın.
         this.session.onReaction = (from, reaction) => { if (this.sys.isActive()) this.showReaction(from, reaction); };
 
@@ -75,7 +76,7 @@ export class Lobby extends Scene {
             if (event.key !== 'Escape') return;
             this.session.onClosed = () => {};   // kendimiz ayrılıyoruz; "Oda kapandı" mesajı gösterme
             this.session.leave();
-            this.scene.start('Home', {});
+            leaveScene(this, 'Home', {});
         };
         window.addEventListener('keydown', onKeyDown);
         this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
@@ -85,7 +86,8 @@ export class Lobby extends Scene {
     // olayı sürerken silmek Phaser'ın bir sonraki tıklamayı kaçırmasına yol açıyordu.
     update () {
         // Oda Sahibi Maçı başlattıysa herkes Maç ekranına geçer.
-        if (this.session.room.match) return void this.scene.start('Match', { session: this.session });
+        if (isLeaving(this)) return;
+        if (this.session.room.match) return void leaveScene(this, 'Match', { session: this.session });
         if (!this.dirty) return;
         this.dirty = false;
         this.render();

@@ -4,8 +4,8 @@
 import { GameObjects, Scene } from 'phaser';
 import { hostRoom, joinRoom } from './Room';
 import { feedbackButton } from './Feedback';
-import { AVATAR_COUNT, AVATARS } from './avatars';
-import { ALERT, avatar, box, button, hex, label, MUTED, prepareArt, saveAvatar, savedAvatar, soundButton, up } from './ui';
+import { AVATAR_COUNT } from './avatars';
+import { ALERT, avatar, box, button, enterScene, hex, label, leaveScene, MUTED, prepareArt, saveAvatar, savedAvatar, soundButton, up } from './ui';
 
 export class Home extends Scene {
     private playerName = '';
@@ -15,7 +15,6 @@ export class Home extends Scene {
     private nameText!: GameObjects.Text;
     private statusText!: GameObjects.Text;
     private avatarView: GameObjects.Container | null = null;
-    private avatarName!: GameObjects.Text;
 
     constructor () {
         super('Home');
@@ -31,12 +30,13 @@ export class Home extends Scene {
         // Linkteki "?oda=abc123" kısmını okur. Yoksa null döner.
         const roomCode = new URLSearchParams(window.location.search).get('oda');
 
+        enterScene(this);
         this.scene.stop('RaceStrip');   // Maçtan buraya düşüldüyse yarış şeridi kapansın
         prepareArt(this);
         this.avatarView = null;
         this.avatarIndex = savedAvatar();
 
-        label(this, 512, 92, 'CHALLANGE RACE', 64, { head: true, shadow: true, color: '#fffaf0' });
+        label(this, 512, 92, 'CHALLANGE RACE', 64, { title: true });
         label(this, 512, 150, roomCode ? `"${roomCode}" Odasına katılıyorsun` : 'Yeni bir Oda kur', 30, { color: hex(MUTED) });
 
         box(this, 232, 190, 560, 420);
@@ -45,7 +45,6 @@ export class Home extends Scene {
         label(this, 512, 222, 'Avatarın', 24, { head: true });
         button(this, 382, 316, 52, 52, '<', () => this.pickAvatar(-1), { size: 24 });
         button(this, 642, 316, 52, 52, '>', () => this.pickAvatar(1), { size: 24 });
-        this.avatarName = label(this, 512, 398, '', 24, { color: hex(MUTED) });
 
         label(this, 512, 444, 'Adın', 24, { head: true });
         box(this, 302, 466, 420, 62, { shadow: 0 });
@@ -89,7 +88,6 @@ export class Home extends Scene {
     private renderAvatar () {
         this.avatarView?.destroy();
         this.avatarView = avatar(this, 512, 316, this.avatarIndex, 124);
-        this.avatarName.setText(up(AVATARS[this.avatarIndex].name));
     }
 
     private renderName () {
@@ -106,7 +104,7 @@ export class Home extends Scene {
             const session = roomCode
                 ? await joinRoom(roomCode, this.playerName, this.avatarIndex)
                 : await hostRoom(this.playerName, this.avatarIndex);
-            this.scene.start('Lobby', { session });
+            leaveScene(this, 'Lobby', { session });
         } catch (error) {
             this.busy = false;
             this.statusText.setColor(hex(ALERT)).setText(up((error as Error).message));

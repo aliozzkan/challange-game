@@ -1,31 +1,44 @@
-// PROTOTİP: Maç ekranı. Maçın her aşaması için bir görünüm çizer:
-//  - Tur Açılışı: Takımların Etap sırası ve Mini Oyunlar, kişiye özel "Sen 2. Etaptasın", sonunda 3-2-1.
-//  - Yarış: solda Skor Tablosu, sağda yukarı tırmanan Takım sütunları (Avatarlar, Etap Sonucu rozetleri).
-//  - Tur Sonu: Turu alan Takım, son Etabı bitiren Oyuncu ve Skor Tablosuna eklenen Sayı.
-//  - Maç sonu: ZAFER / MAĞLUBİYET, podyum, nihai Skor Tablosu ve Etap Kralı.
+// PROTOTİP: Maç ekranı. Düzen bütün aşamalarda aynıdır; Oyuncu aşama değişince nereye bakacağını bilir:
+//  - Sol üstte Tur ve Hedef Sayı, solda Skor Tablosu. Bunlar yerinde kalır; Skor Tablosu yalnızca Sayılar değişince yenilenir.
+//  - Sağ üstte bant: o aşamanın tek cümlelik özeti (sıra kimde, kaçıncı Etaptasın, Turu kim aldı, Maçı kim aldı).
+//  - Sağda aşamanın içeriği; aşama değişince yandan kayarak gelir.
+// Aşamalar:
+//  - Tur arası: Tur Sonu (Turu alan Takım, son Etabı bitiren, Skor Tablosuna eklenen Sayı) ve hemen ardından
+//    Tur Açılışı (Etap sırası, sonunda 3-2-1) aynı ekranda akar. Altta yarışın başlamasına kalan süre çubuğu.
+//  - Yarış: yukarı tırmanan Takım sütunları (Avatarlar, Etap Sonucu rozetleri).
+//  - Maç sonu: ZAFER / MAĞLUBİYET, podyum ve Etap Kralı.
 // Sıra bu Oyuncuya geldiğinde o Etabın Mini Oyununu açar; Mini Oyun bitince buraya geri dönülür.
 // Kararların hiçbiri burada verilmez: ekran yalnızca Oda Sahibinden gelen durumu çizer (ADR 0001).
 
 import { GameObjects, Scene, Time } from 'phaser';
 import { RoomSession } from './Room';
 import type { RoomSnapshot } from './RoomState';
-import { ROUND_INTRO_MS, legResult, type MatchSnapshot, type TeamRace } from './MatchState';
+import { legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState';
 import { GAMES } from '../picker/games';
-import type { Card, MatchRun } from '../picker/MiniGame';
+import type { Card, MatchRun, MiniGame } from '../picker/MiniGame';
 import { STRIP_HEIGHT } from './RaceStrip';
 import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback';
 import { canReact, REACTIONS } from './reactions';
 import { alertTurn, play } from './sound';
-import { scoreboard, scoreboardHeight } from './Scoreboard';
+import { scoreboard, type ScoreboardOptions } from './Scoreboard';
 import {
-    ACCENT, ALERT, avatar, box, button, drawBox, floatReaction, GOOD, hex, HOVER, INK, label, medal, MUTED, PANEL, prepareArt,
-    reactionBar, seconds, soundButton, type Spot, teamColor
+    ACCENT, ALERT, avatar, box, button, drawBox, enterScene, floatReaction, GOOD, hex, HOVER, INK, isLeaving, label, leaveScene, medal,
+    MUTED, PANEL, prepareArt, reactionBar, seconds, slideIn, soundButton, type Spot, teamColor, TRACK, up
 } from './ui';
 
 const LEG_CARD_MS = 2500;        // Etap Sonucu kartı (Devir olduysa; Takım arkadaşı bu sırada oynamaya başlar)
 const LAST_LEG_CARD_MS = 1500;   // Turu bitiren Etabın kartı; ardından Tur Sonu
 const ROUND_END_CARD_MS = 1200;  // Mini Oyunun ortasındaki Oyuncuya "Tur bitti" kartı
 const FEEDBACK_AFTER_MS = 4000;  // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
+
+// Ekranın sabit düzeni.
+const AREA_X = 320;                 // sağ alan: aşamaya göre değişen içerik
+const AREA_W = 684;
+const AREA_MID = AREA_X + AREA_W / 2;
+const BAND_Y = 16;                  // sağ üstteki bant
+const BAND_H = 64;
+const BOARD = { x: 20, y: 100, w: 270, rowHeight: 78 };   // Skor Tablosu, bütün aşamalarda burada
+const BAR_Y = 664;                  // Tur arasında yarışa kalan süre çubuğu
 
 // Bu cihazda en son bitirilen Etap. Oda Sahibinden onay gelene kadar aynı Etabı ikinci kez açmamak için.
 let finishedLeg = '';
@@ -34,11 +47,20 @@ let pendingNotice: { token: string; card: Card } | null = null;
 // Bu cihazda bir kez yapılan şeyler: sesler, sekme uyarısı. Sahne yeniden açılınca tekrar çalmasın.
 const cued = new Set<string>();
 let seenPhase = '';
+// Tur Sonu Sayı animasyonu bu cihazda oynatılan Turlar: sahne yeniden açılınca tekrar oynamasın.
+const animatedRounds = new Set<string>();
+// Son Turun Tur Sonu gösterilmiş Maçlar. Maç, Turu alan Takım Hedef Sayıya ulaşınca biter; Maç sonundan önce
+// o Turun Tur Sonu da gösterilir ki son Etabı kimin bitirdiği görülsün.
+const finalRoundShown = new Set<string>();
+// Yarış başladığı anda Etap oynayanlar. Onların Mini Oyunu geri sayımsız açılır: geri sayımları Tur Açılışınınkiydi.
+let raceStart = { round: '', runners: new Set<string>() };
 
 // Bu cihazda o Maçta açılan Mini Oyunlar (Maç sonu Geri Bildiriminde beğeni için) ve
 // Maç sonu Geri Bildirimi sorulmuş Maçlar (her Maç için bir kez sorulur).
 let played: { match: string; games: string[] } = { match: '', games: [] };
 const askedFeedback = new Set<string>();
+
+type Stage = MatchSnapshot['phase'] | 'finalRound';
 
 const gameName = (key: string | undefined) => key === undefined ? '?' : GAMES.find(g => g.key === key)?.name ?? key;
 const legToken = (match: MatchSnapshot, race: TeamRace) => `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
@@ -62,14 +84,19 @@ function myLeg (session: RoomSession) {
 
 // Etap Sonucu kartı. Sırayı Oda Sahibinin yaydığı Etaplardan ve bu Oyuncunun ölçtüğü süreden hesaplar
 // (haber Oda Sahibine henüz ulaşmadı). continues: Devir olmadı, sonraki Etabı da bu Oyuncu oynayacak.
+// Turun son Etabını bitiren Turu (Hedef Sayıya ulaşıyorsa Maçı) aldı: kart bunu takım renginde söyler.
 function legResultCard (room: RoomSnapshot, myId: string, race: TeamRace, legMs: number): { card: Card; continues: string | null } {
     const match = room.match!;
     const title = seconds(legMs);
+    if (race.leg + 1 >= match.games.length) {
+        const winsMatch = match.scores[race.teamId] + 1 >= match.targetScore;
+        return {
+            card: { title: winsMatch ? 'Maçı aldınız!' : 'Turu aldınız!', lines: [`Son Etap: ${title}`], ms: LAST_LEG_CARD_MS, color: teamColor(race.teamId) },
+            continues: null
+        };
+    }
     const { rank, rivals } = legResult(match.legs, race.leg, race.teamId, legMs);
     const standing = rivals > 0 ? `Şimdilik ${rank}.` : 'Şimdilik 1.';
-    if (race.leg + 1 >= match.games.length) {
-        return { card: { title, lines: [rivals > 0 ? standing : 'Rakipler bu Etaba yetişemedi'], ms: LAST_LEG_CARD_MS }, continues: null };
-    }
     const nextId = race.order[race.leg + 1];
     const next = room.players.find(p => p.id === nextId);
     if (next && nextId !== myId) return { card: { title, lines: [standing, `Devir → ${next.name}`], ms: LEG_CARD_MS }, continues: null };
@@ -79,15 +106,43 @@ function legResultCard (room: RoomSnapshot, myId: string, race: TeamRace, legMs:
     };
 }
 
+// Mini Oyunun ortasındaki Oyuncuya: Turu (ya da Maçı) başka bir Takım bitirdi. Kaybettiğini renkli şeritte söyler.
+function roundEndCard (room: RoomSnapshot, myId: string): Card {
+    const match = room.match!;
+    const over = match.phase === 'matchOver';
+    const myTeam = room.players.find(p => p.id === myId)?.teamId ?? null;
+    const card = (title: string, lines: string[], color?: number): Card => ({ title, lines, ms: ROUND_END_CARD_MS, color });
+    const winner = room.teams.find(t => t.id === match.roundWinner);
+    if (!winner) {
+        // Diğer Takımlar ayrıldı: Maç kalan Takımındır.
+        if (over && myTeam !== null && match.winner === myTeam) return card('Maçı aldınız!', ['Diğer Takımlar Odadan ayrıldı'], teamColor(myTeam));
+        return card(over ? 'Maç bitti!' : 'Tur bitti!', ['Diğer Takımlar Odadan ayrıldı']);
+    }
+    if (winner.id === myTeam) return card(over ? 'Maçı aldınız!' : 'Turu aldınız!', [], teamColor(myTeam));
+    return card(over ? 'Maçı kaybettiniz' : 'Turu kaybettiniz', [`${over ? 'Maçı' : 'Turu'} ${winner.name} aldı`], INK);
+}
+
 export class Match extends Scene {
     private session!: RoomSession;
-    private view: GameObjects.GameObject[] = [];       // o anki görünümün nesneleri; görünüm değişince silinir
+    private view!: GameObjects.Container;              // o anki aşamanın içeriği (sağ alan); aşama değişince silinir
     private timers: Time.TimerEvent[] = [];            // görünümün zamanlanmış işleri (geri sayım vb.)
     private viewKey = '';                              // hangi görünüm çizili: aşama + Maç + Tur
-    private spots = new Map<string, Spot>();           // Oyuncuların Avatarlarının ekrandaki yeri (Tepkiler için)
+    private spots = new Map<string, Spot>();           // görünümdeki Avatarların ekrandaki yeri (Tepkiler için)
+    private board: GameObjects.GameObject[] = [];      // Skor Tablosu; aşamalar arasında yerinde kalır
+    private boardKey = '';                             // Skor Tablosu hangi Sayılarla çizili
+    private boardSpots = new Map<string, Spot>();
     private dirty = true;
     private feedback!: GameObjects.Container;
     private reactions!: GameObjects.Container;
+    private roundText!: GameObjects.Text;
+    private targetText!: GameObjects.Text;
+    // Tur arası: yarışın başlamasına kalan süre. Tur Sonu ve Tur Açılışı boyunca tek çubuk olarak akar.
+    private breakBar!: GameObjects.Container;
+    private breakLabel!: GameObjects.Text;
+    private breakLeft!: GameObjects.Text;
+    private breakFill!: GameObjects.Rectangle;
+    private breakEnds = 0;
+    private breakTotal = 1;
 
     constructor () {
         super('Match');
@@ -95,14 +150,17 @@ export class Match extends Scene {
 
     init (data: { session: RoomSession }) {
         this.session = data.session;
-        this.view = [];
         this.timers = [];
         this.viewKey = '';
         this.spots = new Map();
+        this.board = [];
+        this.boardKey = '';
+        this.boardSpots = new Map();
         this.dirty = true;
     }
 
     create () {
+        enterScene(this);
         this.registry.set('inMatch', false);
         this.scene.stop('RaceStrip');   // şerit yalnızca Mini Oyun oynanırken görünür
         prepareArt(this);
@@ -112,14 +170,26 @@ export class Match extends Scene {
         label(this, 512, 752, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20,
             { color: hex(MUTED), origin: [0.5, 1] });
         // Geri Bildirim düğmesi yalnızca Maç bitince görünür; yarış sırasında dikkat dağıtmasın.
-        this.feedback = feedbackButton(this, () => ({ room: this.session.room.id, match: this.session.room.match?.id })).setVisible(false);
+        // Sağ üst bandın üstüne binmesin diye sol altta, ses düğmesinin üstünde.
+        this.feedback = feedbackButton(this, () => ({ room: this.session.room.id, match: this.session.room.match?.id }))
+            .setPosition(110, 700).setVisible(false);
         this.reactions = reactionBar(this, 1004 - 163, 718, reaction => this.react(reaction)).setDepth(20);
+
+        this.roundText = label(this, 24, 34, '', 40, { title: true, origin: [0, 0.5] });
+        this.targetText = label(this, 26, 70, '', 22, { color: hex(MUTED), origin: [0, 0.5] });
+        this.view = this.add.container(0, 0);
+        this.breakLabel = label(this, AREA_X, BAR_Y - 16, '', 20, { head: true, origin: [0, 0.5] });
+        this.breakLeft = label(this, AREA_X + AREA_W, BAR_Y - 16, '', 24, { origin: [1, 0.5], color: hex(MUTED) });
+        this.breakFill = this.add.rectangle(AREA_X, BAR_Y, AREA_W, 10, INK).setOrigin(0);
+        this.breakBar = this.add.container(0, 0, [
+            this.breakLabel, this.breakLeft, this.add.rectangle(AREA_X, BAR_Y, AREA_W, 10, TRACK).setOrigin(0), this.breakFill
+        ]).setVisible(false);
 
         this.session.onChange = () => {
             this.dirty = true;
             this.cue();
         };
-        this.session.onClosed = reason => this.scene.start('Home', { message: reason });
+        this.session.onClosed = reason => leaveScene(this, 'Home', { message: reason });
         this.session.onReaction = (from, reaction) => { if (this.sys.isActive()) this.showReaction(from, reaction); };
 
         const onKeyDown = (event: KeyboardEvent) => {
@@ -128,7 +198,7 @@ export class Match extends Scene {
             if (event.key !== 'Escape') return;
             this.session.onClosed = () => {};
             this.session.leave();
-            this.scene.start('Home', {});
+            leaveScene(this, 'Home', {});
         };
         window.addEventListener('keydown', onKeyDown);
         this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
@@ -136,26 +206,39 @@ export class Match extends Scene {
     }
 
     update () {
+        if (isLeaving(this)) return;   // başka sahneye geçiliyor
         const match = this.session.room.match;
-        if (!match) return void this.scene.start('Lobby', { session: this.session });   // Maç bitti, Lobiye dönüldü
+        if (!match) return void leaveScene(this, 'Lobby', { session: this.session });   // Maç bitti, Lobiye dönüldü
 
-        const key = `${match.phase}:${match.id}:${match.round}`;
+        const stage = this.stage(match);
+        const key = `${stage}:${match.id}:${match.round}`;
         if (key !== this.viewKey) {
-            const fromRoundIntro = this.viewKey.startsWith('roundIntro:');
+            const previous = this.viewKey;
             this.viewKey = key;
             this.dirty = false;
-            this.build(match, fromRoundIntro);
+            this.drawBoard(match, stage);
+            this.startBreak(match, stage, previous);
+            this.build(match, stage, previous.startsWith('roundIntro:'));
+            if (previous) slideIn(this, this.view);   // sahnenin ilk görünümü sahneyle birlikte açılır
         } else if (this.dirty) {
             this.dirty = false;
+            this.drawBoard(match, stage);
             // Yalnızca yarış panosu her değişiklikte yeniden çizilir; diğer görünümler bir kez çizilip canlandırılır.
-            if (match.phase === 'racing') this.build(match, false);
+            if (stage === 'racing') this.build(match, stage, false);
         }
+        this.drawBreak(stage);
 
-        this.feedback.setVisible(match.phase === 'matchOver');
+        this.feedback.setVisible(stage === 'matchOver');
         this.reactions.setVisible(canReact(match, this.session.myId));
 
         const leg = myLeg(this.session);
         if (leg) this.playLeg(leg.token, leg.race, leg.gameKey);
+    }
+
+    // Ekranda hangi aşama çizilir. Maç bir Turun sonunda bittiyse önce o Turun Tur Sonu (finalRound), sonra Maç sonu.
+    private stage (match: MatchSnapshot): Stage {
+        if (match.phase === 'matchOver' && match.roundWinner !== null && !finalRoundShown.has(match.id)) return 'finalRound';
+        return match.phase;
     }
 
     // Arka plandaki sekmede de çalışması gereken uyarılar: Phaser'ın döngüsü sekme gizliyken durur, ağ olayları durmaz.
@@ -166,15 +249,19 @@ export class Match extends Scene {
         if (phase !== seenPhase) {
             const wasRoundIntro = seenPhase === `${match.id}:${match.round}:roundIntro`;
             seenPhase = phase;
-            if (wasRoundIntro && match.phase === 'racing') once(`go:${phase}`, () => play('go'));   // Tur Açılışı bitti: BAŞLA!
+            if (wasRoundIntro && match.phase === 'racing') {
+                raceStart = { round: `${match.id}:${match.round}`, runners: new Set(match.races.filter(r => !r.out).map(r => r.runner)) };
+                once(`go:${phase}`, () => play('go'));   // Tur Açılışı bitti: BAŞLA!
+            }
         }
         // Tur Sonu ve Maç sonu: Turu ya da Maçı alan Takımda zafer, diğerlerinde kayıp melodisi; İzleyicide ses yok.
         // Mini Oyunun ortasındaki Oyuncu bunu Maç ekranına dönünce (create → cue) duyar.
         const myTeam = this.myTeam();
-        if (myTeam !== null && match.phase === 'roundOver') {
+        // Maç bir Turun sonunda bittiyse önce Tur sesi; Maç sesi Maç sonu ekranı açılınca (buildMatchOver).
+        if (myTeam !== null && (match.phase === 'roundOver' || (match.phase === 'matchOver' && match.roundWinner !== null))) {
             once(`round:${match.id}:${match.round}`, () => play(myTeam === match.roundWinner ? 'roundWin' : 'roundLose'));
         }
-        if (myTeam !== null && match.phase === 'matchOver' && match.winner !== null) {
+        if (myTeam !== null && match.phase === 'matchOver' && match.roundWinner === null && match.winner !== null) {
             once(`match:${match.id}`, () => play(myTeam === match.winner ? 'victory' : 'defeat'));
         }
         const leg = myLeg(this.session);
@@ -190,7 +277,7 @@ export class Match extends Scene {
     }
 
     private showReaction (from: string, reaction: number) {
-        const spot = this.spots.get(from);
+        const spot = this.spots.get(from) ?? this.boardSpots.get(from);
         if (spot) floatReaction(this, spot.x, spot.y - 8, reaction, 3);
         else floatReaction(this, 760 + Math.random() * 160, 680, reaction, 4);   // ekranda Avatarı olmayan (ör. İzleyici)
     }
@@ -208,9 +295,12 @@ export class Match extends Scene {
         const notice = pendingNotice?.token === token ? pendingNotice.card : undefined;
         pendingNotice = null;
         const back = () => ({ key: 'Match', data: { session } });
+        // Yarış başlarken Etabı oynamaya başlayan, Tur Açılışının 3-2-1'ini gördü: ikinci bir geri sayım yok.
+        const countdown = !(race.leg === 0 && raceStart.round === `${matchId}:${round}` && raceStart.runners.has(session.myId));
 
         const run: MatchRun = {
             topInset: STRIP_HEIGHT,
+            countdown,
             notice,
             progress: fraction => session.reportProgress(fraction),
             done: legMs => {
@@ -229,24 +319,22 @@ export class Match extends Scene {
                 const match = session.room.match;
                 const stillMine = match?.phase === 'racing' && match.races.some(r => r.runner === session.myId && legToken(match, r) === token);
                 if (stillMine) return null;
-                // Turu başka bir Takım bitirdi: önce kısa bir "Tur bitti" kartı, sonra Tur Sonu.
+                // Turu başka bir Takım bitirdi: önce kısa bir "Turu kaybettiniz" kartı, sonra Tur Sonu.
                 if (match && match.round === round && (match.phase === 'roundOver' || match.phase === 'matchOver')) {
-                    const winner = session.room.teams.find(t => t.id === match.roundWinner)?.name;
-                    const lines = winner ? [`Turu ${winner} aldı`] : ['Diğer Takımlar Odadan ayrıldı'];
-                    return { ...back(), card: { title: match.phase === 'matchOver' ? 'Maç bitti!' : 'Tur bitti!', lines, ms: ROUND_END_CARD_MS } };
+                    return { ...back(), card: roundEndCard(session.room, session.myId) };
                 }
                 return back();
             }
         };
         this.registry.set('inMatch', true);
-        this.scene.launch('RaceStrip', { session });   // launch: bu sahneyi kapatmadan yanında bir sahne daha açar
-        this.scene.start(gameKey, { match: run });
+        // launch: bu sahneyi kapatmadan yanında bir sahne daha açar (yarış şeridi).
+        leaveScene(this, gameKey, { match: run }, () => this.scene.launch('RaceStrip', { session }));
     }
 
     // ---- Görünümler ----
 
     private keep<T extends GameObjects.GameObject> (obj: T): T {
-        this.view.push(obj);
+        this.view.add(obj);
         return obj;
     }
 
@@ -254,24 +342,91 @@ export class Match extends Scene {
         this.timers.push(this.time.delayedCall(ms, action));
     }
 
+    private kill (objects: GameObjects.GameObject[]) {
+        objects.forEach(obj => {
+            this.tweens.killTweensOf(obj);
+            if (obj instanceof GameObjects.Container) this.kill(obj.list);
+        });
+    }
+
     private clearView () {
         this.timers.forEach(timer => timer.remove());
         this.timers = [];
-        const kill = (obj: GameObjects.GameObject) => {
-            this.tweens.killTweensOf(obj);
-            if (obj instanceof GameObjects.Container) obj.list.forEach(kill);
-        };
-        this.view.forEach(obj => { kill(obj); obj.destroy(); });
-        this.view = [];
+        this.kill([this.view]);
+        this.view.removeAll(true);
+        this.view.setPosition(0, 0).setAlpha(1);
         this.spots.clear();
     }
 
-    private build (match: MatchSnapshot, fromRoundIntro: boolean) {
+    private build (match: MatchSnapshot, stage: Stage, fromRoundIntro: boolean) {
         this.clearView();
-        if (match.phase === 'roundIntro') this.buildRoundIntro(match);
-        else if (match.phase === 'racing') this.buildRacing(match, fromRoundIntro);
-        else if (match.phase === 'roundOver') this.buildRoundOver(match);
+        this.roundText.setText(up(stage === 'matchOver' ? 'Maç sonu' : `Tur ${match.round}`));
+        this.targetText.setText(up(`Hedef ${match.targetScore} Sayı`));
+        if (stage === 'roundIntro') this.buildRoundIntro(match);
+        else if (stage === 'racing') this.buildRacing(match, fromRoundIntro);
+        else if (stage === 'roundOver' || stage === 'finalRound') this.buildRoundOver(match, stage === 'finalRound');
         else this.buildMatchOver(match);
+    }
+
+    // Skor Tablosu yalnızca Sayılar, Takımlar ya da üyeler değişince yeniden çizilir; aşama değişince yerinde kalır.
+    // Tur Sonunda önce eski Sayılarla çizilir, sonra kazanılan Sayı animasyonla eklenir.
+    private drawBoard (match: MatchSnapshot, stage: Stage) {
+        const room = this.session.room;
+        const myId = this.session.myId;
+        const key = JSON.stringify([match.id, match.scores, match.races.map(r => r.out), room.teams.map(t => [t.id, t.name]),
+            room.players.map(p => [p.id, p.teamId, p.avatar]), myId]);
+        if (key === this.boardKey) return;
+        this.boardKey = key;
+        this.kill(this.board);
+        this.board.forEach(obj => obj.destroy());
+
+        const options: ScoreboardOptions = { rowHeight: BOARD.rowHeight };
+        const round = `${match.id}:${match.round}`;
+        const winner = match.roundWinner;
+        if ((stage === 'roundOver' || stage === 'finalRound') && winner !== null && !animatedRounds.has(round)) {
+            animatedRounds.add(round);
+            options.before = { ...match.scores, [winner]: match.scores[winner] - 1 };
+            options.winner = winner;
+            options.delay = 600;
+        }
+        const { objects, spots } = scoreboard(this, BOARD.x, BOARD.y, BOARD.w, room, myId, options);
+        this.board = objects;
+        this.boardSpots = spots;
+    }
+
+    // Tur arası süresi: Tur Sonu ile başlar ve Tur Açılışının sonuna (yarışın başlamasına) kadar tek çubuk olarak akar.
+    // Maçın son Turunda çubuk Maç sonuna kadar akar.
+    private startBreak (match: MatchSnapshot, stage: Stage, previous: string) {
+        const now = Date.now();
+        if (stage === 'finalRound') {
+            this.breakTotal = ROUND_END_MS;
+            this.breakEnds = now + ROUND_END_MS;
+            this.breakLabel.setText(up('Maç sonucu'));
+        } else if (stage === 'roundOver') {
+            this.breakTotal = ROUND_END_MS + ROUND_INTRO_MS;
+            this.breakEnds = now + this.breakTotal;
+            this.breakLabel.setText(up(`Sıradaki Tur: ${match.round + 1}`));
+        } else if (stage === 'roundIntro') {
+            if (previous !== `roundOver:${match.id}:${match.round - 1}`) this.breakTotal = ROUND_INTRO_MS;
+            this.breakEnds = now + ROUND_INTRO_MS;
+            this.breakLabel.setText(up('Yarış başlıyor'));
+        }
+    }
+
+    private drawBreak (stage: Stage) {
+        const inBreak = stage === 'roundOver' || stage === 'roundIntro' || stage === 'finalRound';
+        this.breakBar.setVisible(inBreak);
+        if (!inBreak) return;
+        const left = Math.max(0, this.breakEnds - Date.now());
+        this.breakFill.setSize(AREA_W * Math.min(1, left / this.breakTotal), 10);
+        this.breakLeft.setText(up(`${Math.ceil(left / 1000)} sn`));
+    }
+
+    // Sağ üstteki bant: aşamanın tek cümlelik özeti.
+    private band (text: string, fill: number, options: { head?: boolean; size?: number } = {}) {
+        this.keep(box(this, AREA_X, BAND_Y, AREA_W, BAND_H, { fill }));
+        return this.keep(label(this, AREA_MID, BAND_Y + BAND_H / 2, text, options.size ?? 28,
+            { head: options.head, shadow: options.head && fill !== PANEL, color: hex(fill === PANEL || fill === HOVER ? INK : PANEL) }));
     }
 
     private teamName (id: number | null) {
@@ -286,18 +441,30 @@ export class Match extends Scene {
         return this.player(this.session.myId)?.teamId ?? null;
     }
 
+    // Mini Oyunun kuralları (Mini Oyun sahnesinden okunur).
+    private rules (gameKey: string | undefined) {
+        if (!gameKey) return '';
+        return (this.scene.get(gameKey) as MiniGame | null)?.gameHelp.replace(/\n/g, ' ') ?? '';
+    }
+
     // Tur Açılışı: her Takım bir satır, Avatarlar Etap sırasıyla; altlarında Mini Oyun. Sonunda 3-2-1 (BAŞLA yarışla gelir).
+    // İlk Etabı oynayan kuralları burada okur; onun Mini Oyunu ayrı bir geri sayım olmadan açılır.
     private buildRoundIntro (match: MatchSnapshot) {
         const me = this.session.myId;
-        this.keep(label(this, 512, 58, `Tur ${match.round}`, 72, { head: true, shadow: true, color: hex(PANEL) }));
-        this.keep(label(this, 512, 112, 'Etap sırası', 26, { color: hex(MUTED) }));
+        const myRace = match.races.find(r => r.order.includes(me) && !r.out);
+        const myIndex = myRace ? myRace.order.indexOf(me) : -1;
+        const myGame = gameName(match.games[myIndex]);
+        if (!myRace) this.band('İzleyicisin: yarışı izle, Tepki gönder', PANEL);
+        else this.band(myIndex === 0 ? `İlk Etap sende: ${myGame}` : `Sen ${myIndex + 1}. Etaptasın: ${myGame}`, ACCENT, { head: true });
+        const rules = myIndex === 0 ? this.rules(match.games[0]) : '';
 
-        const left = 40;
-        const nameWidth = 170;
+        const left = AREA_X;
+        const nameWidth = 150;
         const legs = match.games.length;
-        const cellWidth = (984 - left - nameWidth) / legs;
-        const top = 150;
-        const rowHeight = Math.min(118, (566 - top - 24) / match.races.length);
+        const cellWidth = (AREA_W - nameWidth) / legs;
+        const top = 96;
+        const bottom = rules ? 540 : 628;
+        const rowHeight = Math.min(118, (bottom - top - 24) / match.races.length);
         match.games.forEach((_, leg) => {
             this.keep(label(this, left + nameWidth + (leg + 0.5) * cellWidth, top + 8, `${leg + 1}. Etap`, 18, { head: true, color: hex(MUTED) }));
         });
@@ -306,12 +473,13 @@ export class Match extends Scene {
             const y = top + 24 + row * rowHeight;
             const color = teamColor(race.teamId);
             const mine = race.order.includes(me);
-            const rowStart = this.view.length;
-            this.keep(drawBox(this.add.graphics(), left, y + 4, 944, rowHeight - 10, { fill: mine ? HOVER : PANEL, shadow: 4, line: 3 }));
+            const rowStart = this.view.list.length;
+            this.keep(drawBox(this.add.graphics(), left, y + 4, AREA_W, rowHeight - 10, { fill: mine ? HOVER : PANEL, shadow: 4, line: 3 }));
             this.keep(this.add.rectangle(left + 3, y + 7, 12, rowHeight - 16, color).setOrigin(0));
-            this.keep(label(this, left + 26, y + rowHeight / 2 - 12, `${mine ? '▶ ' : ''}${this.teamName(race.teamId)}${race.out ? ' (elendi)' : ''}`, 22,
+            this.keep(label(this, left + 24, y + rowHeight / 2 - 12, short(`${mine ? '▶ ' : ''}${this.teamName(race.teamId)}`, 11), 22,
                 { head: true, origin: [0, 0.5], color: hex(mine ? ACCENT : INK) }));
-            this.keep(label(this, left + 26, y + rowHeight / 2 + 14, `${match.scores[race.teamId]} Sayı`, 22, { origin: [0, 0.5], color: hex(MUTED) }));
+            this.keep(label(this, left + 24, y + rowHeight / 2 + 14, race.out ? 'elendi' : `${match.scores[race.teamId]} Sayı`, 22,
+                { origin: [0, 0.5], color: hex(MUTED) }));
 
             const size = Math.min(56, rowHeight - 50);
             race.order.forEach((playerId, leg) => {
@@ -326,44 +494,31 @@ export class Match extends Scene {
                 this.keep(label(this, x, ay + size / 2 + 30, short(gameName(match.games[leg]), chars + 2), 17, { color: hex(MUTED) }));
             });
             // Elenen Takım bu Turu oynamaz: satırı soluk.
-            if (race.out) this.view.slice(rowStart).forEach(obj => (obj as GameObjects.Image).setAlpha(0.4));
+            if (race.out) this.view.list.slice(rowStart).forEach(obj => (obj as GameObjects.Image).setAlpha(0.4));
         });
 
-        // Kişiye özel vurgu.
-        const myRace = match.races.find(r => r.order.includes(me));
-        const myIndex = myRace ? myRace.order.indexOf(me) : -1;
-        this.keep(box(this, 212, 590, 600, 58, { fill: myRace ? ACCENT : PANEL }));
-        this.keep(label(this, 512, 620, myRace
-            ? `Sen ${myIndex + 1}. Etaptasın: ${gameName(match.games[myIndex])}`
-            : 'İzleyicisin: yarışı izle, Tepki gönder', 30, { head: !!myRace, color: hex(myRace ? PANEL : INK) }));
+        if (rules) {
+            this.keep(box(this, AREA_X, 556, AREA_W, 76, { fill: HOVER, shadow: 4 }));
+            this.keep(label(this, AREA_MID, 594, rules, 22, { wrap: AREA_W - 40 }));
+        }
 
         // 3-2-1: Tur Açılışının son üç saniyesi. BAŞLA, yarış başlayınca (Oda Sahibinin işaretiyle) gelir.
         [3, 2, 1].forEach(count => this.later(ROUND_INTRO_MS - count * 1000, () => {
             play('countdown');
-            const number = this.keep(label(this, 512, 380, String(count), 200, { head: true, shadow: true, color: hex(ALERT) }).setDepth(40));
+            const number = this.keep(label(this, AREA_MID, 340, String(count), 200, { head: true, shadow: true, color: hex(ALERT) }));
             this.tweens.add({ targets: number, scale: { from: 1.4, to: 1 }, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.easeIn' });
         }));
     }
 
-    // Yarış: solda Skor Tablosu, sağda Takım sütunları. Sütunlar aşağıdan yukarı tırmanır: 1. Etap altta, bitiş üstte.
+    // Yarış: sağda Takım sütunları. Sütunlar aşağıdan yukarı tırmanır: 1. Etap altta, bitiş üstte.
     private buildRacing (match: MatchSnapshot, started: boolean) {
-        const room = this.session.room;
         const me = this.session.myId;
-
-        this.keep(label(this, 24, 34, `Tur ${match.round}`, 40, { head: true, shadow: true, color: hex(PANEL), origin: [0, 0.5] }));
-        this.keep(label(this, 26, 70, `Hedef ${match.targetScore} Sayı`, 22, { color: hex(MUTED), origin: [0, 0.5] }));
         this.drawStatus(match);
 
-        const board = scoreboard(this, 20, 100, 270, room, me, { rowHeight: 78 });
-        board.objects.forEach(obj => this.keep(obj));
-        board.spots.forEach((spot, id) => this.spots.set(id, spot));
-
-        const areaLeft = 320;
-        const areaWidth = 684;
         const bottom = 676;   // altında Tepki çubuğu
         const gap = 14;
         const count = match.races.length;
-        const width = (areaWidth - gap * (count - 1)) / count;
+        const width = (AREA_W - gap * (count - 1)) / count;
         const legs = match.games.length;
         const head = 46;
         const cell = Math.min(104, (bottom - 108 - head - 12) / legs);
@@ -371,7 +526,7 @@ export class Match extends Scene {
         const top = bottom - height;
 
         match.races.forEach((race, column) => {
-            const x = areaLeft + column * (width + gap);
+            const x = AREA_X + column * (width + gap);
             const color = teamColor(race.teamId);
             const mine = race.order.includes(me);
             const parts: GameObjects.GameObject[] = [];
@@ -422,7 +577,7 @@ export class Match extends Scene {
 
         if (!started) return;
         // Tur Açılışından yarışa geçiş: BAŞLA! (görünümden bağımsız; pano yenilense de yarıda kalmaz)
-        const go = label(this, 512, 384, 'BAŞLA!', 130, { head: true, shadow: true, color: hex(GOOD) }).setDepth(50);
+        const go = label(this, AREA_MID, 384, 'BAŞLA!', 130, { head: true, shadow: true, color: hex(GOOD) }).setDepth(50);
         this.tweens.add({ targets: go, scale: { from: 1.4, to: 1 }, duration: 250, ease: 'Back.easeOut' });
         this.tweens.add({ targets: go, alpha: 0, delay: 650, duration: 350, onComplete: () => go.destroy() });
     }
@@ -441,49 +596,42 @@ export class Match extends Scene {
             text = race.runner === me ? `Sıra sende: ${game}` : `${runner} oynuyor: ${game}`;
             if (race.runner !== me) text += until > 0 ? `  ·  Sıran ${until} Etap sonra` : '  ·  Etabını bitirdin';
         }
-        const fill = race && !race.out ? teamColor(race.teamId) : PANEL;
-        this.keep(box(this, 210, 16, 600, 60, { fill }));
-        this.keep(label(this, 510, 46, text, 28, { color: hex(fill === PANEL ? INK : PANEL) }));
+        this.band(text, race && !race.out ? teamColor(race.teamId) : PANEL);
     }
 
-    // Tur Sonu: Turu alan Takımın renginde bant, son Etabı bitiren Oyuncu, Sayı Skor Tablosuna eklenir.
-    private buildRoundOver (match: MatchSnapshot) {
-        const room = this.session.room;
+    // Tur Sonu: Turu alan Takım bantta, altında son Etabı bitiren Oyuncu. Sayı soldaki Skor Tablosuna eklenir (drawBoard).
+    // final: Maçın son Turu; süre dolunca Maç sonu açılır.
+    private buildRoundOver (match: MatchSnapshot, final: boolean) {
         const winner = match.roundWinner;
         const color = teamColor(winner);
         const myTeam = this.myTeam();
         const won = myTeam !== null && myTeam === winner;
 
-        const band = this.keep(this.add.container(0, 0, [
-            this.add.rectangle(0, 74, 1024, 128, INK).setOrigin(0),
-            this.add.rectangle(0, 80, 1024, 116, color).setOrigin(0),
-            label(this, 512, 138, won ? 'Turu aldınız!' : `Turu ${this.teamName(winner)} aldı`, 60, { head: true, shadow: true, color: hex(PANEL) })
-        ]));
-        this.tweens.add({ targets: band, x: { from: -1024, to: 0 }, duration: 420, ease: 'Back.easeOut' });
+        const title = this.band(won ? 'Turu aldınız!' : `Turu ${this.teamName(winner)} aldı`, color, { head: true, size: 40 });
+        this.tweens.add({ targets: title, scale: { from: 1.5, to: 1 }, duration: 350, ease: 'Back.easeOut' });
 
         // Son Etabı bitiren Oyuncu öne çıkar.
         const last = [...match.legs].reverse().find(l => l.teamId === winner);
         const finisher = this.player(last?.player);
-        this.keep(box(this, 40, 240, 340, 320));
-        this.keep(label(this, 210, 274, 'Son Etabı bitiren', 20, { head: true }));
-        const face = this.keep(avatar(this, 210, 380, finisher?.avatar ?? 0, 132, color));
-        this.tweens.add({ targets: face, y: 370, duration: 360, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        if (finisher) this.spots.set(finisher.id, { x: 210, y: 314 });
-        this.keep(label(this, 210, 478, finisher?.name ?? '(ayrıldı)', 32, { head: true }));
-        if (last?.ms != null) this.keep(label(this, 210, 516, seconds(last.ms), 26, { color: hex(MUTED) }));
+        this.keep(box(this, AREA_X, 110, AREA_W, 240));
+        this.keep(label(this, AREA_X + 24, 140, 'Son Etabı bitiren', 20, { head: true, origin: [0, 0.5], color: hex(MUTED) }));
+        const face = this.keep(avatar(this, AREA_X + 110, 246, finisher?.avatar ?? 0, 132, color));
+        this.tweens.add({ targets: face, y: 236, duration: 360, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        if (finisher) this.spots.set(finisher.id, { x: AREA_X + 110, y: 180 });
+        this.keep(label(this, AREA_X + 210, 226, finisher?.name ?? '(ayrıldı)', 44, { head: true, origin: [0, 0.5] }));
+        if (last?.ms != null) this.keep(label(this, AREA_X + 210, 276, seconds(last.ms), 30, { origin: [0, 0.5], color: hex(MUTED) }));
 
-        const before = { ...match.scores };
-        if (winner !== null) before[winner] -= 1;
-        const board = scoreboard(this, 420, 236, 564, room, this.session.myId, { rowHeight: 70, before, winner, delay: 1100 });
-        board.objects.forEach(obj => this.keep(obj));
-        board.spots.forEach((spot, id) => { if (!this.spots.has(id)) this.spots.set(id, spot); });
-
-        this.keep(label(this, 512, 650, 'Yeni Tur birazdan başlıyor…', 26, { color: hex(MUTED) }));
+        // Sırada ne var: Etap sırası ya da Maç sonu aynı ekranda, birazdan burada.
+        if (final) {
+            this.keep(label(this, AREA_MID, 420, `${this.teamName(winner)} ${match.targetScore} Sayıya ulaştı: Maç bitti`, 26, { color: hex(MUTED) }));
+            this.later(ROUND_END_MS, () => finalRoundShown.add(match.id));   // update() Maç sonunu açar
+        } else {
+            this.keep(label(this, AREA_MID, 420, `Sırada Tur ${match.round + 1}: Etap sırası birazdan burada`, 26, { color: hex(MUTED) }));
+        }
     }
 
-    // Maç sonu: kişiye özel büyük yazı, podyum, nihai Skor Tablosu ve Etap Kralı.
+    // Maç sonu: kişiye özel sonuç bantta, podyum ve Etap Kralı. Nihai Sayılar soldaki Skor Tablosunda.
     private buildMatchOver (match: MatchSnapshot) {
-        const room = this.session.room;
         const winner = match.winner;
         const myTeam = this.myTeam();
         const won = myTeam !== null && myTeam === winner;
@@ -499,21 +647,18 @@ export class Match extends Scene {
                 ? (won ? 'Diğer Takımlar ayrıldı: Maç sizin!' : `Diğer Takımlar ayrıldı: Maçı ${winnerName} aldı.`)
                 : `${winnerName} Takımı ${match.targetScore} Sayıya ilk ulaştı.`;
         }
-        const title = this.keep(label(this, 512, 62, headline, 84, { head: true, shadow: true, color: hex(color) }));
+        if (myTeam !== null && winner !== null) once(`match:${match.id}`, () => play(won ? 'victory' : 'defeat'));
+        const title = this.band(headline, color, { head: true, size: 48 });
         this.tweens.add({ targets: title, scale: { from: 2, to: 1 }, duration: 450, ease: 'Back.easeOut' });
-        this.keep(label(this, 512, 122, detail, 28));
+        this.keep(label(this, AREA_MID, 108, detail, 26));
 
         this.drawPodium(match);
-
-        const board = scoreboard(this, 556, 150, 428, room, this.session.myId, { rowHeight: 70 });
-        board.objects.forEach(obj => this.keep(obj));
-        board.spots.forEach((spot, id) => { if (!this.spots.has(id)) this.spots.set(id, spot); });
-        this.drawLegKing(match, 150 + scoreboardHeight(room.teams.length, 70) + 8);
+        this.drawLegKing(match, AREA_MID - 214, 512);
 
         if (this.session.isOwner) {
-            this.keep(button(this, 512, 690, 280, 52, 'Lobiye dön', () => this.session.endMatch(), { fill: GOOD, color: hex(PANEL), size: 24 }));
+            this.keep(button(this, AREA_MID, 672, 280, 48, 'Lobiye dön', () => this.session.endMatch(), { fill: GOOD, color: hex(PANEL), size: 24 }));
         } else {
-            this.keep(label(this, 512, 690, 'Oda Sahibi Lobiye dönünce yeni Maç kurulabilir.', 24, { color: hex(MUTED) }));
+            this.keep(label(this, AREA_MID, 672, 'Oda Sahibi Lobiye dönünce yeni Maç kurulabilir.', 24, { color: hex(MUTED) }));
         }
 
         // Geri Bildirim penceresi kutlamanın üstüne hemen binmesin. Oda Sahibi bu arada Lobiye dönse de sorulur;
@@ -537,8 +682,8 @@ export class Match extends Scene {
         const ids = room.teams.map(t => t.id).filter(id => id in match.scores)
             .sort((a, b) => (b === match.winner ? 1 : 0) - (a === match.winner ? 1 : 0) || match.scores[b] - match.scores[a] || a - b)
             .slice(0, 3);
-        const places = [{ x: 280, h: 170 }, { x: 140, h: 120 }, { x: 420, h: 84 }];
-        const base = 560;
+        const places = [{ x: AREA_MID, h: 150 }, { x: AREA_MID - 170, h: 105 }, { x: AREA_MID + 170, h: 72 }];
+        const base = 448;
         ids.forEach((teamId, place) => {
             const { x, h } = places[place];
             const color = teamColor(teamId);
@@ -556,22 +701,22 @@ export class Match extends Scene {
         });
     }
 
-    // Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Birincilik yoksa gösterilmez.
-    private drawLegKing (match: MatchSnapshot, y: number) {
+    // Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Birincilik yoksa gösterilmez. x, y sol üst köşe.
+    private drawLegKing (match: MatchSnapshot, x: number, y: number) {
         const king = match.legKing;
         if (!king) return;
-        this.keep(box(this, 556, y, 428, 112, { fill: HOVER }));
-        this.keep(this.add.image(600, y + 56, 'crown').setScale(3));
-        this.keep(label(this, 644, y + 26, 'Etap Kralı', 22, { head: true, origin: [0, 0.5] }));
-        this.keep(label(this, 970, y + 26, `${king.firsts} birincilik`, 22, { origin: [1, 0.5], color: hex(MUTED) }));
+        this.keep(box(this, x, y, 428, 112, { fill: HOVER }));
+        this.keep(this.add.image(x + 44, y + 56, 'crown').setScale(3));
+        this.keep(label(this, x + 88, y + 26, 'Etap Kralı', 22, { head: true, origin: [0, 0.5] }));
+        this.keep(label(this, x + 414, y + 26, `${king.firsts} birincilik`, 22, { origin: [1, 0.5], color: hex(MUTED) }));
         // Berabere kalanların hepsi Etap Kralıdır. Üçten fazlaysa adlar sığmaz, yalnızca Avatarlar gösterilir.
         const withNames = king.players.length <= 3;
         king.players.forEach((id, i) => {
             const player = this.player(id);
-            const x = 644 + i * (withNames ? 112 : 42);
-            this.keep(avatar(this, x + 18, y + 74, player?.avatar ?? 0, 36, teamColor(player?.teamId)));
-            if (withNames) this.keep(label(this, x + 42, y + 74, short(player?.name ?? '(ayrıldı)', 7), 22, { origin: [0, 0.5] }));
-            if (player) this.spots.set(id, { x: x + 18, y: y + 56 });
+            const px = x + 88 + i * (withNames ? 112 : 42);
+            this.keep(avatar(this, px + 18, y + 74, player?.avatar ?? 0, 36, teamColor(player?.teamId)));
+            if (withNames) this.keep(label(this, px + 42, y + 74, short(player?.name ?? '(ayrıldı)', 7), 22, { origin: [0, 0.5] }));
+            if (player) this.spots.set(id, { x: px + 18, y: y + 56 });
         });
     }
 }

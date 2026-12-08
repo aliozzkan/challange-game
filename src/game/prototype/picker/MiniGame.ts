@@ -7,7 +7,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { COUNTDOWN_MS } from '../online/MatchState';
-import { ACCENT, ALERT, box, hex, HOVER, label, MUTED, PANEL, seconds, up } from '../online/ui';
+import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui';
 
 export const rnd = (n: number) => Math.floor(Math.random() * n);          // 0 ile n-1 arası rastgele tam sayı
 export const pick = <T>(list: readonly T[]): T => list[rnd(list.length)]; // listeden rastgele bir eleman
@@ -30,7 +30,8 @@ export const YELLOW = 0xffd166; // vurgu
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
 // Oyunun üstünde gösterilen kısa kart (ör. Etap Sonucu, "Tur bitti"). ms kadar gösterildikten sonra sonraki sahneye geçilir.
-export type Card = { title: string; lines: string[]; ms: number };
+// color verilirse başlık o renkte bir şeridin üstünde yazılır (Turu aldınız / kaybettiniz).
+export type Card = { title: string; lines: string[]; ms: number; color?: number };
 
 // Mini Oyun bir Maçın Etabı olarak açıldıysa Maç ekranı ona bunu verir.
 // Mini Oyun Maç hakkında başka hiçbir şey bilmez: bitince done(), her karede exit() sorar.
@@ -38,6 +39,7 @@ export type Card = { title: string; lines: string[]; ms: number };
 type NextScene = { key: string; data: object; card?: Card };
 export type MatchRun = {
     topInset: number;            // ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi)
+    countdown: boolean;          // false: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar
     notice?: Card;               // geri sayım sırasında gösterilecek not (ör. Devir olmadıysa önceki Etabın Sonucu)
     progress (fraction: number): void;   // Etabın ne kadarı bitti (0–1); yarış şeridi için
     done (legMs: number): NextScene;   // Etap bitti (geri sayımdan sonra legMs sürdü): haber ver, sonra hangi sahneye gidileceğini söyle
@@ -63,11 +65,14 @@ export abstract class MiniGame extends Scene {
     // Hazır, geri sayım ve bitiş anlarındaki kutu: başlık, açıklama ve büyük yazı (geri sayım).
     private card!: GameObjects.Container;
     private cardTitle!: GameObjects.Text;
+    private cardStripe!: GameObjects.Rectangle;
     private cardBody!: GameObjects.Text;
     private cardBig!: GameObjects.Text;
     private notice: GameObjects.Container | null = null;
+    private cardTimer: GameObjects.GameObject[] = [];   // kartın kalan süre çubuğu
 
-    constructor (key: string, private gameTitle: string, private gameHelp: string) {
+    // gameHelp: kurallar. Maç ekranı da okur (Turun ilk Etabını oynayan kuralları Tur Açılışında görür).
+    constructor (key: string, private gameTitle: string, readonly gameHelp: string) {
         super(key);
     }
 
@@ -92,6 +97,7 @@ export abstract class MiniGame extends Scene {
         // Oyun alanı koyu kalır (her Mini Oyunun kendi çizimi koyu zemine göre); çerçeve ve yazılar Kartuş Kutusu dilinde.
         this.cameras.main.setBackgroundColor('#1b1f2a');
         if (this.matchRun) this.fitBelow(this.matchRun.topInset);
+        enterScene(this);
         const cream = hex(PANEL);
         this.timerText = label(this, 40, 24, seconds(0), 34, { head: true, color: cream, origin: [0, 0] });
         this.progressText = label(this, 984, 24, '', 34, { head: true, color: cream, origin: [1, 0] });
@@ -99,7 +105,10 @@ export abstract class MiniGame extends Scene {
         this.cardTitle = label(this, 512, 262, '', 30, { head: true });
         this.cardBody = label(this, 512, 350, '', 28, { wrap: 580 });
         this.cardBig = label(this, 512, 480, '', 64, { head: true, color: hex(ALERT) });
-        this.card = this.add.container(0, 0, [box(this, 192, 220, 640, 330, { shadow: 8 }), this.cardTitle, this.cardBody, this.cardBig]).setDepth(10);
+        this.cardStripe = this.add.rectangle(196, 224, 632, 76, INK).setOrigin(0).setVisible(false);
+        this.card = this.add.container(0, 0, [box(this, 192, 220, 640, 330, { shadow: 8 }), this.cardStripe, this.cardTitle, this.cardBody, this.cardBig])
+            .setDepth(10).setVisible(false);
+        this.cardTimer = [];
         if (!this.matchRun) label(this, 512, 752, 'ESC: menü', 20, { color: hex(MUTED), origin: [0.5, 1] });
 
         // Klavyeyi doğrudan tarayıcıdan dinliyoruz (Hızlı Yazma'da bulduğumuz kural).
@@ -129,7 +138,8 @@ export abstract class MiniGame extends Scene {
         this.finishedAt = -1000;
         this.setup();
         if (this.matchRun) {
-            this.countdownEndsAt = Date.now() + COUNTDOWN_MS;
+            // Geri sayımsız açılışta da oyun, ekran açılma geçişi bitince başlar.
+            this.countdownEndsAt = Date.now() + (this.matchRun.countdown ? COUNTDOWN_MS : FADE_MS);
             if (this.matchRun.notice) this.showNotice(this.matchRun.notice);
             return;
         }
@@ -137,11 +147,19 @@ export abstract class MiniGame extends Scene {
     }
 
     // bodySize: kural metni küçük, kısa sonuç satırları (Etap Sonucu, "Tur bitti") büyük yazılır.
-    private showCard (title: string, body: string, big = '', bodySize = 28) {
-        this.cardTitle.setText(up(title));
+    // ms verilirse kartın altında kalan süre çubuğu görünür. color verilirse başlık o renkte şeridin üstünde, büyük yazılır.
+    private showCard (title: string, body: string, big = '', bodySize = 28, ms = 0, color?: number) {
+        this.cardStripe.setVisible(color !== undefined).setFillStyle(color ?? INK);
+        this.cardTitle.setText(up(title)).setFontSize(color !== undefined ? 40 : 30).setColor(hex(color !== undefined ? PANEL : INK))
+            .setShadow(3, 3, hex(INK), 0, false, color !== undefined);   // açık takım renginde de okunsun
         this.cardBody.setText(up(body)).setFontSize(bodySize).setY(bodySize > 28 ? 384 : 350);
         this.cardBig.setText(up(big)).setFontSize(big.length > 3 ? 36 : 64);
         this.card.setVisible(true);
+        if (ms > 0) {
+            this.cardTimer.forEach(obj => obj.destroy());
+            this.cardTimer = timeBar(this, 222, 516, 580, ms, 10);
+            this.card.add(this.cardTimer);
+        }
     }
 
     // Geri sayımın altında küçük bir kart: önceki Etabın Sonucu (Devir olmadığında aynı Oyuncu devam ediyor).
@@ -154,21 +172,22 @@ export abstract class MiniGame extends Scene {
     }
 
     // Maçta: kural ekranda dururken 3'ten geriye sayar (sessiz), sonra oyunu başlatır. Her kare çağrılır.
+    // Turun ilk Etabında kart çıkmaz: kurallar ve 3-2-1 Tur Açılışında gösterildi.
     private countdown () {
-        const secondsLeft = Math.ceil((this.countdownEndsAt - Date.now()) / 1000);
-        if (secondsLeft <= 0) return this.startRun();
-        this.showCard(this.gameTitle, this.gameHelp, String(secondsLeft));
+        const left = this.countdownEndsAt - Date.now();
+        if (left <= 0) return this.startRun();
+        if (this.matchRun?.countdown) this.showCard(this.gameTitle, this.gameHelp, String(Math.ceil(left / 1000)));
     }
 
     // Sahneden çıkmadan önce kartı gösterir (Etap Sonucu ya da "Tur bitti"); kart yoksa hemen çıkar.
     private leave (next: NextScene) {
-        if (!next.card || next.card.ms <= 0) return void this.scene.start(next.key, next.data);
         this.leaving = true;
         this.phase = 'finished';
+        if (!next.card || next.card.ms <= 0) return leaveScene(this, next.key, next.data);
         this.clear();
         this.notice?.destroy();
-        this.showCard(next.card.title, next.card.lines.join('\n'), '', 40);
-        this.time.delayedCall(next.card.ms, () => this.scene.start(next.key, next.data));
+        this.showCard(next.card.title, next.card.lines.join('\n'), '', 40, next.card.ms, next.card.color);
+        this.time.delayedCall(next.card.ms, () => leaveScene(this, next.key, next.data));
     }
 
     // Maçta ekranın üstünde yarış şeridi durur. Oyunu yeniden yazmak yerine sahnenin "kamerasını" küçültüp
@@ -206,6 +225,11 @@ export abstract class MiniGame extends Scene {
         this.startedAt = this.time.now;
         this.phase = 'playing';
         this.begin();
+        // Geri sayımsız açılış: Tur Açılışındaki BAŞLA'nın devamı olarak kısa bir BAŞLA.
+        if (this.matchRun && !this.matchRun.countdown) {
+            const go = label(this, 512, 384, 'BAŞLA!', 96, { head: true, shadow: true, color: hex(GOOD) }).setDepth(20);
+            this.tweens.add({ targets: go, alpha: 0, delay: 250, duration: 350, onComplete: () => go.destroy() });
+        }
     }
 
     // ---- Oyunların kullandığı yardımcılar ----

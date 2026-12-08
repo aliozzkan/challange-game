@@ -87,7 +87,7 @@ export function scoreboard (scene: Scene, x: number, y: number, w: number, room:
     // Tur Sonu: kazanılan Sayı eklenir, sıra değiştiyse satırlar yer değiştirir.
     scene.time.delayedCall(options.delay ?? 1200, () => {
         const winnerRow = rows.find(row => row.teamId === options.winner);
-        if (!winnerRow) return;
+        if (!winnerRow || !winnerRow.container.scene) return;   // tablo bu arada yeniden çizildi
         winnerRow.score.setText(`${final[winnerRow.teamId]}/${target}`);
         scene.tweens.add({ targets: winnerRow.bar, width: barWidth * Math.min(1, final[winnerRow.teamId] / target), duration: 500, ease: 'Quad.easeOut' });
         const plus = label(scene, x + w - 80, winnerRow.container.y + 22, '+1', 34, { head: true, shadow: true, color: hex(GOOD) }).setDepth(30);
