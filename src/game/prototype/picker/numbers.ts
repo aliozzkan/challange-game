@@ -1,11 +1,15 @@
 // PROTOTİP: Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { BOX, GREEN, LOCK_MS } from './MiniGame.ts';
+import { WIDTH } from '../../display.ts';
+import { hex } from '../../ui/palette.ts';
+import { BOX, GREEN, HINT, PENDING } from './colors.ts';
+import { LOCK_MS } from './MiniGame.ts';
 import { biggerRound, SortBarsRound } from './NumbersRules.ts';
 import { RoundGame } from './RoundGame.ts';
 
 // 11. Hangisi Büyük?: iki işlemden sonucu büyük olanı seç.
 export const BIGGER_ROUNDS = 8;
+const QUESTION = { pitch: 440, y: 390, w: 380, h: 240, labelY: 375, labelSize: 64, keyY: 475, keySize: 20 } as const;
 
 export class Bigger extends RoundGame {
     protected readonly rounds = BIGGER_ROUNDS;
@@ -15,11 +19,12 @@ export class Bigger extends RoundGame {
         const { questions, biggerIndex } = biggerRound();
         this.biggerIndex = biggerIndex;
 
+        const left = WIDTH / 2 - ((questions.length - 1) / 2) * QUESTION.pitch;
         questions.forEach(({ label }, i) => {
-            const x = 292 + i * 440;
-            const box = this.rect(x, 390, 380, 240, BOX);
-            this.text(x, 375, label, 64);
-            this.text(x, 475, i === 0 ? '[←]' : '[→]', 20, '#aabbcc');
+            const x = left + i * QUESTION.pitch;
+            const box = this.rect(x, QUESTION.y, QUESTION.w, QUESTION.h, BOX);
+            this.text(x, QUESTION.labelY, label, QUESTION.labelSize);
+            this.text(x, QUESTION.keyY, i === 0 ? '[←]' : '[→]', QUESTION.keySize, hex(HINT));
             this.click(box, () => this.choose(i));
         });
     }
@@ -37,6 +42,7 @@ export class Bigger extends RoundGame {
 
 // 13. Sırala: çubukları kısadan uzuna tıkla.
 export const SORT_BARS_ROUNDS = 4;
+const BAR = { pitch: 120, w: 80, baseY: 620, minH: 130, levelH: 26 } as const;
 
 export class SortBars extends RoundGame {
     protected readonly rounds = SORT_BARS_ROUNDS;
@@ -45,10 +51,12 @@ export class SortBars extends RoundGame {
     protected showRound() {
         this.sorting = new SortBarsRound();
 
-        this.sorting.levels.forEach((level, i) => {
-            const height = 130 + level * 26;
-            // Dikdörtgen merkezinden konumlanır; tabanı y=620'de dursun diye merkezi yarım boy yukarı alıyoruz.
-            const bar = this.rect(272 + i * 120, 620 - height / 2, 80, height, 0x8a93a6);
+        const levels = this.sorting.levels;
+        const left = WIDTH / 2 - ((levels.length - 1) / 2) * BAR.pitch;
+        levels.forEach((level, i) => {
+            const height = BAR.minH + level * BAR.levelH;
+            // Dikdörtgen merkezinden konumlanır; tabanı BAR.baseY'de dursun diye merkezi yarım boy yukarı alıyoruz.
+            const bar = this.rect(left + i * BAR.pitch, BAR.baseY - height / 2, BAR.w, height, PENDING);
             this.click(bar, () => {
                 if (!this.sorting.take(level)) return this.miss(LOCK_MS.short);
                 bar.setFillStyle(GREEN).disableInteractive();

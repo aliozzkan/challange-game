@@ -58,7 +58,8 @@ const SHAPES: Cell[][] = [
         [0, 2]
     ]
 ];
-const QUARTER_TURNS = [0, 1, 2, 3];
+const TURNS_PER_REVOLUTION = 4;
+const QUARTER_TURNS = Array.from({ length: TURNS_PER_REVOLUTION }, (_, i) => i);
 
 const mirror = (cells: Cell[]) => cells.map(([x, y]) => [2 - x, y] as Cell);
 const rotateCellsClockwise = (cells: Cell[]) => cells.map(([x, y]) => [2 - y, x] as Cell);

@@ -1,13 +1,24 @@
 // PROTOTİP: El becerisi ve zamanlama oyunları (18–24). Boruları Çevir'in kuralları HandsRules'ta.
 
 import { GameObjects, Input } from 'phaser';
+import { WIDTH } from '../../display.ts';
+import { hex } from '../../ui/palette.ts';
 import { pick, randomBelow } from '../../random.ts';
+import { BOX, DONE, GREEN, PENDING, WHITE, YELLOW } from './colors.ts';
 import { GRID, PIPE_SIDES, PipesPuzzle } from './HandsRules.ts';
-import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from './MiniGame.ts';
+import { LOCK_MS, MiniGame } from './MiniGame.ts';
 import { RoundGame } from './RoundGame.ts';
+
+const MID_X = WIDTH / 2;
+const CENTER = 0.5;
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
 export const MASH_PRESSES = 40;
+const MASH_Y = 400;
+const MASH_TRACK = { w: 608, h: 68 } as const;
+const MASH_BAR = { w: 600, h: 56 } as const;
+const MASH_BAR_PER_PRESS = MASH_BAR.w / MASH_PRESSES;
+const MASH_PROMPT = { y: 520, size: 32 } as const;
 
 export class Mash extends MiniGame {
     private count = 0;
@@ -16,15 +27,16 @@ export class Mash extends MiniGame {
     protected begin() {
         this.count = 0;
         this.progress(0, MASH_PRESSES);
-        this.rect(512, 400, 608, 68, BOX);
-        this.bar = this.track(this.add.rectangle(212, 400, 0, 56, YELLOW).setOrigin(0, 0.5));
-        this.text(512, 520, 'BOŞLUK!  BOŞLUK!  BOŞLUK!', 32);
+        this.rect(MID_X, MASH_Y, MASH_TRACK.w, MASH_TRACK.h, BOX);
+        const barLeft = MID_X - MASH_BAR.w / 2;
+        this.bar = this.track(this.add.rectangle(barLeft, MASH_Y, 0, MASH_BAR.h, YELLOW).setOrigin(0, CENTER));
+        this.text(MID_X, MASH_PROMPT.y, 'BOŞLUK!  BOŞLUK!  BOŞLUK!', MASH_PROMPT.size);
     }
 
     protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
         this.count++;
-        this.bar.setSize(this.count * 15, 56);
+        this.bar.setSize(this.count * MASH_BAR_PER_PRESS, MASH_BAR.h);
         this.progress(this.count, MASH_PRESSES);
         if (this.count >= MASH_PRESSES) this.win();
     }
@@ -33,6 +45,8 @@ export class Mash extends MiniGame {
 // 19. Ok Dizisi: 20 oku sırayla bas.
 export const ARROW_COUNT = 20;
 const ARROWS: Record<string, string> = { ArrowLeft: '←', ArrowUp: '↑', ArrowRight: '→', ArrowDown: '↓' };
+const ARROW_GRID = { columns: 10, pitchX: 84, pitchY: 130, top: 330, size: 64 } as const;
+const ARROW_LEFT = MID_X - ((ARROW_GRID.columns - 1) / 2) * ARROW_GRID.pitchX;
 
 export class Arrows extends MiniGame {
     private sequence: string[] = [];
@@ -43,20 +57,23 @@ export class Arrows extends MiniGame {
         this.position = 0;
         this.progress(0, ARROW_COUNT);
         this.sequence = Array.from({ length: ARROW_COUNT }, () => pick(Object.keys(ARROWS)));
-        this.glyphs = this.sequence.map((key, i) =>
-            this.text(134 + (i % 10) * 84, 330 + Math.floor(i / 10) * 130, ARROWS[key], 64, '#8a93a6')
-        );
-        this.glyphs[0].setColor('#ffffff');
+        const { columns, pitchX, pitchY, top, size } = ARROW_GRID;
+        this.glyphs = this.sequence.map((key, i) => {
+            const x = ARROW_LEFT + (i % columns) * pitchX;
+            const y = top + Math.floor(i / columns) * pitchY;
+            return this.text(x, y, ARROWS[key], size, hex(PENDING));
+        });
+        this.glyphs[0].setColor(hex(WHITE));
     }
 
     protected onKey(key: string) {
         if (!(key in ARROWS)) return;
         if (key !== this.sequence[this.position]) return this.miss(LOCK_MS.brief);
-        this.glyphs[this.position].setColor('#6bd36b');
+        this.glyphs[this.position].setColor(hex(DONE));
         this.position++;
         this.progress(this.position, ARROW_COUNT);
         if (this.position >= ARROW_COUNT) return this.win();
-        this.glyphs[this.position].setColor('#ffffff');
+        this.glyphs[this.position].setColor(hex(WHITE));
     }
 }
 
@@ -67,6 +84,11 @@ const pingPong = (t: number) => Math.abs((t % 2) - 1);
 
 // 20. Tam Zamanında: ibre yeşil bölgedeyken BOŞLUK.
 export const TIMING_HITS = 5;
+const TIMING_Y = 400;
+const TIMING_TRACK = { w: 700, h: 60 } as const;
+const TIMING_LEFT = MID_X - TIMING_TRACK.w / 2;
+const ZONE = { w: 90, endMargin: 58 } as const;
+const NEEDLE = { w: 8, h: 96 } as const;
 
 export class Timing extends MiniGame {
     private hits = 0;
@@ -77,25 +99,26 @@ export class Timing extends MiniGame {
     protected begin() {
         this.hits = 0;
         this.sweepStart = this.time.now;
-        this.rect(512, 400, 700, 60, BOX);
-        this.zone = this.track(this.add.rectangle(0, 400, 90, 60, GREEN));
-        this.needle = this.track(this.add.rectangle(162, 400, 8, 96, 0xffffff));
+        this.rect(MID_X, TIMING_Y, TIMING_TRACK.w, TIMING_TRACK.h, BOX);
+        this.zone = this.track(this.add.rectangle(0, TIMING_Y, ZONE.w, TIMING_TRACK.h, GREEN));
+        this.needle = this.track(this.add.rectangle(TIMING_LEFT, TIMING_Y, NEEDLE.w, NEEDLE.h, WHITE));
         this.placeZone();
     }
 
     private placeZone() {
-        this.zone.x = 220 + randomBelow(584);
+        const zoneRange = TIMING_TRACK.w - 2 * ZONE.endMargin;
+        this.zone.x = TIMING_LEFT + ZONE.endMargin + randomBelow(zoneRange);
         this.progress(this.hits, TIMING_HITS);
     }
 
     protected animate() {
         const t = (this.time.now - this.sweepStart) / SWEEP_MS;
-        this.needle.x = 162 + pingPong(t) * 700;
+        this.needle.x = TIMING_LEFT + pingPong(t) * TIMING_TRACK.w;
     }
 
     protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
-        if (Math.abs(this.needle.x - this.zone.x) > 45) return this.miss(LOCK_MS.brief);
+        if (Math.abs(this.needle.x - this.zone.x) > ZONE.w / 2) return this.miss(LOCK_MS.brief);
         if (++this.hits >= TIMING_HITS) this.win();
         else this.placeZone();
     }
@@ -103,15 +126,19 @@ export class Timing extends MiniGame {
 
 // 21. Dar Yol: fareyi koridorun içinden, duvara değmeden sona götür.
 const CORRIDOR_HALF_WIDTH = 24;
-const CORNERS: [number, number][] = [
-    [110, 260],
-    [400, 260],
-    [400, 580],
-    [660, 580],
-    [660, 300],
-    [920, 300]
+const CORNERS = [
+    { x: 110, y: 260 },
+    { x: 400, y: 260 },
+    { x: 400, y: 580 },
+    { x: 660, y: 580 },
+    { x: 660, y: 300 },
+    { x: 920, y: 300 }
 ];
 const CHECKPOINTS = CORNERS.length - 1; // ilk köşe başlangıç
+const FLIP_AXIS_Y = 420;
+const MARK_RADIUS = 14;
+const DOT_RADIUS = 8;
+const REACH_RADIUS = 18;
 
 export class NarrowPath extends MiniGame {
     private points: [number, number][] = [];
@@ -128,13 +155,13 @@ export class NarrowPath extends MiniGame {
 
     protected begin() {
         const flip = randomBelow(2) === 1; // yolu yarı ihtimalle dikey çevir, ezberlenmesin
-        this.points = CORNERS.map(([x, y]) => [x, flip ? 840 - y : y]);
+        this.points = CORNERS.map(({ x, y }) => [x, flip ? 2 * FLIP_AXIS_Y - y : y]);
         this.reached = 0;
         this.onPath = false;
         this.progress(0, CHECKPOINTS);
         this.buildCorridors();
-        this.marks = this.points.map(([x, y]) => this.circle(x, y, 14, 0x8a93a6));
-        this.dot = this.circle(0, 0, 8, 0xffffff).setVisible(false);
+        this.marks = this.points.map(([x, y]) => this.circle(x, y, MARK_RADIUS, PENDING));
+        this.dot = this.circle(0, 0, DOT_RADIUS, WHITE).setVisible(false);
         this.paintMarks();
     }
 
@@ -156,13 +183,13 @@ export class NarrowPath extends MiniGame {
 
     private paintMarks() {
         this.marks.forEach((mark, i) =>
-            mark.setFillStyle(i < this.reached ? GREEN : i === this.reached ? YELLOW : 0x8a93a6)
+            mark.setFillStyle(i < this.reached ? GREEN : i === this.reached ? YELLOW : PENDING)
         );
     }
 
     private move(x: number, y: number) {
         if (!this.playing) return;
-        const near = (i: number) => Math.hypot(x - this.points[i][0], y - this.points[i][1]) < 18;
+        const near = (i: number) => Math.hypot(x - this.points[i][0], y - this.points[i][1]) < REACH_RADIUS;
 
         if (!this.onPath) {
             if (!near(this.reached)) return; // yola yalnızca sarı noktadan girilir
@@ -188,6 +215,12 @@ export class NarrowPath extends MiniGame {
 
 // 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
 const TILE = 120;
+const TILE_GAP = 8;
+const PIPE = { width: 20, arm: (TILE - TILE_GAP) / 2, hubRadius: 10 } as const;
+const PIPES_LEFT = MID_X - ((GRID - 1) / 2) * TILE;
+const PIPES_TOP = 290;
+const LAST_TILE_OFFSET = (GRID - 1) * TILE;
+const END_MARK = { gap: 30, size: 36 } as const;
 export const PIPES_ROUNDS = 2;
 
 export class Pipes extends RoundGame {
@@ -196,16 +229,16 @@ export class Pipes extends RoundGame {
     protected showRound() {
         const puzzle = new PipesPuzzle();
         for (let i = 0; i < GRID * GRID; i++) {
-            const x = 392 + (i % GRID) * TILE;
-            const y = 290 + Math.floor(i / GRID) * TILE;
-            const tile = this.rect(x, y, TILE - 8, TILE - 8, BOX);
+            const x = PIPES_LEFT + (i % GRID) * TILE;
+            const y = PIPES_TOP + Math.floor(i / GRID) * TILE;
+            const tile = this.rect(x, y, TILE - TILE_GAP, TILE - TILE_GAP, BOX);
             const pipe = this.track(this.add.graphics()).setPosition(x, y);
             const draw = () => {
-                pipe.clear().lineStyle(20, YELLOW);
+                pipe.clear().lineStyle(PIPE.width, YELLOW);
                 PIPE_SIDES.forEach(([side, dx, dy]) => {
-                    if (puzzle.maskAt(i) & side) pipe.lineBetween(0, 0, dx * 56, dy * 56);
+                    if (puzzle.maskAt(i) & side) pipe.lineBetween(0, 0, dx * PIPE.arm, dy * PIPE.arm);
                 });
-                pipe.fillStyle(YELLOW).fillCircle(0, 0, 10);
+                pipe.fillStyle(YELLOW).fillCircle(0, 0, PIPE.hubRadius);
             };
             draw();
             this.click(tile, () => {
@@ -214,7 +247,9 @@ export class Pipes extends RoundGame {
                 if (puzzle.isSolved) this.roundWon();
             });
         }
-        this.text(392 - TILE / 2 - 30, 290, '▶', 36, '#6bd36b');
-        this.text(392 + 2.5 * TILE + 30, 290 + 2 * TILE, '▶', 36, '#6bd36b');
+        const markOffset = TILE / 2 + END_MARK.gap;
+        this.text(PIPES_LEFT - markOffset, PIPES_TOP, '▶', END_MARK.size, hex(DONE));
+        const exitX = PIPES_LEFT + LAST_TILE_OFFSET + markOffset;
+        this.text(exitX, PIPES_TOP + LAST_TILE_OFFSET, '▶', END_MARK.size, hex(DONE));
     }
 }

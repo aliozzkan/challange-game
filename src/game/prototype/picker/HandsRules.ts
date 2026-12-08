@@ -7,7 +7,10 @@ const UP = 1,
     RIGHT = 2,
     DOWN = 4,
     LEFT = 8;
-const rotateClockwise = (mask: number) => ((mask << 1) & 15) | (mask >> 3);
+const ALL_SIDES = UP | RIGHT | DOWN | LEFT;
+// Saat yönünde her uç bir sonraki bite kayar; sol uç (en yüksek bit) yukarıya (en düşük bit) döner.
+const LEFT_TO_UP_SHIFT = Math.log2(LEFT);
+const rotateClockwise = (mask: number) => ((mask << 1) & ALL_SIDES) | (mask >> LEFT_TO_UP_SHIFT);
 
 /** Parçanın dört ucu: [maske biti, sütun yönü, satır yönü]. */
 export const PIPE_SIDES: readonly [number, number, number][] = [

@@ -32,7 +32,8 @@ export function biggerRound(random: Random = Math.random): BiggerRound {
     return { questions: [left, right], biggerIndex: left.answer > right.answer ? 0 : 1 };
 }
 
-const BAR_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const BAR_LEVEL_COUNT = 10;
+const BAR_LEVELS = Array.from({ length: BAR_LEVEL_COUNT }, (_, i) => i);
 const BARS_PER_ROUND = 5;
 
 /** Sırala turu: çubuklar en kısadan en uzuna doğru tıklanır. */
