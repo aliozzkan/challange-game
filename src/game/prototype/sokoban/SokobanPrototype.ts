@@ -1,32 +1,21 @@
 // PROTOTİP: Kutu İtme Mini Oyunu. Ok tuşlarıyla yürü, kutuları iterek sarı noktalara yerleştir. 2 bölüm.
 // Başarısız olmak yok: kutuyu köşeye sıkıştıran R ile bölümü baştan alır; bedeli kaybettiği zaman.
-// Bölümler sabit: aynı Etapta bütün Takımlar aynı bulmacayı çözer.
-// Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
+// Kurallar SokobanRules'ta; bu dosya çizer ve girdiyi iletir.
 
 import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { SOKOBAN_LEVELS, SokobanBoard, type Cell } from './SokobanRules.ts';
 
-// #: duvar   @: oyuncu   $: kutu   .: hedef   boşluk: zemin
-const LEVELS = [
-    ['#########', '#   #   #', '# $ # . #', '# @   $ #', '#  .    #', '#########'],
-    ['#######', '#  .  #', '# $#$ #', '#  @  #', '#  .  #', '#######']
-];
-
-const MOVES: Record<string, [number, number]> = {
-    ArrowUp: [-1, 0],
-    ArrowDown: [1, 0],
-    ArrowLeft: [0, -1],
-    ArrowRight: [0, 1]
+const MOVES: Record<string, Cell> = {
+    ArrowUp: { row: -1, col: 0 },
+    ArrowDown: { row: 1, col: 0 },
+    ArrowLeft: { row: 0, col: -1 },
+    ArrowRight: { row: 0, col: 1 }
 };
 const CELL = 64;
-const at = (row: number, col: number) => `${row},${col}`;
 
 export class SokobanPrototype extends MiniGame {
     private level = 0;
-    private map: string[] = [];
-    private boxes = new Set<string>();
-    private targets: string[] = [];
-    private row = 0;
-    private col = 0;
+    private board!: SokobanBoard;
 
     constructor() {
         super(
@@ -42,25 +31,9 @@ export class SokobanPrototype extends MiniGame {
 
     private loadLevel(level: number) {
         this.level = level;
-        this.map = LEVELS[level];
-        this.boxes = new Set();
-        this.targets = [];
-        this.map.forEach((line, r) =>
-            [...line].forEach((ch, c) => {
-                if (ch === '$') this.boxes.add(at(r, c));
-                if (ch === '.') this.targets.push(at(r, c));
-                if (ch === '@') {
-                    this.row = r;
-                    this.col = c;
-                }
-            })
-        );
-        this.progress(level, LEVELS.length);
+        this.board = new SokobanBoard(SOKOBAN_LEVELS[level]);
+        this.progress(level, SOKOBAN_LEVELS.length);
         this.draw();
-    }
-
-    private isWall(row: number, col: number) {
-        return this.map[row][col] === '#';
     }
 
     protected onKey(key: string) {
@@ -69,27 +42,11 @@ export class SokobanPrototype extends MiniGame {
             return this.loadLevel(this.level);
         }
         const move = MOVES[key];
-        if (!move) return;
+        if (!move || !this.board.move(move)) return;
 
-        const [dr, dc] = move;
-        const r = this.row + dr;
-        const c = this.col + dc;
-        if (this.isWall(r, c)) return;
-
-        if (this.boxes.has(at(r, c))) {
-            // Kutunun arkası boşsa kutu bir kare ilerler; değilse hiçbir şey olmaz.
-            const br = r + dr;
-            const bc = c + dc;
-            if (this.isWall(br, bc) || this.boxes.has(at(br, bc))) return;
-            this.boxes.delete(at(r, c));
-            this.boxes.add(at(br, bc));
-        }
-        this.row = r;
-        this.col = c;
-
-        if (this.targets.every(target => this.boxes.has(target))) {
-            this.progress(this.level + 1, LEVELS.length);
-            if (this.level + 1 >= LEVELS.length) return this.win();
+        if (this.board.isSolved) {
+            this.progress(this.level + 1, SOKOBAN_LEVELS.length);
+            if (this.level + 1 >= SOKOBAN_LEVELS.length) return this.win();
             return this.loadLevel(this.level + 1);
         }
         this.draw();
@@ -98,24 +55,22 @@ export class SokobanPrototype extends MiniGame {
     // Tahta küçük olduğu için her hamlede baştan çiziyoruz; en basit yol bu.
     private draw() {
         this.clear();
-        const left = 512 - (this.map[0].length * CELL) / 2 + CELL / 2;
-        const top = 430 - (this.map.length * CELL) / 2 + CELL / 2;
-        const x = (col: number) => left + col * CELL;
-        const y = (row: number) => top + row * CELL;
+        const board = this.board;
+        const left = 512 - (board.colCount * CELL) / 2 + CELL / 2;
+        const top = 430 - (board.rowCount * CELL) / 2 + CELL / 2;
+        const x = (cell: Cell) => left + cell.col * CELL;
+        const y = (cell: Cell) => top + cell.row * CELL;
 
-        this.map.forEach((line, r) =>
-            [...line].forEach((ch, c) => {
-                this.track(this.add.rectangle(x(c), y(r), CELL - 2, CELL - 2, ch === '#' ? BOX : 0x242936));
-            })
-        );
-        this.targets.forEach(target => {
-            const [r, c] = target.split(',').map(Number);
-            this.circle(x(c), y(r), 10, YELLOW);
-        });
-        this.boxes.forEach(box => {
-            const [r, c] = box.split(',').map(Number);
-            this.rect(x(c), y(r), 50, 50, this.targets.includes(box) ? GREEN : 0xb5793a);
-        });
-        this.circle(x(this.col), y(this.row), 22, 0x4fc3f7);
+        for (let row = 0; row < board.rowCount; row++) {
+            for (let col = 0; col < board.colCount; col++) {
+                const cell = { row, col };
+                this.track(
+                    this.add.rectangle(x(cell), y(cell), CELL - 2, CELL - 2, board.isWall(cell) ? BOX : 0x242936)
+                );
+            }
+        }
+        board.targets.forEach(target => this.circle(x(target), y(target), 10, YELLOW));
+        board.boxes.forEach(box => this.rect(x(box), y(box), 50, 50, board.isTarget(box) ? GREEN : 0xb5793a));
+        this.circle(x(board.player), y(board.player), 22, 0x4fc3f7);
     }
 }
