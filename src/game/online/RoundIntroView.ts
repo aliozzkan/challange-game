@@ -10,7 +10,7 @@ import type { BreakSpec } from './BreakBar.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
 import { SPECTATOR_TEXT } from './matchText.ts';
 import { AREA_MID, AREA_W, AREA_X } from './matchLayout.ts';
-import { playerById, teamName } from './roomLookup.ts';
+import { playerById, playerName, teamName } from './roomLookup.ts';
 import { play } from './sound.ts';
 import { truncate } from '../ui/format.ts';
 import { ACCENT, ALERT, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../ui/palette.ts';
@@ -168,7 +168,7 @@ export class RoundIntroView implements StageView {
             if (player) canvas.spots.set(playerId, { x, y: ay - size / 2 });
             const chars = Math.floor(grid.cellWidth / LEG_CELL.charWidth);
             const below = ay + size / 2;
-            const name = truncate(player?.name ?? '(ayrıldı)', chars);
+            const name = truncate(playerName(room, playerId), chars);
             canvas.keep(label(scene, x, below + LEG_CELL.nameGap, name, LEG_CELL.nameSize));
             const game = truncate(gameName(match.games[leg]), chars + 2);
             canvas.keep(label(scene, x, below + LEG_CELL.gameGap, game, LEG_CELL.gameSize, { color: hex(MUTED) }));

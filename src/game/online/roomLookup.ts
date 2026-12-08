@@ -9,6 +9,10 @@ import type { Player, RoomSnapshot } from './RoomState.ts';
 export const playerById = (room: Pick<RoomSnapshot, 'players'>, id: PlayerId | undefined): Player | undefined =>
     room.players.find(player => player.id === id);
 
+/** Odadan ayrılan Oyuncu için '(ayrıldı)'. */
+export const playerName = (room: Pick<RoomSnapshot, 'players'>, id: PlayerId | undefined): string =>
+    playerById(room, id)?.name ?? '(ayrıldı)';
+
 /** Bilinmeyen Takım ya da Takımsız (null) için '?'. */
 export const teamName = (room: Pick<RoomSnapshot, 'teams'>, teamId: TeamId | null): string =>
     room.teams.find(team => team.id === teamId)?.name ?? '?';

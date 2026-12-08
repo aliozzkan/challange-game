@@ -6,7 +6,7 @@ import { ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot } from './MatchState.t
 import type { BreakSpec } from './BreakBar.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
 import { AREA_MID, AREA_W, AREA_X } from './matchLayout.ts';
-import { playerById, teamName, teamOf } from './roomLookup.ts';
+import { playerById, playerName, teamName, teamOf } from './roomLookup.ts';
 import { seconds } from '../ui/format.ts';
 import { hex, MUTED, teamColor } from '../ui/palette.ts';
 import { avatar, box, label, ORIGIN } from '../ui/widgets.ts';
@@ -105,7 +105,7 @@ function drawFinisher(canvas: StageCanvas, match: MatchSnapshot, color: number) 
     scene.tweens.add({ targets: face, y: bobY, duration: 360, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     if (finisher) canvas.spots.set(finisher.id, { x: ax, y: FINISHER.avatarY - FINISHER.avatarSize / 2 });
     const textX = AREA_X + FINISHER.textX;
-    const name = finisher?.name ?? '(ayrıldı)';
+    const name = playerName(canvas.session.room, last?.player);
     canvas.keep(
         label(scene, textX, FINISHER.nameY, name, FINISHER.nameSize, { head: true, origin: ORIGIN.leftMiddle })
     );

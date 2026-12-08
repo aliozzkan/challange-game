@@ -11,7 +11,7 @@ import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
 import { playerOfLeg } from './legs.ts';
 import { statusBand } from './matchText.ts';
 import { AREA_MID, racingLayout, type RacingLayout } from './matchLayout.ts';
-import { playerById, teamName } from './roomLookup.ts';
+import { playerById, playerName, teamName } from './roomLookup.ts';
 import { truncate } from '../ui/format.ts';
 import { GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../ui/palette.ts';
 import { avatar, drawBox, label, medal, ORIGIN } from '../ui/widgets.ts';
@@ -181,7 +181,7 @@ export class RacingView implements StageView {
         if (player) spots.set(playerId, { x: ax, y: ay - size / 2 });
         const textX = ax + size / 2 + LEG.textGap;
         parts.push(
-            label(scene, textX, cy + LEG.nameY, truncate(player?.name ?? '(ayrıldı)', chars), LEG.nameSize, {
+            label(scene, textX, cy + LEG.nameY, truncate(playerName(session.room, playerId), chars), LEG.nameSize, {
                 origin: ORIGIN.leftMiddle,
                 color: hex(current || done ? INK : MUTED)
             })
