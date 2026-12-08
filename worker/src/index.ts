@@ -4,11 +4,15 @@
 // Her kaydın `type` alanı vardır; alanları aşağıdaki EVENTS tablosu tanımlar.
 // Tanımsız alan, eksik alan ya da bozuk değer içeren istek bütünüyle reddedilir (400).
 // Yalnızca ALLOWED_ORIGINS içindeki adreslerden gelen istekler kabul edilir (403).
+// Ayrıca: GET /panel ölçüm paneli, GET /panel/data onun şifreli verisi (panel.ts).
 // Gövde text/plain de olabilir: sendBeacon ve CORS preflight'sız gönderim için.
+
+import { panel } from './panel';
 
 export interface Env {
     DB: D1Database;
     ALLOWED_ORIGINS: string;
+    PANEL_KEY?: string;   // ölçüm paneli şifresi (secret); tanımlı değilse panel verisi kapalı
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -163,6 +167,9 @@ function cors (origin: string): Record<string, string> {
 
 export default {
     async fetch (request: Request, env: Env): Promise<Response> {
+        const page = await panel(request, env);
+        if (page) return page;
+
         const origin = request.headers.get('Origin') ?? '';
         const allowed = env.ALLOWED_ORIGINS.split(',').map(s => s.trim()).filter(Boolean);
         if (!allowed.includes(origin)) return new Response('origin izinli değil', { status: 403 });

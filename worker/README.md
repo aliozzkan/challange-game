@@ -59,6 +59,26 @@ npx wrangler d1 execute challenge-race-olcum --remote --file=schema.sql
 npx wrangler deploy
 ```
 
+## Ölçüm Paneli
+
+Toplu sayılar ve grafikler `https://challenge-race-olcum.challangerace.workers.dev/panel` adresinde görülür. Sayfada şunlar var: Oda ve Maç sayıları, yarım kalan Maç oranı, günlük Oda ve Maç grafiği, Mini Oyun başına Etap Süresi (ortanca ve %25–%75 aralığı) ile kesilme, kopma ve 👍/👎 sayıları, Tur Süresi dağılımı, Takım düzenleri, Maç bitiş nedenleri, Maç sonu puanları ve son yazılı Geri Bildirimler. Panelde anonim cihaz kimlikleri gösterilmez.
+
+Sayfa herkese açıktır ama verisi (`/panel/data`) şifre ister. Şifre repoda değil, Cloudflare'de secret olarak durur. Bir kere ayarlanır, değiştirmek için aynı komut yeniden çalıştırılır:
+
+```bash
+npx wrangler secret put PANEL_KEY
+```
+
+Şifre tanımlı değilse veri ucu `503`, yanlış şifrede `401` döner. Tarayıcı şifreyi yalnızca o sekme açıkken hatırlar (`sessionStorage`).
+
+Varsayılan aralık son 30 gündür. Günler Türkiye saatine göre sayılır. Bot içeren Maçlar, "Botlu Maçlar" işaretlenmedikçe sayılmaz. Bitiş kaydı olmayan Maç, 3 saatten eskiyse "Yarım kaldı", daha yeniyse "Sürüyor" sayılır.
+
+Yerelde denemek için şifre komut satırından verilir:
+
+```bash
+npx wrangler dev --local --var PANEL_KEY:yerel-deneme
+```
+
 ## Veriye bakma
 
 Veriye Cloudflare panelinde Storage & Databases → D1 → `challenge-race-olcum` → Console bölümünden ya da terminalden bakılabilir:

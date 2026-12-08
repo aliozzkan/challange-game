@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ölçüm Paneli</title>
+<style>
+:root {
+    color-scheme: light;
+    --bg: #f4f5f7; --surface-1: #ffffff; --line: #e4e6eb; --grid: #eef0f3;
+    --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8a8f98;
+    --series-1: #257de0; --track: #eef0f3; --accent: #191919; --danger: #c22f30;
+}
+@media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+        color-scheme: dark;
+        --bg: #111214; --surface-1: #191919; --line: #2c2e33; --grid: #25272b;
+        --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #7b7f86;
+        --series-1: #338ced; --track: #25272b; --accent: #efefef; --danger: #eb6263;
+    }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+h1 { font-size: 20px; margin: 0 auto 0 0; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+.seg button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 11px; font: inherit; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface-1); }
+label.check { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+button.plain { border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); border-radius: 8px; padding: 6px 11px; font: inherit; cursor: pointer; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.grid { display: grid; gap: 14px; margin-bottom: 14px; }
+.kpis { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 560px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1040px) { .kpis { grid-template-columns: repeat(6, 1fr); } }
+.two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.kpi .label { color: var(--text-secondary); font-size: 13px; }
+.kpi .value { font-size: 28px; font-weight: 650; letter-spacing: -.01em; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.kpi .note { color: var(--text-tertiary); font-size: 12px; }
+.chart { width: 100%; }
+.chart svg { display: block; overflow: visible; }
+.chart text { fill: var(--text-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.empty { color: var(--text-tertiary); padding: 18px 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--text-secondary); font-weight: 500; font-size: 12px; white-space: nowrap; }
+td.num, th.num { text-align: right; }
+.scroll { overflow-x: auto; }
+.inline-bar { display: flex; align-items: center; gap: 8px; min-width: 180px; }
+.inline-bar .track { flex: 1; height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.inline-bar .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
+.inline-bar .val { width: 56px; text-align: right; }
+.muted { color: var(--text-tertiary); }
+.hbars { display: grid; gap: 8px; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 44px; align-items: center; gap: 10px; }
+.hbar .track { height: 12px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.hbar .fill { height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hbar .val { text-align: right; font-variant-numeric: tabular-nums; }
+.feedback { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.feedback li { border-bottom: 1px solid var(--line); padding: 9px 0; }
+.feedback .meta { color: var(--text-tertiary); font-size: 12px; margin-bottom: 2px; }
+.feedback .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#login { max-width: 360px; margin: 12vh auto 0; }
+#login input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text-primary); font: inherit; margin: 8px 0 10px; }
+#login button { width: 100%; }
+.error { color: var(--danger); min-height: 20px; }
+#tip { position: fixed; pointer-events: none; background: var(--accent); color: var(--surface-1); padding: 5px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .08s; z-index: 5; }
+.hit:hover + .bar, .bar.on { opacity: .8; }
+</style>
+</head>
+<body>
+<main>
+    <form id="login" class="card" hidden>
+        <h1>Ölçüm Paneli</h1>
+        <p class="sub">Challange Race ölçüm ve Geri Bildirim verileri.</p>
+        <label for="key">Panel şifresi</label>
+        <input id="key" type="password" autocomplete="current-password" required>
+        <button class="plain" type="submit">Aç</button>
+        <p class="error" id="login-error" role="alert"></p>
+    </form>
+
+    <div id="app" hidden>
+        <header>
+            <h1>Ölçüm Paneli</h1>
+            <div class="controls">
+                <div class="seg" role="group" aria-label="Zaman aralığı" id="range">
+                    <button type="button" data-days="7">7 gün</button>
+                    <button type="button" data-days="30">30 gün</button>
+                    <button type="button" data-days="90">90 gün</button>
+                    <button type="button" data-days="0">Tümü</button>
+                </div>
+                <label class="check"><input type="checkbox" id="bots"> Botlu Maçlar</label>
+                <button class="plain" type="button" id="refresh">Yenile</button>
+                <button class="plain" type="button" id="logout">Çıkış</button>
+            </div>
+        </header>
+        <p class="error" id="app-error" role="alert"></p>
+
+        <section class="grid kpis" id="kpis" aria-label="Özet"></section>
+
+        <section class="grid two">
+            <div class="card"><h2>Kurulan Oda</h2><p class="sub">Günlük</p><div class="chart" id="daily-rooms"></div></div>
+            <div class="card"><h2>Başlayan Maç</h2><p class="sub">Günlük</p><div class="chart" id="daily-matches"></div></div>
+        </section>
+
+        <section class="card grid">
+            <div>
+                <h2>Mini Oyunlar</h2>
+                <p class="sub">Etap Süresi yalnızca tamamlanan Etaplardan; ortanca ve aralık (%25–%75). En yavaştan en hızlıya.</p>
+                <div class="scroll"><table id="games"></table></div>
+            </div>
+        </section>
+
+        <section class="grid two">
+            <div class="card"><h2>Tur Süresi</h2><p class="sub" id="rounds-sub">Dağılım, 5 sn'lik aralıklar</p><div class="chart" id="round-hist"></div></div>
+            <div class="card"><h2>Takım büyüklüğüne göre Tur Süresi</h2><p class="sub">Turdaki Etap sayısı = Takımdaki Oyuncu sayısı</p><div class="scroll"><table id="round-size"></table></div></div>
+        </section>
+
+        <section class="grid two">
+            <div class="card"><h2>Takım düzeni</h2><p class="sub">Maç sayısı</p><div class="hbars" id="layouts"></div></div>
+            <div class="card"><h2>Maç nasıl bitti</h2><p class="sub">Maç sayısı</p><div class="hbars" id="reasons"></div></div>
+        </section>
+
+        <section class="grid two">
+            <div class="card"><h2>Maç sonu puanı</h2><p class="sub" id="rating-sub">Puan sayısı</p><div class="hbars" id="ratings"></div></div>
+            <div class="card"><h2>Son Geri Bildirimler</h2><p class="sub">Yazı içerenler, en yeni 50</p><ul class="feedback" id="recent"></ul></div>
+        </section>
+    </div>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+const KEY_STORE = 'olcum-panel-key';
+const REASONS = {
+    target_reached: 'Hedef Sayıya ulaşıldı', time_up: 'Maç Süresi doldu', final_round: 'Final Turuyla',
+    last_team: 'Tek Takım kaldı', no_team: 'Hiç Takım kalmadı', half_done: 'Yarım kaldı', ongoing: 'Sürüyor'
+};
+const KINDS = { match_end: 'Maç sonu', free: 'Geri Bildirim düğmesi' };
+const $ = id => document.getElementById(id);
+const store = {
+    get (k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set (k, v) { try { sessionStorage.setItem(k, v); } catch {} },
+    del (k) { try { sessionStorage.removeItem(k); } catch {} }
+};
+let key = store.get(KEY_STORE);
+let days = 30;
+let last = null;
+
+function el (tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children.filter(c => c !== null && c !== undefined));
+    return node;
+}
+const fmtInt = n => (n ?? 0).toLocaleString('tr-TR');
+const fmtSec = ms => ms == null ? '–' : (ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' sn';
+const fmtMin = ms => ms == null ? '–' : ms < 60000 ? fmtSec(ms) : Math.round(ms / 60000).toLocaleString('tr-TR') + ' dk';
+const pct = (a, b) => b ? Math.round((100 * a) / b) : null;
+const fmtPct = p => p == null ? '–' : '%' + p;
+const fmtDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+
+// ---- İpucu (hover) ----
+const tip = $('tip');
+function showTip (event, text) {
+    tip.textContent = text;
+    tip.style.opacity = '1';
+    const x = Math.min(event.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + 'px';
+    tip.style.top = (event.clientY - 34) + 'px';
+}
+function hideTip () { tip.style.opacity = '0'; }
+
+// ---- Grafikler ----
+const SVG = 'http://www.w3.org/2000/svg';
+function svg (tag, attrs) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+}
+function niceMax (v) {
+    if (v <= 4) return Math.max(1, Math.ceil(v));
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v);
+}
+// Dikey çubuk grafik: tek seri, 4px yuvarlak tepe, taban çizgisine oturur, aralarda 2px+ boşluk.
+function bars (container, items, { label, tip: tipText }) {
+    container.replaceChildren();
+    if (!items.length || items.every(i => i.value === 0)) return container.append(el('p', { className: 'empty', textContent: 'Henüz veri yok.' }));
+    const width = Math.max(260, container.clientWidth);
+    const height = 170, left = 30, bottom = 22, top = 8;
+    const plotW = width - left, plotH = height - bottom - top;
+    const max = niceMax(Math.max(...items.map(i => i.value)));
+    const band = plotW / items.length;
+    const barW = Math.max(2, Math.min(28, band - Math.max(2, band * 0.25)));
+    const root = svg('svg', { width, height, role: 'img', 'aria-label': container.dataset.title || '' });
+
+    [0, 0.5, 1].forEach(f => {
+        const y = top + plotH * (1 - f);
+        root.append(svg('line', { x1: left, x2: width, y1: y, y2: y, stroke: 'var(--grid)', 'stroke-width': 1 }));
+        const t = svg('text', { x: left - 6, y: y + 4, 'text-anchor': 'end' });
+        t.textContent = fmtInt(Math.round(max * f));
+        root.append(t);
+    });
+    const every = Math.ceil(items.length / Math.max(1, Math.floor(plotW / 64)));
+    items.forEach((item, i) => {
+        const x = left + band * i + (band - barW) / 2;
+        const h = (item.value / max) * plotH;
+        const y = top + plotH - h;
+        const r = Math.min(4, barW / 2, h);
+        const hit = svg('rect', { x: left + band * i, y: top, width: band, height: plotH, fill: 'transparent', class: 'hit' });
+        const bar = svg('path', {
+            class: 'bar', fill: 'var(--series-1)',
+            d: h <= 0 ? '' : `M${x},${top + plotH}V${y + r}Q${x},${y} ${x + r},${y}H${x + barW - r}Q${x + barW},${y} ${x + barW},${y + r}V${top + plotH}Z`
+        });
+        hit.addEventListener('pointermove', e => { bar.classList.add('on'); showTip(e, tipText(item)); });
+        hit.addEventListener('pointerleave', () => { bar.classList.remove('on'); hideTip(); });
+        root.append(hit, bar);
+        if (i % every === 0 || i === items.length - 1 && items.length <= 12) {
+            const t = svg('text', { x: left + band * i + band / 2, y: height - 6, 'text-anchor': 'middle' });
+            t.textContent = label(item);
+            root.append(t);
+        }
+    });
+    root.append(svg('line', { x1: left, x2: width, y1: top + plotH, y2: top + plotH, stroke: 'var(--line)', 'stroke-width': 1 }));
+    container.append(root);
+}
+// Yatay çubuk listesi (HTML): etiket, çubuk, değer.
+function hbars (container, items) {
+    container.replaceChildren();
+    if (!items.length || items.every(i => !i.value)) return container.append(el('p', { className: 'empty', textContent: 'Henüz veri yok.' }));
+    const max = Math.max(...items.map(i => i.value));
+    items.forEach(item => {
+        const fill = el('div', { className: 'fill' });
+        fill.style.width = (item.value / max * 100) + '%';
+        if (!item.value) fill.style.minWidth = '0';
+        const row = el('div', { className: 'hbar' }, el('span', { textContent: item.label }), el('div', { className: 'track' }, fill), el('span', { className: 'val', textContent: fmtInt(item.value) }));
+        row.addEventListener('pointermove', e => showTip(e, `${item.label}: ${fmtInt(item.value)}`));
+        row.addEventListener('pointerleave', hideTip);
+        container.append(row);
+    });
+}
+function table (node, head, rows) {
+    node.replaceChildren();
+    if (!rows.length) return node.append(el('caption', { className: 'empty', textContent: 'Henüz veri yok.' }));
+    node.append(el('thead', {}, el('tr', {}, ...head.map(([text, num]) => el('th', { textContent: text, className: num ? 'num' : '' })))));
+    node.append(el('tbody', {}, ...rows));
+}
+
+// ---- Çizim ----
+function kpi (label, value, note) {
+    return el('div', { className: 'card kpi' }, el('div', { className: 'label', textContent: label }), el('div', { className: 'value', textContent: value }), note ? el('div', { className: 'note', textContent: note }) : null);
+}
+function render (data) {
+    last = data;
+    const k = data.kpi;
+    const finished = k.ended + k.halfDone;
+    $('kpis').replaceChildren(
+        kpi('Kurulan Oda', fmtInt(k.rooms), k.rooms ? `${fmtInt(k.roomsWithMatch)} tanesinde Maç başladı (${fmtPct(pct(k.roomsWithMatch, k.rooms))})` : null),
+        kpi('Maç', fmtInt(k.matches), `${fmtInt(k.ended)} tanesi bitti`),
+        kpi('Yarım kalan Maç', fmtPct(pct(k.halfDone, finished)), finished ? `${fmtInt(k.halfDone)} / ${fmtInt(finished)} Maç` : 'Biten ya da yarım kalan Maç yok'),
+        kpi('Tekil cihaz', fmtInt(k.devices), 'Oda kuran ya da katılan'),
+        kpi('Ortalama Maç', fmtMin(k.avgMatchMs), 'Biten Maçların ne kadar sürdüğü'),
+        kpi('Maç sonu puanı', k.ratingCount ? (Math.round(k.ratingAvg * 10) / 10).toLocaleString('tr-TR') + ' / 5' : '–', `${fmtInt(k.ratingCount)} puan · ${fmtInt(k.feedbackCount)} Geri Bildirim`)
+    );
+
+    const dayLabel = d => fmtDay(d.day);
+    bars($('daily-rooms'), data.daily.map(d => ({ ...d, value: d.rooms })), { label: dayLabel, tip: d => `${fmtDay(d.day)}: ${fmtInt(d.rooms)} Oda` });
+    bars($('daily-matches'), data.daily.map(d => ({ ...d, value: d.matches })), { label: dayLabel, tip: d => `${fmtDay(d.day)}: ${fmtInt(d.matches)} Maç` });
+
+    const maxMedian = Math.max(1, ...data.miniGames.map(g => g.medianMs ?? 0));
+    table($('games'), [['Mini Oyun'], ['Etap', 1], ['Ortanca Etap Süresi'], ['%25–%75', 1], ['Tur bitince kesildi', 1], ['Oyuncu koptu', 1], ['👍', 1], ['👎', 1]],
+        data.miniGames.map(g => {
+            const fill = el('div', { className: 'fill' });
+            fill.style.width = ((g.medianMs ?? 0) / maxMedian * 100) + '%';
+            return el('tr', {},
+                el('td', { textContent: g.game }),
+                el('td', { className: 'num', textContent: fmtInt(g.legs) }),
+                el('td', {}, el('div', { className: 'inline-bar' }, el('div', { className: 'track' }, fill), el('span', { className: 'val', textContent: fmtSec(g.medianMs) }))),
+                el('td', { className: 'num muted', textContent: g.p25Ms == null ? '–' : `${fmtSec(g.p25Ms)} – ${fmtSec(g.p75Ms)}` }),
+                el('td', { className: 'num', textContent: fmtPct(g.roundOverPct) }),
+                el('td', { className: 'num', textContent: fmtPct(g.disconnectedPct) }),
+                el('td', { className: 'num', textContent: fmtInt(g.up) }),
+                el('td', { className: 'num', textContent: fmtInt(g.down) }));
+        }));
+
+    $('rounds-sub').textContent = `${fmtInt(data.rounds.count)} Tur · 5 sn'lik aralıklar (son çubuk: 115 sn ve üstü)`;
+    bars($('round-hist'), data.rounds.hist.map(b => ({ ...b, value: b.count })), {
+        label: b => b.fromS + 's',
+        tip: b => `${b.fromS}–${b.toS === 120 ? '…' : b.toS} sn: ${fmtInt(b.count)} Tur`
+    });
+    table($('round-size'), [['Takımdaki Oyuncu'], ['Tur', 1], ['Ortanca Tur Süresi', 1]],
+        data.rounds.bySize.map(r => el('tr', {}, el('td', { textContent: r.size }), el('td', { className: 'num', textContent: fmtInt(r.rounds) }), el('td', { className: 'num', textContent: fmtSec(r.medianMs) }))));
+
+    hbars($('layouts'), data.layouts.map(l => ({ label: `${l.teams} Takım × ${l.size} Oyuncu`, value: l.count })));
+    hbars($('reasons'), data.endReasons.map(r => ({ label: REASONS[r.reason] ?? r.reason, value: r.count })));
+    $('rating-sub').textContent = `${fmtInt(data.kpi.ratingCount)} puan`;
+    hbars($('ratings'), data.ratings.slice().reverse().map(r => ({ label: '★'.repeat(r.rating), value: r.count })));
+
+    const list = $('recent');
+    list.replaceChildren();
+    if (!data.recent.length) list.append(el('li', { className: 'empty', textContent: 'Henüz yazılı Geri Bildirim yok.' }));
+    data.recent.forEach(f => {
+        const when = new Date(f.at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+        const meta = [when, KINDS[f.kind] ?? f.kind, f.rating ? '★'.repeat(f.rating) : null, 'sürüm ' + f.version].filter(Boolean).join(' · ');
+        list.append(el('li', {}, el('div', { className: 'meta', textContent: meta }), el('div', { className: 'text', textContent: f.text })));
+    });
+}
+
+// ---- Veri ----
+async function load () {
+    $('app-error').textContent = '';
+    document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
+    try {
+        const response = await fetch(`/panel/data?gun=${days}&bot=${$('bots').checked ? 1 : 0}`, { headers: { Authorization: 'Bearer ' + key } });
+        if (response.status === 401) return logout('Şifre yanlış.');
+        if (!response.ok) throw new Error(await response.text());
+        render(await response.json());
+    } catch (error) {
+        $('app-error').textContent = 'Veri alınamadı: ' + error.message;
+    }
+}
+function showApp () { $('login').hidden = true; $('app').hidden = false; load(); }
+function logout (message = '') {
+    key = null;
+    store.del(KEY_STORE);
+    $('app').hidden = true;
+    $('login').hidden = false;
+    $('login-error').textContent = message;
+    $('key').focus();
+}
+
+$('login').addEventListener('submit', event => {
+    event.preventDefault();
+    key = $('key').value;
+    store.set(KEY_STORE, key);
+    $('key').value = '';
+    showApp();
+});
+$('range').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    days = Number(button.dataset.days);
+    load();
+});
+$('bots').addEventListener('change', load);
+$('refresh').addEventListener('click', load);
+$('logout').addEventListener('click', () => logout());
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => last && render(last), 150); });
+
+if (key) showApp(); else logout();
+</script>
+</body>
+</html>
