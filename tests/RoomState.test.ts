@@ -3,10 +3,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_PLAYERS, MAX_TEAMS, RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { MAX_PLAYERS, MAX_TEAMS, RoomState } from '../src/game/online/RoomState.ts';
 import { MAX_TARGET_SCORE, MIN_TARGET_SCORE } from '../src/shared/limits.ts';
-import { AVATARS } from '../src/game/prototype/online/avatars.ts';
-import { REACTION_EVERY_MS, REACTIONS } from '../src/game/prototype/online/reactions.ts';
+import { AVATARS } from '../src/game/online/avatars.ts';
+import { REACTION_EVERY_MS, REACTIONS } from '../src/game/online/reactions.ts';
 import { GAME_POOL, roomWithTeams, unshuffled } from './fixtures.ts';
 
 const playerOf = (room: RoomState, id: string) => room.snapshot().players.find(p => p.id === id);

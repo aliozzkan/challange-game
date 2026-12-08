@@ -1,9 +1,9 @@
 // Ekranların ortak parçaları: yazı, kutu, düğme, Avatar, madalya, ses düğmesi ve Tepkiler.
 
 import { GameObjects, Scene } from 'phaser';
-import { isAvatar } from '../prototype/online/avatars.ts';
-import { REACTIONS } from '../prototype/online/reactions.ts';
-import { isMuted, setMuted } from '../prototype/online/sound.ts';
+import { isAvatar } from '../online/avatars.ts';
+import { REACTIONS } from '../online/reactions.ts';
+import { isMuted, setMuted } from '../online/sound.ts';
 import { up } from './format.ts';
 import { ACCENT, BODY, DIM, GOLD, HEAD, hex, HOVER, INK, MUTED, PANEL, TRACK } from './palette.ts';
 

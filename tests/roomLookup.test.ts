@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isTeamOut, matchTeamIds, playerById, teamName, teamOf } from '../src/game/prototype/online/roomLookup.ts';
+import { isTeamOut, matchTeamIds, playerById, teamName, teamOf } from '../src/game/online/roomLookup.ts';
 import { roomWithTeams } from './fixtures.ts';
 
 test('Oyuncu kimliğiyle bulunur; Odada olmayan kimlik ya da kimliksiz arama boş döner', () => {

@@ -1,8 +1,8 @@
 // Avatar ve Tepki ikonları dosya değil, avatars.ts ve reactions.ts'teki piksel verisinden üretilen dokulardır.
 
 import { Scene, Textures } from 'phaser';
-import { AVATARS, PIXEL_BASE, type PixelArt } from '../prototype/online/avatars.ts';
-import { REACTIONS } from '../prototype/online/reactions.ts';
+import { AVATARS, PIXEL_BASE, type PixelArt } from '../online/avatars.ts';
+import { REACTIONS } from '../online/reactions.ts';
 
 function pixelTexture(scene: Scene, key: string, art: PixelArt, base: Record<string, string> = {}) {
     if (scene.textures.exists(key)) return;

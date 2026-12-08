@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DigitInput } from '../src/game/prototype/picker/DigitInput.ts';
+import { DigitInput } from '../src/game/minigames/DigitInput.ts';
 
 test('yazılan rakamlar gösterilir, henüz rakam yoksa alt çizgi', () => {
     const input = new DigitInput('123');

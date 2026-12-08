@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseToOwner, parseToPlayer } from '../src/game/prototype/online/messages.ts';
+import { parseToOwner, parseToPlayer } from '../src/game/online/messages.ts';
 
 test('Oda Sahibi mesaj olmayan veriyi ve bilmediği mesaj türünü yok sayar', () => {
     assert.equal(parseToOwner(null), null);

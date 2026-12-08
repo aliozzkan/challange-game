@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { podium, standings } from '../src/game/prototype/online/standings.ts';
+import { podium, standings } from '../src/game/online/standings.ts';
 
 test('Skor Tablosunda çok Sayısı olan Takım önde; eşit Sayıda Takım sırası', () => {
     assert.deepEqual(standings({ 0: 1, 1: 2, 2: 1, 3: 0 }, [0, 1, 2, 3]), [1, 0, 2, 3]);

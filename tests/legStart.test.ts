@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LegCountdown, startsRun } from '../src/game/prototype/picker/legStart.ts';
+import { LegCountdown, startsRun } from '../src/game/minigames/legStart.ts';
 
 const FADE_MS = 200;
 

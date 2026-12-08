@@ -1,8 +1,8 @@
 // Oda ve Maç testlerinin ortak kurulumu. Rastgelelik sabittir: Etap sırası Takımdaki sırayla aynı kalır, Mini Oyunlar
 // havuzun başından seçilir ve kimlikler sırayla verilir (id1, id2, ...).
 
-import { MatchState, type RandomSources } from '../src/game/prototype/online/MatchState.ts';
-import { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { MatchState, type RandomSources } from '../src/game/online/MatchState.ts';
+import { RoomState } from '../src/game/online/RoomState.ts';
 
 export const GAME_POOL = ['Stroop', 'Typing', 'Mash'];
 // Karıştırmada j = floor(random * (i + 1)) = i olur: 1000 elemana kadar hiçbir eleman yer değiştirmez.

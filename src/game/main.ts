@@ -1,9 +1,9 @@
-import { Menu } from './prototype/picker/Menu.ts';
-import { GAMES } from './prototype/picker/games.ts';
-import { Home } from './prototype/online/Home.ts';
-import { Lobby } from './prototype/online/Lobby.ts';
-import { Match } from './prototype/online/Match.ts';
-import { RaceStrip } from './prototype/online/RaceStrip.ts';
+import { Menu } from './minigames/Menu.ts';
+import { GAMES } from './minigames/games.ts';
+import { Home } from './online/Home.ts';
+import { Lobby } from './online/Lobby.ts';
+import { Match } from './online/Match.ts';
+import { RaceStrip } from './online/RaceStrip.ts';
 import { HEIGHT, RESOLUTION, Sharpness, WIDTH } from './display.ts';
 import { AUTO, Game, Scale, Types } from 'phaser';
 

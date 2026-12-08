@@ -2,13 +2,13 @@
 // sırası gelince Etabını rastgele bir sürede "oynar" ve bitirir. Böylece tek başına çok oyunculu mantığı
 // (Takımlar, Devir, Tur geçişi, kopan Oyuncu) deneyebilirsin. Oyuna ya da yayına karışmaz.
 
-import { joinRoom, RoomSession } from '../game/prototype/online/Room.ts';
+import { joinRoom, RoomSession } from '../game/online/Room.ts';
 import { randomId } from '../game/ids.ts';
-import type { MatchSnapshot } from '../game/prototype/online/MatchState.ts';
-import type { RoomSnapshot } from '../game/prototype/online/RoomState.ts';
-import { AVATAR_COUNT } from '../game/prototype/online/avatars.ts';
-import { legToPlayNow, type LegToPlay } from '../game/prototype/online/legs.ts';
-import { REACTIONS } from '../game/prototype/online/reactions.ts';
+import type { MatchSnapshot } from '../game/online/MatchState.ts';
+import type { RoomSnapshot } from '../game/online/RoomState.ts';
+import { AVATAR_COUNT } from '../game/online/avatars.ts';
+import { legToPlayNow, type LegToPlay } from '../game/online/legs.ts';
+import { REACTIONS } from '../game/online/reactions.ts';
 import { randomBelow } from '../game/random.ts';
 import { BOT_DEVICE_PREFIX } from '../shared/measure.ts';
 import { MS_PER_SECOND } from '../game/time.ts';

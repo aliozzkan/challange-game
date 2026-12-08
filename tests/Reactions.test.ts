@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canReact, ReactionGate } from '../src/game/prototype/online/reactions.ts';
+import { canReact, ReactionGate } from '../src/game/online/reactions.ts';
 import { matchOf } from './fixtures.ts';
 
 function racing() {

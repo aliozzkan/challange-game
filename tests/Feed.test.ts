@@ -3,16 +3,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { RoomState } from '../src/game/online/RoomState.ts';
 import { roomWithTeams } from './fixtures.ts';
-import {
-    FeedChoice,
-    feedView,
-    mayAsk,
-    mayWatch,
-    watchTarget,
-    type FeedPrefs
-} from '../src/game/prototype/online/feed.ts';
+import { FeedChoice, feedView, mayAsk, mayWatch, watchTarget, type FeedPrefs } from '../src/game/online/feed.ts';
 
 const ON: FeedPrefs = { off: false, teamId: null };
 

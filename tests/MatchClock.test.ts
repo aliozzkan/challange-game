@@ -4,9 +4,9 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { MatchClock } from '../src/game/prototype/online/MatchClock.ts';
-import { ROUND_END_MS, ROUND_INTRO_MS } from '../src/game/prototype/online/MatchState.ts';
-import type { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { MatchClock } from '../src/game/online/MatchClock.ts';
+import { ROUND_END_MS, ROUND_INTRO_MS } from '../src/game/online/MatchState.ts';
+import type { RoomState } from '../src/game/online/RoomState.ts';
 import { GAME_POOL, roomWithTeams } from './fixtures.ts';
 
 /** Kırmızıda Oda Sahibi, Mavide p1; Etap sayısı 1. Oda her değiştiğinde (Room.ts'deki broadcast gibi) sync çağrılır. */

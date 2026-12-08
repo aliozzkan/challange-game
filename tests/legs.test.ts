@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentLeg, isRunning, legToPlayNow, playerOfLeg } from '../src/game/prototype/online/legs.ts';
+import { currentLeg, isRunning, legToPlayNow, playerOfLeg } from '../src/game/online/legs.ts';
 import { matchOf } from './fixtures.ts';
 
 // Kırmızı (0): r1, r2. Mavi (1): b1, b2. Yeşil (2): g1, g2.

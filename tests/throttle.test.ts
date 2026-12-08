@@ -4,7 +4,7 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { throttle } from '../src/game/prototype/online/throttle.ts';
+import { throttle } from '../src/game/online/throttle.ts';
 
 const EVERY_MS = 200;
 

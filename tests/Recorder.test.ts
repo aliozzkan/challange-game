@@ -3,8 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Recorder } from '../src/game/prototype/online/Recorder.ts';
-import { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { Recorder } from '../src/game/online/Recorder.ts';
+import { RoomState } from '../src/game/online/RoomState.ts';
 import { parseRecord, type MeasureRecord } from '../src/shared/measure.ts';
 import { matchOf } from './fixtures.ts';
 

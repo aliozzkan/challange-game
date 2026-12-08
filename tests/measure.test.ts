@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_TEAMS } from '../src/shared/limits.ts';
 import { parseRecord, type RecordOf, type RecordType } from '../src/shared/measure.ts';
-import { feedbackRecord } from '../src/game/prototype/online/feedbackRecords.ts';
+import { feedbackRecord } from '../src/game/online/feedbackRecords.ts';
 
 const AT = 1_800_000_000_000;
 const lineup = (team: number) => ({ team, players: [`d${team}a`, `d${team}b`] });

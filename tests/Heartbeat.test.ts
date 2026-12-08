@@ -4,7 +4,7 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { Heartbeat, PING_EVERY_MS, SILENT_AFTER_MS } from '../src/game/prototype/online/Heartbeat.ts';
+import { Heartbeat, PING_EVERY_MS, SILENT_AFTER_MS } from '../src/game/online/Heartbeat.ts';
 
 const BEATS_UNTIL_SILENT = SILENT_AFTER_MS / PING_EVERY_MS;
 

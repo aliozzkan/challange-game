@@ -3,8 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { legResultCard, roundEndCard, short } from '../src/game/prototype/online/matchCards.ts';
-import { legToken } from '../src/game/prototype/online/legs.ts';
+import { legResultCard, roundEndCard, short } from '../src/game/online/matchCards.ts';
+import { legToken } from '../src/game/online/legs.ts';
 import { INK, teamColor } from '../src/game/ui/palette.ts';
 import { racingRoom } from './fixtures.ts';
 

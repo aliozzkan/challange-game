@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstLegOf, legResult, winsMatchWithRound, type MatchState } from '../src/game/prototype/online/MatchState.ts';
+import { firstLegOf, legResult, winsMatchWithRound, type MatchState } from '../src/game/online/MatchState.ts';
 import { GAME_POOL, matchOf } from './fixtures.ts';
 
 const TWO_PAIRS = [

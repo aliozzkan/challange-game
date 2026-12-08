@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { racingLayout } from '../src/game/prototype/online/matchLayout.ts';
+import { racingLayout } from '../src/game/online/matchLayout.ts';
 
 test('Canlı Yayın yokken Etap hücreleri en büyük boylarında; sütunlar alanı eşit böler', () => {
     const layout = racingLayout({ teams: 2, legs: 3, feedSpace: 0 });

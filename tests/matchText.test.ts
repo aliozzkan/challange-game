@@ -3,8 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchOverSummary, statusBand } from '../src/game/prototype/online/matchText.ts';
-import type { RoomSnapshot } from '../src/game/prototype/online/RoomState.ts';
+import { matchOverSummary, statusBand } from '../src/game/online/matchText.ts';
+import type { RoomSnapshot } from '../src/game/online/RoomState.ts';
 import { ACCENT, ALERT, MUTED, teamColor } from '../src/game/ui/palette.ts';
 import { racingRoom } from './fixtures.ts';
 

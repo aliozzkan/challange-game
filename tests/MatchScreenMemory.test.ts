@@ -4,14 +4,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-    followsRoundEnd,
-    MatchScreenMemory,
-    viewKeyOf,
-    type Me
-} from '../src/game/prototype/online/MatchScreenMemory.ts';
-import { COUNTDOWN_MS, ROUND_END_MS } from '../src/game/prototype/online/MatchState.ts';
-import { legResultCard } from '../src/game/prototype/online/matchCards.ts';
+import { followsRoundEnd, MatchScreenMemory, viewKeyOf, type Me } from '../src/game/online/MatchScreenMemory.ts';
+import { COUNTDOWN_MS, ROUND_END_MS } from '../src/game/online/MatchState.ts';
+import { legResultCard } from '../src/game/online/matchCards.ts';
 import { racingRoom, roomWithTeams, GAME_POOL } from './fixtures.ts';
 
 // Kırmızı (0): r1, r2. Mavi (1): b1, b2. İki Etap.

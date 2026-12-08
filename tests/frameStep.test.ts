@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_FRAME_MS, frameStepMs } from '../src/game/prototype/picker/frameStep.ts';
+import { MAX_FRAME_MS, frameStepMs } from '../src/game/minigames/frameStep.ts';
 
 test('Kare süresi iki oyun güncellemesi arasında geçen süredir, kaç ekran karesi geçtiğinden bağımsız', () => {
     assert.equal(frameStepMs(1016.5, 1000), 16.5);
