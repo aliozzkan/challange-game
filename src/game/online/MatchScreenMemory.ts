@@ -116,8 +116,9 @@ export class MatchScreenMemory {
         }
         if (me.teamId === null) return cues;
 
-        const roundEnded = match.phase === 'roundOver' || match.endReason === 'target_reached';
-        if (roundEnded && this.once(`round:${roundOf(match)}`))
+        // Hedef Sayıya ulaşılan Tur da bir Takımın aldığı Turdur; o Turdan sonra aşama roundOver değil matchOver olur.
+        const roundWon = match.phase === 'roundOver' || match.endReason === 'target_reached';
+        if (roundWon && this.once(`round:${roundOf(match)}`))
             cues.push(me.teamId === match.roundWinner ? 'roundWin' : 'roundLose');
         const resultShown = match.endReason !== 'target_reached' || this.finalRoundEnded(match, now);
         const matchWon = match.phase === 'matchOver' && match.winner !== null;

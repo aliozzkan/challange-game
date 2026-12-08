@@ -49,8 +49,8 @@ export class LegLauncher {
                 const stillMine = currentLeg(current, session.myId)?.token === leg.token;
                 if (stillMine) return null;
                 // Turu başka bir Takım bitirdi: önce kısa bir "Turu kaybettiniz" kartı, sonra Tur Sonu.
-                const roundEnded = current?.phase === 'roundOver' || current?.phase === 'matchOver';
-                if (current?.round === round && roundEnded)
+                const raceEnded = current?.phase === 'roundOver' || current?.phase === 'matchOver';
+                if (current?.round === round && raceEnded)
                     return { ...back(), card: roundEndCard(session.room, session.myId) };
                 return back();
             }
