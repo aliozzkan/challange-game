@@ -30,7 +30,7 @@ Bu yüzden veri Etap düzeyinde ve ilişkisel olarak tutulur (Oda → Maç → T
 - **Kötüye kullanıma karşı:** Worker yalnızca yayındaki sitenin adresinden (Origin) gelen istekleri kabul eder. Biçimi bozuk ya da tanımsız alan içeren kayıtları reddeder. Serbest yazı en fazla 1.000 karakterdir. Hız sınırı yok.
 - **Worker yayını:** Şimdilik elle yapılır (`npx wrangler deploy`). Kod repoda `worker/` klasöründe durur.
 - **Bilgilendirme:** Ana sayfada küçük bir satır: "Oyunu iyileştirmek için anonim kullanım verisi toplanır." Kapatma seçeneği yok.
-- **Her kayıtta oyunun sürümü bulunur.** Böylece denge değişikliklerinin öncesi ve sonrası karşılaştırılabilir.
+- **Oda, Maç ve Geri Bildirim kayıtlarında oyunun sürümü bulunur.** Tur, Etap ve oy kayıtları sürüme Maç üzerinden bağlanır. Böylece denge değişikliklerinin öncesi ve sonrası karşılaştırılabilir.
 
 ## Issue'lar
 

@@ -1,6 +1,6 @@
 # Oda Sahibinin Oda, Maç, Tur ve Etap Kayıtlarını Göndermesi
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 
 Oda Sahibinin cihazı olayları olur olmaz Worker'a gönderir (ADR 0001, ADR 0002). Kararlar `../spec.md` içinde.
@@ -32,3 +32,12 @@ Oda Sahibinin cihazı olayları olur olmaz Worker'a gönderir (ADR 0001, ADR 000
 - `npm run dev` ile hiçbir istek gitmiyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Kayıt üretici `Recorder.ts`: Odanın art arda gelen hâllerinden kayıtları çıkaran saf bir modül, `tests/Recorder.test.ts` ile 8 testi var.
+  - Gönderim `Measure.ts`: Anonim cihaz kimliği, sürüm, gönderimin yalnızca yayında olması, sekme kapanırken `sendBeacon`.
+  - Bağlantı `Room.ts`: Katılma mesajı anonim kimliği ve bot işaretini taşır.
+  - **Karar (kullanıcıyla):** Etap Süresini Oyuncunun cihazı ölçer (`MiniGame` → `done(legMs)` → `legDone` mesajı); kaydı Oda Sahibi gönderir. Kesilen Etaplarda süre, Oda Sahibinin saatinden geri sayım düşülerek tahmin edilir.
+  - **Worker değişikliği:** `match_started.teams` artık `[{ team, players }]` biçiminde, çünkü Takım id'leri ardışık olmayabilir (Mavi silinince 0 ve 2 kalır). **Worker yeniden yayınlanmadan oyun yayınlanırsa Maç başlangıç kayıtları reddedilir.**
+  - Yayın derlemesi, yerel `wrangler dev` Worker'ına bağlanarak bot Maçıyla uçtan uca denendi. Oda, Oyuncular, Maç (`has_bots=1`, Takımlar 0 ve 2), iki Tur, kesilen Etaplar ve Oda kapanışı D1'e doğru düştü. `npm run dev` ile hiçbir istek gitmiyor; kayıtlar konsola yazılıyor.
+  - Denenmeyen: Gerçek bir Oyuncunun oynadığı Etabın bildirdiği süre. Botlar süre bildirmiyor, bu yollar yalnızca kodda ve testte sınandı.

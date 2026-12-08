@@ -1,6 +1,6 @@
 # Her An Açılabilen Geri Bildirim
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 
 Oyuncunun yarış dışında istediği anda serbest yazıyla Geri Bildirim (öneri, hata bildirimi) verebilmesi. Kararlar `../spec.md` içinde.
@@ -17,3 +17,5 @@ Oyuncunun yarış dışında istediği anda serbest yazıyla Geri Bildirim (öne
 - Üç ekranın her birinden gönderilen yazı D1'deki `feedback` tablosunda `free` türüyle ve doğru Oda/Maç bilgisiyle görünüyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı (`Feedback.ts`; `Home.ts`, `Lobby.ts`, `Match.ts`). Düğme sağ üstte; Maç ekranında yalnızca Maç bitince görünür. Ekran değişince açık serbest Geri Bildirim kapanır (ör. Lobideyken Maç başlarsa). Ana sayfada denendi: Türkçe karakterli yazı `free` olarak gitti, isim kutusuna tuş sızmadı.

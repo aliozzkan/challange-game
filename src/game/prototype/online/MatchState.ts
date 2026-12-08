@@ -18,6 +18,7 @@ export type TeamRace = {
 export type MatchPhase = 'racing' | 'roundOver' | 'matchOver';
 
 export type MatchSnapshot = {
+    id: string;                       // Maçın kimliği; ölçüm kayıtları ve Geri Bildirim bu kimlikle bağlanır
     targetScore: number;
     round: number;
     games: string[];                  // her Etabın Mini Oyunu; bütün Takımlar için aynı
@@ -28,7 +29,16 @@ export type MatchSnapshot = {
     winner: number | null;
 };
 
+// Maçta her Etabın Mini Oyunu başlamadan önceki geri sayım (kuralı okuma süresi). Etap Süresine dahil değildir.
+export const COUNTDOWN_MS = 3000;
+
+// Kısa, rastgele bir kimlik (Oda ve Maç kayıtları için). crypto.randomUUID her yerde yok (yalnızca https).
+export function randomId () {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
 export class MatchState {
+    readonly id = randomId();
     round = 0;
     games: string[] = [];
     races: TeamRace[] = [];
@@ -149,6 +159,7 @@ export class MatchState {
 
     snapshot (): MatchSnapshot {
         return {
+            id: this.id,
             targetScore: this.targetScore,
             round: this.round,
             games: [...this.games],

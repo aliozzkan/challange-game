@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { appVersion } from './version.mjs';
 
 const phasermsg = () => {
     return {
@@ -18,6 +19,9 @@ const phasermsg = () => {
 
 export default defineConfig({
     base: './',
+    define: {
+        __APP_VERSION__: JSON.stringify(appVersion())
+    },
     logLevel: 'warning',
     build: {
         rollupOptions: {

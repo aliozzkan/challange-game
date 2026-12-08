@@ -6,6 +6,7 @@ import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room';
 import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState';
 import { MATCH_GAMES } from '../picker/games';
+import { feedbackButton } from './Feedback';
 
 const FONT = 'Arial Black';
 export const TEAM_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xf9a825];   // Takım id'si bu listedeki sırasıdır
@@ -51,6 +52,7 @@ export class Lobby extends Scene {
             { fontFamily: 'Arial', fontSize: 18, color: '#aabbcc' }).setOrigin(0.5);
 
         this.registry.set('inMatch', false);
+        feedbackButton(this, () => ({ room: this.session.room.id }));
         this.statusText = this.add.text(512, 690, '', { fontFamily: FONT, fontSize: 22, color: '#ffffff' }).setOrigin(0.5);
         this.add.text(512, 740, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl',
             { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5);

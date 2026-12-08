@@ -6,6 +6,7 @@
 // hızlıca deneyip eleyeceğimiz için kural ve ekran aynı dosyada. Seçilen oyunlar sonra o düzene ayrılır.
 
 import { GameObjects, Scene } from 'phaser';
+import { COUNTDOWN_MS } from '../online/MatchState';
 
 export const rnd = (n: number) => Math.floor(Math.random() * n);          // 0 ile n-1 arası rastgele tam sayı
 export const pick = <T>(list: readonly T[]): T => list[rnd(list.length)]; // listeden rastgele bir eleman
@@ -33,10 +34,9 @@ type NextScene = { key: string; data: object };
 export type MatchRun = {
     topInset: number;            // ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi)
     progress (fraction: number): void;   // Etabın ne kadarı bitti (0–1); yarış şeridi için
-    done (): NextScene;          // Etap bitti: haber ver, sonra hangi sahneye gidileceğini söyle
+    done (legMs: number): NextScene;   // Etap bitti (geri sayımdan sonra legMs sürdü): haber ver, sonra hangi sahneye gidileceğini söyle
     exit (): NextScene | null;   // null değilse oyun hemen bırakılır (ör. Turu başka Takım kazandı)
 };
-const COUNTDOWN_SECONDS = 3;   // Maçta Mini Oyun başlamadan önce kuralı okuma süresi
 
 export abstract class MiniGame extends Scene {
     protected phase: Phase = 'ready';
@@ -112,7 +112,7 @@ export abstract class MiniGame extends Scene {
         this.finishedAt = -1000;
         this.setup();
         if (this.matchRun) {
-            this.countdownEndsAt = Date.now() + COUNTDOWN_SECONDS * 1000;
+            this.countdownEndsAt = Date.now() + COUNTDOWN_MS;
             return;
         }
         this.messageText.setText(`${this.gameHelp}\n\nBaşlamak için BOŞLUK`);
@@ -218,7 +218,7 @@ export abstract class MiniGame extends Scene {
         this.phase = 'finished';
         this.finishedAt = this.time.now;
         if (this.matchRun) {
-            const next = this.matchRun.done();
+            const next = this.matchRun.done(Math.round(this.finishedAt - this.startedAt));
             return void this.scene.start(next.key, next.data);
         }
         const seconds = ((this.finishedAt - this.startedAt) / 1000).toFixed(2);

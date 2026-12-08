@@ -1,7 +1,7 @@
 // PROTOTİP: Odanın "beyni". İçinde ağ ya da ekran kodu yok; Odada kimlerin olduğunu ve Takımları bilir.
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
-import { MatchSnapshot, MatchState } from './MatchState';
+import { MatchSnapshot, MatchState, randomId } from './MatchState';
 
 // teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir.
 export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null };
@@ -9,6 +9,7 @@ export type Team = { id: number; name: string };
 
 // Odanın o anki hâlinin tamamı. Oda Sahibi bunu her değişiklikte bütün Oyunculara yollar.
 export type RoomSnapshot = {
+    id: string;                    // Odanın kimliği (ölçüm kayıtları için); linkteki kısa koddan farklıdır
     players: Player[];
     teams: Team[];
     startProblem: string | null;   // Maç neden başlayamıyor; null ise başlayabilir
@@ -22,6 +23,7 @@ export const MAX_TEAMS = 4;
 export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];   // Takımın id'si bu listedeki sırasıdır
 
 export class RoomState {
+    readonly id = randomId();
     readonly players: Player[] = [];
     readonly teams: Team[] = [];
     targetScore = 5;
@@ -110,6 +112,7 @@ export class RoomState {
     snapshot (): RoomSnapshot {
         // Kopyasını veriyoruz; ekran bu veriyi yanlışlıkla değiştirse bile gerçek durum bozulmaz.
         return {
+            id: this.id,
             players: this.players.map(p => ({ ...p })),
             teams: this.teams.map(t => ({ ...t })),
             startProblem: this.startProblem,

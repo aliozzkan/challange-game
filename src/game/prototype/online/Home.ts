@@ -2,6 +2,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { hostRoom, joinRoom } from './Room';
+import { feedbackButton } from './Feedback';
 
 const FONT = 'Arial Black';
 
@@ -43,6 +44,11 @@ export class Home extends Scene {
         const games = this.add.text(512, 720, 'Mini oyun denemeleri', { fontFamily: 'Arial', fontSize: 18, color: '#778899' })
             .setOrigin(0.5).setInteractive({ useHandCursor: true });
         games.on('pointerdown', () => this.scene.start('Menu'));
+
+        feedbackButton(this, () => ({}));
+        // Ölçüm (ADR 0002): yalnızca anonim cihaz kimliği tutulur, isim ya da iletişim bilgisi tutulmaz.
+        this.add.text(512, 756, 'Oyunu iyileştirmek için anonim kullanım verisi toplanır.',
+            { fontFamily: 'Arial', fontSize: 14, color: '#667085' }).setOrigin(0.5, 1);
 
         const onKeyDown = (event: KeyboardEvent) => this.onKey(event, roomCode);
         window.addEventListener('keydown', onKeyDown);

@@ -3,6 +3,7 @@
 // (Takımlar, Devir, Tur geçişi, kopan Oyuncu) deneyebilirsin. Oyuna ya da yayına karışmaz.
 
 import { joinRoom, RoomSession } from '../game/prototype/online/Room';
+import { randomId } from '../game/prototype/online/MatchState';
 
 export type BotOptions = {
     minSeconds: number;   // bir Etabı en az bu kadar saniyede bitirir
@@ -19,6 +20,8 @@ export class Bot {
     private session: RoomSession | null = null;
     private code = '';
     private stopped = false;
+    // Ölçümde bot olarak işaretlensin; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
+    private readonly device = `bot-${randomId()}`;
 
     // Şu an "oynadığı" Etabın kimliği ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
     private currentLeg: string | null = null;
@@ -38,7 +41,7 @@ export class Bot {
         this.stopped = false;
         this.setStatus('Bağlanıyor…');
         try {
-            const session = await joinRoom(code, this.name);
+            const session = await joinRoom(code, this.name, { device: this.device, bot: true });
             if (this.stopped) return session.leave();
             this.session = session;
             session.onChange = () => this.onRoomChanged();

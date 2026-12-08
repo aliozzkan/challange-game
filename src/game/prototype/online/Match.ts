@@ -8,6 +8,7 @@ import { TEAM_COLORS } from './Lobby';
 import { GAMES } from '../picker/games';
 import { MatchRun } from '../picker/MiniGame';
 import { STRIP_HEIGHT } from './RaceStrip';
+import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback';
 
 const FONT = 'Arial Black';
 const TRACK_LEFT = 300;    // kulvardaki yolun başladığı ve bittiği yer
@@ -16,10 +17,16 @@ const TRACK_RIGHT = 890;
 // Bu cihazda en son bitirilen Etap. Oda Sahibinden onay gelene kadar aynı Etabı ikinci kez açmamak için.
 let finishedLeg = '';
 
+// Bu cihazda o Maçta açılan Mini Oyunlar (Maç sonu Geri Bildiriminde beğeni için) ve
+// Maç sonu Geri Bildirimi sorulmuş Maçlar (her Maç için bir kez sorulur).
+let played: { match: string; games: string[] } = { match: '', games: [] };
+const askedFeedback = new Set<string>();
+
 export class Match extends Scene {
     private session!: RoomSession;
     private dynamic: GameObjects.GameObject[] = [];
     private dirty = true;
+    private feedback!: GameObjects.Text;
 
     constructor () {
         super('Match');
@@ -34,12 +41,16 @@ export class Match extends Scene {
     create () {
         this.registry.set('inMatch', false);
         this.scene.stop('RaceStrip');   // şerit yalnızca Mini Oyun oynanırken görünür
+        // Önceki Maçın sonunda açık bırakılan Geri Bildirim penceresi yeni Maçın önünü kapatmasın.
+        if (this.session.room.match?.phase !== 'matchOver') closeFeedback('match_end');
         this.cameras.main.setBackgroundColor('#1b1f2a');
         this.add.text(512, 740, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl',
             { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5);
 
         this.session.onChange = () => { this.dirty = true; };
         this.session.onClosed = reason => this.scene.start('Home', { message: reason });
+        // Geri Bildirim düğmesi yalnızca Maç bitince görünür; yarış sırasında dikkat dağıtmasın.
+        this.feedback = feedbackButton(this, () => ({ room: this.session.room.id, match: this.session.room.match?.id })).setVisible(false);
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
@@ -60,6 +71,15 @@ export class Match extends Scene {
             this.render();
         }
 
+        const over = match.phase === 'matchOver';
+        this.feedback.setVisible(over);
+        if (over && !askedFeedback.has(match.id)) {
+            askedFeedback.add(match.id);
+            const games = played.match === match.id ? played.games : [];
+            openMatchFeedback({ room: this.session.room.id, match: match.id },
+                games.map(key => ({ key, name: GAMES.find(g => g.key === key)?.name ?? key })));
+        }
+
         const leg = this.myLeg();
         if (leg) this.playLeg(leg.token, leg.gameKey);
     }
@@ -78,6 +98,9 @@ export class Match extends Scene {
     // Etabın Mini Oyununu açar ve ona Maçla konuşması için gereken iki fonksiyonu verir.
     private playLeg (token: string, gameKey: string) {
         const session = this.session;
+        const matchId = session.room.match?.id ?? '';
+        if (played.match !== matchId) played = { match: matchId, games: [] };
+        if (!played.games.includes(gameKey)) played.games.push(gameKey);
         let closedReason: string | null = null;
         session.onChange = () => {};
         session.onClosed = reason => { closedReason = reason; };
@@ -85,9 +108,9 @@ export class Match extends Scene {
         const run: MatchRun = {
             topInset: STRIP_HEIGHT,
             progress: fraction => session.reportProgress(fraction),
-            done: () => {
+            done: legMs => {
                 finishedLeg = token;
-                session.completeLeg();
+                session.completeLeg(legMs);
                 return { key: 'Match', data: { session } };
             },
             exit: () => {
