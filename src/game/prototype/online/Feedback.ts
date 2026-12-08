@@ -18,7 +18,11 @@ import {
 import { feedbackRecord, type FeedbackPlace, type FeedbackSender } from './feedbackRecords.ts';
 import { deviceId, sendNow, VERSION } from './Measure.ts';
 import { ACCENT, ALERT, BODY, GOLD, GOOD, HEAD, hex, INK, MUTED, PANEL } from '../../ui/palette.ts';
-import { button as uiButton } from '../../ui/widgets.ts';
+import { CORNER_DEPTH, button as uiButton } from '../../ui/widgets.ts';
+import { MARGIN, WIDTH } from '../../display.ts';
+
+const THANKS_LINGER_MS = 1200;
+const FEEDBACK_BUTTON = { y: 34, w: 180, h: 40, textSize: 17 };
 
 type PlayedGame = { key: string; name: string };
 
@@ -122,7 +126,7 @@ function openDialog(
             status.textContent = 'Teşekkürler!';
             setTimeout(() => {
                 if (open?.overlay === overlay) close();
-            }, 1200);
+            }, THANKS_LINGER_MS);
         } else {
             send.disabled = false;
             status.textContent = 'Gönderilemedi. Bağlantını kontrol edip tekrar dene.';
@@ -260,9 +264,11 @@ export function openFreeFeedback(place: FeedbackPlace) {
  * @param place tıklandığı andaki Oda ve Maç.
  */
 export function feedbackButton(scene: Scene, place: () => FeedbackPlace): GameObjects.Container {
-    const button = uiButton(scene, 1004 - 90, 34, 180, 40, 'Geri Bildirim', () => openFreeFeedback(place()), {
-        size: 17
-    }).setDepth(40);
+    const { y, w, h, textSize } = FEEDBACK_BUTTON;
+    const x = WIDTH - MARGIN - w / 2;
+    const button = uiButton(scene, x, y, w, h, 'Geri Bildirim', () => openFreeFeedback(place()), {
+        size: textSize
+    }).setDepth(CORNER_DEPTH);
     // Ekran değişince (ör. Maç başladı) serbest Geri Bildirim kapanır; Maç sonu penceresi Lobiye dönünce de açık kalır.
     scene.events.once('shutdown', () => close('free'));
     return button;

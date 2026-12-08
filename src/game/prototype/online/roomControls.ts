@@ -7,14 +7,13 @@ import type { PlayerId, ReactionIndex } from './domain.ts';
 import { canReact, REACTIONS } from './reactions.ts';
 import { hex, MUTED } from '../../ui/palette.ts';
 import { leaveScene } from '../../ui/transitions.ts';
-import { label, REACTION_BAR_WIDTH, reactionBar, soundButton } from '../../ui/widgets.ts';
+import { label, ORIGIN, REACTION_BAR_WIDTH, reactionBar, soundButton } from '../../ui/widgets.ts';
+import { HEIGHT, MARGIN, MARGIN_BOTTOM, WIDTH } from '../../display.ts';
 
-const MID_X = 512;
-const BOTTOM = 752;
-const SOUND_X = 20;
-const REACTION_BAR_RIGHT = 1004;
+const BOTTOM = HEIGHT - MARGIN_BOTTOM;
 const REACTION_BAR_Y = 718;
 const REACTION_BAR_DEPTH = 20; // Maç ekranında aşama görünümlerinin üstünde
+const LEAVE_HINT_SIZE = 20;
 
 /**
  * Lobi ve Maç ekranının ortak kontrollerini kurar; session'ın onClosed ve onReaction geri çağrılarını bu sahneye
@@ -35,12 +34,10 @@ export function roomControls(
         leaveScene(scene, 'Home', {});
     };
 
-    soundButton(scene, SOUND_X, BOTTOM);
-    label(scene, MID_X, BOTTOM, session.owner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
-        color: hex(MUTED),
-        origin: [0.5, 1]
-    });
-    const bar = reactionBar(scene, REACTION_BAR_RIGHT - REACTION_BAR_WIDTH / 2, REACTION_BAR_Y, react).setDepth(
+    soundButton(scene, MARGIN, BOTTOM);
+    const leaveHint = session.owner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl';
+    label(scene, WIDTH / 2, BOTTOM, leaveHint, LEAVE_HINT_SIZE, { color: hex(MUTED), origin: ORIGIN.bottomCenter });
+    const bar = reactionBar(scene, WIDTH - MARGIN - REACTION_BAR_WIDTH / 2, REACTION_BAR_Y, react).setDepth(
         REACTION_BAR_DEPTH
     );
 

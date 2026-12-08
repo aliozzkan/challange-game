@@ -12,10 +12,25 @@ import { prepareArt } from '../../ui/art.ts';
 import { up } from '../../ui/format.ts';
 import { ALERT, hex, MUTED } from '../../ui/palette.ts';
 import { enterScene, leaveScene } from '../../ui/transitions.ts';
-import { box, button, label, soundButton } from '../../ui/widgets.ts';
+import { box, button, label, ORIGIN, soundButton } from '../../ui/widgets.ts';
 import { loadOrCreateAvatar, saveAvatar } from './deviceAvatar.ts';
+import { HEIGHT, MARGIN, MARGIN_BOTTOM, WIDTH } from '../../display.ts';
 
-const AVATAR_PICKER = { x: 512, y: 316, size: 124, reach: 130, button: 52, text: 24 };
+const MID_X = WIDTH / 2;
+const BOTTOM = HEIGHT - MARGIN_BOTTOM;
+const TITLE = { y: 92, size: 64 };
+const SUBTITLE = { y: 150, size: 30 };
+const CARD = { y: 190, w: 560, h: 420 };
+const HEADING_SIZE = 24;
+const AVATAR_HEADING_Y = 222;
+const AVATAR_PICKER = { x: MID_X, y: 316, size: 124, reach: 130, button: 52, text: 24 };
+const NAME_HEADING_Y = 444;
+const NAME_BOX = { y: 466, w: 420, h: 62 };
+const NAME = { y: 498, size: 38 };
+const ENTER_BUTTON = { y: 572, w: 300, h: 50, textSize: 22 };
+const STATUS = { y: 650, size: 26, wrap: 900 };
+const GAMES_LINK = { y: 704, size: 22 };
+const PRIVACY_NOTE_SIZE = 18;
 
 export class Home extends Scene {
     private playerName = '';
@@ -43,43 +58,38 @@ export class Home extends Scene {
         prepareArt(this);
         this.avatarIndex = loadOrCreateAvatar();
 
-        label(this, 512, 92, 'CHALLANGE RACE', 64, { title: true });
-        label(this, 512, 150, roomCode ? `"${roomCode}" Odasına katılıyorsun` : 'Yeni bir Oda kur', 30, {
-            color: hex(MUTED)
-        });
+        label(this, MID_X, TITLE.y, 'CHALLANGE RACE', TITLE.size, { title: true });
+        const subtitle = roomCode ? `"${roomCode}" Odasına katılıyorsun` : 'Yeni bir Oda kur';
+        label(this, MID_X, SUBTITLE.y, subtitle, SUBTITLE.size, { color: hex(MUTED) });
 
-        box(this, 232, 190, 560, 420);
+        box(this, MID_X - CARD.w / 2, CARD.y, CARD.w, CARD.h);
 
-        label(this, 512, 222, 'Avatarın', 24, { head: true });
+        label(this, MID_X, AVATAR_HEADING_Y, 'Avatarın', HEADING_SIZE, { head: true });
         this.avatarPicker = new AvatarPicker(this, AVATAR_PICKER, step => this.pickAvatar(step));
 
-        label(this, 512, 444, 'Adın', 24, { head: true });
-        box(this, 302, 466, 420, 62, { shadow: 0 });
-        this.nameText = label(this, 512, 498, '', 38);
+        label(this, MID_X, NAME_HEADING_Y, 'Adın', HEADING_SIZE, { head: true });
+        box(this, MID_X - NAME_BOX.w / 2, NAME_BOX.y, NAME_BOX.w, NAME_BOX.h, { shadow: 0 });
+        this.nameText = label(this, MID_X, NAME.y, '', NAME.size);
 
-        button(
-            this,
-            512,
-            572,
-            300,
-            50,
-            roomCode ? 'Katıl (Enter)' : 'Oda kur (Enter)',
-            () => void this.enter(roomCode),
-            { size: 22 }
-        );
-        this.statusText = label(this, 512, 650, this.message, 26, { color: hex(ALERT), wrap: 900 });
-
-        const games = label(this, 512, 704, 'Mini oyun denemeleri', 22, { color: hex(MUTED) }).setInteractive({
-            useHandCursor: true
+        const { y, w, h, textSize } = ENTER_BUTTON;
+        const enterText = roomCode ? 'Katıl (Enter)' : 'Oda kur (Enter)';
+        button(this, MID_X, y, w, h, enterText, () => void this.enter(roomCode), { size: textSize });
+        this.statusText = label(this, MID_X, STATUS.y, this.message, STATUS.size, {
+            color: hex(ALERT),
+            wrap: STATUS.wrap
         });
+
+        const games = label(this, MID_X, GAMES_LINK.y, 'Mini oyun denemeleri', GAMES_LINK.size, {
+            color: hex(MUTED)
+        }).setInteractive({ useHandCursor: true });
         games.on('pointerdown', () => this.scene.start('Menu'));
 
         feedbackButton(this, () => ({}));
-        soundButton(this, 20, 752);
+        soundButton(this, MARGIN, BOTTOM);
         // Ölçüm (ADR 0002): yalnızca anonim cihaz kimliği tutulur, isim ya da iletişim bilgisi tutulmaz.
-        label(this, 512, 752, 'Oyunu iyileştirmek için anonim kullanım verisi toplanır.', 18, {
+        label(this, MID_X, BOTTOM, 'Oyunu iyileştirmek için anonim kullanım verisi toplanır.', PRIVACY_NOTE_SIZE, {
             color: hex(MUTED),
-            origin: [0.5, 1]
+            origin: ORIGIN.bottomCenter
         });
 
         const onKeyDown = (event: KeyboardEvent) => this.onKey(event, roomCode);

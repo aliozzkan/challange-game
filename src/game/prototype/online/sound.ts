@@ -40,8 +40,11 @@ function context() {
     return audio;
 }
 
-// 69 = La, 440 Hz.
-const midiToHz = (note: number) => 440 * Math.pow(2, (note - 69) / 12);
+// MIDI nota numaraları.
+const NOTE = { E3: 52, G3: 55, C4: 60, D4: 62, E4: 64, G4: 67, A4: 69, C5: 72, E5: 76, G5: 79, C6: 84, E6: 88 };
+const A4_HZ = 440;
+const NOTES_PER_OCTAVE = 12;
+const midiToHz = (note: number) => A4_HZ * Math.pow(2, (note - NOTE.A4) / NOTES_PER_OCTAVE);
 
 function tone(note: number, delaySec: number, durationSec: number, slideToNote?: number) {
     const ctx = context();
@@ -61,45 +64,41 @@ function tone(note: number, delaySec: number, durationSec: number, slideToNote?:
     oscillator.stop(start + durationSec + STOP_AFTER_SEC);
 }
 
-const notes = (list: number[], step: number) => list.forEach((note, i) => tone(note, i * step, step * NOTE_PART));
+/** Her biri stepSec süren kısa notalar, ardından isteğe bağlı uzun bir son nota (slideTo'ya kayarak). */
+type Jingle = {
+    notes: number[];
+    stepSec: number;
+    last?: { note: number; durationSec: number; slideTo?: number };
+};
 
+function playJingle({ notes, stepSec, last }: Jingle) {
+    notes.forEach((note, i) => tone(note, i * stepSec, stepSec * NOTE_PART));
+    if (last) tone(last.note, notes.length * stepSec, last.durationSec, last.slideTo);
+}
+
+const { E3, G3, C4, D4, E4, G4, A4, C5, E5, G5, C6, E6 } = NOTE;
 const SOUNDS = {
     // sıran geldi
-    turn: () => notes([76, 84], 0.09),
+    turn: { notes: [E5, C6], stepSec: 0.09 },
     // Tur Açılışı: 3, 2, 1
-    countdown: () => tone(69, 0, 0.1),
+    countdown: { notes: [], stepSec: 0, last: { note: A4, durationSec: 0.1 } },
     // BAŞLA!
-    go: () => {
-        notes([72, 79], 0.06);
-        tone(84, 0.12, 0.3);
-    },
+    go: { notes: [C5, G5], stepSec: 0.06, last: { note: C6, durationSec: 0.3 } },
     // Tur Sonu: Turu aldık
-    roundWin: () => {
-        notes([72, 76, 79], 0.08);
-        tone(84, 0.24, 0.32);
-    },
+    roundWin: { notes: [C5, E5, G5], stepSec: 0.08, last: { note: C6, durationSec: 0.32 } },
     // Tur Sonu: Turu kaçırdık
-    roundLose: () => {
-        notes([67, 64], 0.12);
-        tone(60, 0.24, 0.32, 55);
-    },
+    roundLose: { notes: [G4, E4], stepSec: 0.12, last: { note: C4, durationSec: 0.32, slideTo: G3 } },
     // Maç sonu: zafer
-    victory: () => {
-        notes([72, 76, 79, 84], 0.08);
-        tone(88, 0.32, 0.28);
-    },
+    victory: { notes: [C5, E5, G5, C6], stepSec: 0.08, last: { note: E6, durationSec: 0.28 } },
     // Maç sonu: mağlubiyet
-    defeat: () => {
-        notes([64, 62], 0.15);
-        tone(60, 0.3, 0.3, 52);
-    }
-};
+    defeat: { notes: [E4, D4], stepSec: 0.15, last: { note: C4, durationSec: 0.3, slideTo: E3 } }
+} satisfies Record<string, Jingle>;
 export type SoundName = keyof typeof SOUNDS;
 
 export function play(name: SoundName) {
     if (muted) return;
     try {
-        SOUNDS[name]();
+        playJingle(SOUNDS[name]);
     } catch {
         /* ses çalınamadıysa oyun sürer */
     }
