@@ -18,7 +18,7 @@ export interface Env {
     PANEL_KEY?: string;
 }
 
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 65_536; // 64 KiB
 
 // Serbest yazı reddedilmez, MAX_TEXT karakterde kesilir.
 const clip = (text: string | undefined) => text?.slice(0, MAX_TEXT) ?? null;
@@ -207,7 +207,7 @@ export default {
         const batch = readBatch(body);
         if ('problem' in batch) return new Response(batch.problem, { status: 400, headers });
         if (batch.rejected.length > 0) console.warn('ölçüm: reddedilen kayıtlar', JSON.stringify(batch.rejected));
-        if (batch.records.length === 0) return rejectedResponse(batch.rejected, 400, headers);
+        if (batch.records.length === 0) return rejectedResponse(batch.rejected, { status: 400, headers });
 
         const now = Date.now();
         try {
@@ -216,7 +216,7 @@ export default {
             console.error("ölçüm: kayıtlar D1'e yazılamadı", error);
             return new Response('kayıtlar yazılamadı', { status: 500, headers });
         }
-        if (batch.rejected.length > 0) return rejectedResponse(batch.rejected, 200, headers);
+        if (batch.rejected.length > 0) return rejectedResponse(batch.rejected, { status: 200, headers });
         return new Response(null, { status: 204, headers });
     }
 } satisfies ExportedHandler<Env>;
@@ -225,6 +225,6 @@ function tooLarge(headers: Record<string, string>) {
     return new Response('gövde çok büyük', { status: 413, headers });
 }
 
-function rejectedResponse(rejected: Rejection[], status: number, headers: Record<string, string>) {
-    return Response.json({ rejected }, { status, headers });
+function rejectedResponse(rejected: Rejection[], init: ResponseInit) {
+    return Response.json({ rejected }, init);
 }

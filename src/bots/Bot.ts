@@ -22,12 +22,15 @@ export type BotOptions = {
 };
 
 const PROGRESS_EVERY_MS = 250;
-const REJOIN_AFTER_SECONDS: [number, number] = [3, 6];
+const REJOIN_AFTER_SECONDS = { min: 3, max: 6 };
 const REACT_CHANCE = 0.5;
-const REACT_DELAY_MS: [number, number] = [500, 2500];
-const DROP_AT_LEG_FRACTION: [number, number] = [0.2, 0.8];
+const REACT_DELAY_MS = { min: 500, max: 2500 };
+const DROP_AT_LEG_FRACTION = { min: 0.2, max: 0.8 };
+const MAX_PROGRESS = 0.99;
+const SECOND_MS = 1000;
+const PERCENT = 100;
 
-const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
+const randomBetween = ({ min, max }: { min: number; max: number }) => min + Math.random() * (max - min);
 const roundKey = (match: MatchSnapshot) => `${match.id}:${match.round}`;
 
 export class Bot {
@@ -130,28 +133,28 @@ export class Bot {
         this.lastCheeredRoundOver = roundKey(match);
         if (Math.random() < REACT_CHANCE) {
             const reaction = randomBelow(REACTIONS.length);
-            setTimeout(() => this.session?.react(reaction), randomBetween(...REACT_DELAY_MS));
+            setTimeout(() => this.session?.react(reaction), randomBetween(REACT_DELAY_MS));
         }
     }
 
     private playLeg({ token, race: { leg }, gameKey: game }: LegToPlay) {
         const { minSeconds, maxSeconds, flakiness } = this.options;
-        const duration = randomBetween(minSeconds, Math.max(minSeconds, maxSeconds)) * 1000;
+        const duration = randomBetween({ min: minSeconds, max: Math.max(minSeconds, maxSeconds) }) * SECOND_MS;
         const startedAt = Date.now();
         this.playingLeg = token;
-        this.log(`${this.name}: ${leg + 1}. Etap (${game}) başladı, ~${(duration / 1000).toFixed(1)} sn sürecek.`);
+        this.log(`${this.name}: ${leg + 1}. Etap (${game}) başladı, ~${(duration / SECOND_MS).toFixed(1)} sn sürecek.`);
 
         this.ticker = setInterval(() => {
-            const fraction = Math.min(0.99, (Date.now() - startedAt) / duration);
+            const fraction = Math.min(MAX_PROGRESS, (Date.now() - startedAt) / duration);
             this.session?.reportProgress(fraction);
-            this.legText = `${leg + 1}. Etap · ${game} · %${Math.round(fraction * 100)}`;
+            this.legText = `${leg + 1}. Etap · ${game} · %${Math.round(fraction * PERCENT)}`;
             this.changed();
         }, PROGRESS_EVERY_MS);
         this.setStatus('Etap oynuyor');
 
         // Etabın ortasında kopma: gerçek hayattaki sekme kapanması / internet kesilmesi gibi.
         if (Math.random() < flakiness) {
-            this.timers.push(setTimeout(() => this.dropAndRejoin(), duration * randomBetween(...DROP_AT_LEG_FRACTION)));
+            this.timers.push(setTimeout(() => this.dropAndRejoin(), duration * randomBetween(DROP_AT_LEG_FRACTION)));
             return;
         }
         this.timers.push(
@@ -171,11 +174,11 @@ export class Bot {
         this.log(`${this.name}: Etabın ortasında koptu!`);
         this.cancelLeg();
         this.leave();
-        const wait = randomBetween(...REJOIN_AFTER_SECONDS);
+        const wait = randomBetween(REJOIN_AFTER_SECONDS);
         this.setStatus(`Koptu (${Math.round(wait)} sn sonra döner)`);
         setTimeout(() => {
             if (!this.stopped) void this.join(this.code);
-        }, wait * 1000);
+        }, wait * SECOND_MS);
     }
 
     private cancelLeg() {

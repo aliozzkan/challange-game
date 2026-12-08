@@ -10,12 +10,17 @@ export const MAX_DAYS = 3650;
 /** Günler Türkiye saatine göre sayılır (UTC+3, yaz saati yok). */
 export const TZ_HOURS = 3;
 const SECOND_MS = 1000;
-const HOUR_MS = 3600 * SECOND_MS;
-const DAY_MS = 24 * HOUR_MS;
+const SECONDS_PER_HOUR = 3600;
+const HOURS_PER_DAY = 24;
+const HOUR_MS = SECONDS_PER_HOUR * SECOND_MS;
+const DAY_MS = HOURS_PER_DAY * HOUR_MS;
 const TZ_OFFSET_MS = TZ_HOURS * HOUR_MS;
 
+const ONGOING_HOURS = 3;
 /** Bitiş kaydı olmayan Maç bu süreden eskiyse "yarım kaldı", daha yeniyse "sürüyor" sayılır. */
-export const ONGOING_MS = 3 * HOUR_MS;
+export const ONGOING_MS = ONGOING_HOURS * HOUR_MS;
+const PERCENT = 100;
+const QUARTILE = { first: 0.25, median: 0.5, third: 0.75 };
 export const HALF_DONE = 'half_done';
 export const ONGOING = 'ongoing';
 /** Panelin gösterdiği Maç bitiş nedenleri: kaydedilenler ve bitiş kaydı olmayanlar için HALF_DONE, ONGOING. */
@@ -144,7 +149,7 @@ function miniGameStats(legs: QueryRows['legs'], votes: QueryRows['votes']) {
         else stats.disconnected++;
     });
     votes.forEach(({ game }) => legsOf(game));
-    const percentOfLegs = (count: number, total: number) => (total ? Math.round((100 * count) / total) : null);
+    const percentOfLegs = (count: number, total: number) => (total ? Math.round((PERCENT * count) / total) : null);
     return [...games]
         .map(([game, stats]) => {
             const sorted = stats.completedMs.sort((a, b) => a - b);
@@ -153,9 +158,9 @@ function miniGameStats(legs: QueryRows['legs'], votes: QueryRows['votes']) {
                 game,
                 legs: stats.legs,
                 completed: sorted.length,
-                p25Ms: quantile(sorted, 0.25),
-                medianMs: quantile(sorted, 0.5),
-                p75Ms: quantile(sorted, 0.75),
+                p25Ms: quantile(sorted, QUARTILE.first),
+                medianMs: quantile(sorted, QUARTILE.median),
+                p75Ms: quantile(sorted, QUARTILE.third),
                 roundOverPct: percentOfLegs(stats.roundOver, stats.legs),
                 disconnectedPct: percentOfLegs(stats.disconnected, stats.legs),
                 up: vote?.up ?? 0,
@@ -183,7 +188,7 @@ function roundStats(rounds: QueryRows['rounds']) {
         .sort(([a], [b]) => a - b)
         .map(([size, list]) => {
             const sorted = list.sort((a, b) => a - b);
-            return { size, rounds: sorted.length, medianMs: quantile(sorted, 0.5) };
+            return { size, rounds: sorted.length, medianMs: quantile(sorted, QUARTILE.median) };
         });
     return { count: rounds.length, bucketS: ROUND_BUCKET_S, hist, bySize };
 }

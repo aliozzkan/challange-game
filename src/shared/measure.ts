@@ -13,6 +13,7 @@ export const MATCH_END_REASONS = ['target_reached', 'time_up', 'final_round', 'l
 export const LEG_RESULTS = ['completed', 'round_over', 'disconnected'] as const;
 export const FEEDBACK_KINDS = ['match_end', 'free'] as const;
 /** Maç sonu Geri Bildiriminin puanları. */
+// eslint-disable-next-line @typescript-eslint/no-magic-numbers -- puan ölçeğinin kendisi; tip de bundan türer
 export const RATINGS = [1, 2, 3, 4, 5] as const;
 /** Mini Oyun oyu: beğendim / beğenmedim. */
 export const VOTES = [1, -1] as const;
@@ -113,7 +114,7 @@ export function isMeasureId(value: unknown): value is Id {
 // Bu sınırlar oyun kuralı değil, bozuk veriyi (yanlış saat, taşmış sayaç) ayıklamak için konmuş üst sınırlar.
 const MIN_EPOCH_MS = 1_600_000_000_000; // 2020-09
 const MAX_EPOCH_MS = 4_000_000_000_000; // 2096-10
-const MAX_DURATION_MS = 24 * 3600 * 1000;
+const MAX_DURATION_MS = 86_400_000; // 24 saat
 const MAX_ROUND = 1000;
 const MAX_ROUND_POINTS = 100;
 // Mini Oyunun sahne anahtarı ve oyunun sürümü.
