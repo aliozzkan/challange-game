@@ -40,11 +40,20 @@ export const GREEN = 0x2e7d4f;
 /** Vurgu. */
 export const YELLOW = 0xffd166;
 
+/**
+ * Yanlıştan sonra oyunun kilitli kaldığı süreler (ms). Hızla tekrarlanan hamlelerde (ok tuşu, zamanlama) kısa,
+ * düşünülerek verilen cevaplarda uzun: yanlışın bedeli, tahminle hızlı denemeyi kârsız kılacak kadar olmalı.
+ */
+export const LOCK_MS = { brief: 300, short: 400, medium: 500, long: 700 } as const;
+const MISS_SHAKE = { ms: 120, intensity: 0.008 };
+const SLIP_SHAKE = { ms: 80, intensity: 0.004 };
+
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
 /** Bir koşunun durumu: başlangıçtan (BOŞLUK ya da geri sayım) bitişe. Her koşu yeni bir Run ile başlar. */
 class Run {
     private objects: GameObjects.GameObject[] = [];
+    private mistakeCount = 0;
 
     constructor(readonly startedAt: number) {}
 
@@ -57,13 +66,20 @@ class Run {
         this.objects.forEach(obj => obj.destroy());
         this.objects = [];
     }
+
+    countMistake() {
+        this.mistakeCount++;
+    }
+
+    get mistakes() {
+        return this.mistakeCount;
+    }
 }
 
 export abstract class MiniGame extends Scene {
-    protected phase: Phase = 'ready';
-    protected mistakes = 0;
-    /** Şu an basılı tutulan tuşlar (sürekli hareket eden oyunlar için). */
-    protected held = new Set<string>();
+    private phase: Phase = 'ready';
+
+    private held = new Set<string>();
 
     private run: Run | null = null;
     private lastFrameAt = 0;
@@ -169,7 +185,6 @@ export abstract class MiniGame extends Scene {
     private startRun() {
         this.clear();
         this.run = new Run(this.time.now);
-        this.mistakes = 0;
         this.titleText.setText(up(this.gameTitle));
         this.phase = 'playing';
         this.begin();
@@ -183,6 +198,11 @@ export abstract class MiniGame extends Scene {
 
     protected get playing() {
         return this.phase === 'playing';
+    }
+
+    /** Tuş şu an basılı tutuluyor mu (sürekli hareket eden oyunlar için)? */
+    protected isHeld(key: string) {
+        return this.held.has(key);
     }
 
     /**
@@ -237,17 +257,30 @@ export abstract class MiniGame extends Scene {
     }
 
     /**
-     * Yanlış: başarısızlık yok, ama ekran sarsılır ve oyun kısa süre kilitlenir.
+     * Yanlış: başarısızlık yok, ama ekran sarsılır ve oyun lockMs kadar kilitlenir (tick, tuş ve tıklama durur).
      * Oyun aşamasında değilse (kilitliyken ya da bittikten sonra) yok sayılır.
+     * @param onUnlock kilit bitip oyun sürerken çağrılır (ör. yanlış hamlenin izini kaldırmak için); Etap kilitteyken
+     *   elden gittiyse çağrılmaz.
      */
-    protected miss(lockMs = 700) {
-        if (!this.playing) return;
-        this.mistakes++;
-        this.cameras.main.shake(120, 0.008);
+    protected miss(lockMs: number = LOCK_MS.long, onUnlock?: () => void) {
+        const run = this.playingRun;
+        if (!run) return;
+        run.countMistake();
+        this.cameras.main.shake(MISS_SHAKE.ms, MISS_SHAKE.intensity);
         this.phase = 'locked';
         this.time.delayedCall(lockMs, () => {
-            if (this.phase === 'locked') this.phase = 'playing';
+            if (this.phase !== 'locked') return;
+            this.phase = 'playing';
+            onUnlock?.();
         });
+    }
+
+    /** Kilitsiz yanlış: sayılır ve ekran hafifçe sarsılır, oyun durmaz (bedeli kendiliğinden kaybedilen zaman). */
+    protected slip() {
+        const run = this.playingRun;
+        if (!run) return;
+        run.countMistake();
+        this.cameras.main.shake(SLIP_SHAKE.ms, SLIP_SHAKE.intensity);
     }
 
     /**
@@ -255,10 +288,15 @@ export abstract class MiniGame extends Scene {
      * Oyun aşamasında değilse yok sayılır: Etap elden gittikten sonra gelen bitiş Etabı bitirmez.
      */
     protected win() {
-        if (!this.run || !this.playing) return;
+        const run = this.playingRun;
+        if (!run) return;
         this.phase = 'finished';
-        const ms = this.elapsedMs(this.run);
+        const ms = this.elapsedMs(run);
         this.timerText.setText(seconds(ms));
-        this.host.onFinish({ ms, mistakes: this.mistakes });
+        this.host.onFinish({ ms, mistakes: run.mistakes });
+    }
+
+    private get playingRun() {
+        return this.phase === 'playing' ? this.run : null;
     }
 }

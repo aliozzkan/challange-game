@@ -1,7 +1,7 @@
 // PROTOTİP: El becerisi ve zamanlama oyunları (18–24).
 
 import { GameObjects, Input } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow } from './MiniGame.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW, pick, randomBelow } from './MiniGame.ts';
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
 export class Mash extends MiniGame {
@@ -51,10 +51,9 @@ export class Arrows extends MiniGame {
         this.glyphs[0].setColor('#ffffff');
     }
 
-    protected onKey(key: string, event: KeyboardEvent) {
+    protected onKey(key: string) {
         if (!(key in ARROWS)) return;
-        event.preventDefault(); // ok tuşları sayfayı kaydırmasın
-        if (key !== this.sequence[this.position]) return this.miss(300);
+        if (key !== this.sequence[this.position]) return this.miss(LOCK_MS.brief);
         this.glyphs[this.position].setColor('#6bd36b');
         this.position++;
         this.progress(this.position, 20);
@@ -100,7 +99,7 @@ export class Timing extends MiniGame {
 
     protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
-        if (Math.abs(this.needle.x - this.zone.x) > 45) return this.miss(300);
+        if (Math.abs(this.needle.x - this.zone.x) > 45) return this.miss(LOCK_MS.brief);
         if (++this.hits >= 5) this.win();
         else this.placeZone();
     }
@@ -187,9 +186,7 @@ export class NarrowPath extends MiniGame {
         if (!inside) {
             this.onPath = false;
             this.dot.setVisible(false);
-            this.mistakes++;
-            this.cameras.main.shake(100, 0.006);
-            return;
+            return this.slip();
         }
         if (near(this.reached + 1)) {
             this.reached++;

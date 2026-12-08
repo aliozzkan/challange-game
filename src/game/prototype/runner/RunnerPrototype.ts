@@ -4,7 +4,7 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
-import { BOX, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { BOX, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const GROUND = 600;
 const PLAYER_X = 220;
@@ -104,7 +104,7 @@ export class RunnerPrototype extends MiniGame {
         const landed = this.feet >= GROUND && this.vy > 0;
         if (landed) this.vy = 0;
 
-        const isDucking = this.feet >= GROUND && this.held.has('ArrowDown');
+        const isDucking = this.feet >= GROUND && this.isHeld('ArrowDown');
         const head = this.feet - (isDucking ? DUCK_H : STAND_H);
 
         const obstacle = this.obstacles[this.passed];
@@ -114,7 +114,7 @@ export class RunnerPrototype extends MiniGame {
         const overlapsY = head < shape.bottom && this.feet > shape.top;
 
         if (overlapsX && overlapsY) {
-            this.miss(500);
+            this.miss(LOCK_MS.medium);
             this.scroll = obstacle.x - PLAYER_X - RETRY_DISTANCE;
             this.feet = GROUND;
             this.vy = 0;

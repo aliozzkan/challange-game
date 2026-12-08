@@ -4,7 +4,7 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const TOP = 150;
 const BOTTOM = 720;
@@ -88,7 +88,7 @@ export class FlappyPrototype extends MiniGame {
         const outsideGap = Math.abs(this.y - GAP_CENTERS[this.passed]) > GAP / 2 - BIRD_R;
 
         if (this.y > BOTTOM - BIRD_R || (insideGate && outsideGap)) {
-            this.miss(500);
+            this.miss(LOCK_MS.medium);
             this.scroll = gate.x - BIRD_X - RETRY_DISTANCE;
             this.y = 435;
             this.vy = FLAP; // kilit bitince hemen düşmesin diye küçük bir sıçrama

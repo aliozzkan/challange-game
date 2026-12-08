@@ -4,7 +4,7 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const CELL = 70;
 const COLS = 13; // oyuncunun durabileceği sütun sayısı
@@ -82,7 +82,7 @@ export class CrossingPrototype extends MiniGame {
         if (lane < 0 || lane >= LANES.length) return; // kaldırımda güvende
         const reach = LANES[lane].width / 2 + 18;
         if (this.cars.some(car => car.lane === lane && Math.abs(car.body.x - this.player.x) < reach)) {
-            this.miss(500);
+            this.miss(LOCK_MS.medium);
             this.row = START_ROW;
             this.col = 6;
             this.render();

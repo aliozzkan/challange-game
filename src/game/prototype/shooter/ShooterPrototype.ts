@@ -61,10 +61,10 @@ export class ShooterPrototype extends MiniGame {
         this.elapsed += dt;
         this.placeTargets();
 
-        const direction = (this.held.has('ArrowRight') ? 1 : 0) - (this.held.has('ArrowLeft') ? 1 : 0);
+        const direction = (this.isHeld('ArrowRight') ? 1 : 0) - (this.isHeld('ArrowLeft') ? 1 : 0);
         this.ship.x = Math.max(LEFT + 35, Math.min(RIGHT - 35, this.ship.x + direction * SHIP_SPEED * dt));
 
-        if (!this.bullet && this.held.has(' ')) {
+        if (!this.bullet && this.isHeld(' ')) {
             this.bullet = this.rect(this.ship.x, SHIP_Y - 24, 6, 22, 0xffffff);
         }
         if (!this.bullet) return;
@@ -86,7 +86,7 @@ export class ShooterPrototype extends MiniGame {
         if (bullet.y < TOP) {
             bullet.destroy();
             this.bullet = null;
-            this.mistakes++; // ıskalama: kilit yok, kaybedilen zaman merminin yolculuğu
+            this.slip(); // kaybedilen zaman merminin yolculuğu
         }
     }
 }

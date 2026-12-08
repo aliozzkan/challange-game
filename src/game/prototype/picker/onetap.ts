@@ -2,7 +2,7 @@
 // Hepsi "yanınca biter" türünden esinlendi; burada yanmak yok, yanlış yalnızca zaman kaybettirir.
 
 import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW, pick, randomBelow, shuffle } from './MiniGame.ts';
 
 const TAU = Math.PI * 2;
 const normalizeAngle = (angle: number) => ((angle % TAU) + TAU) % TAU;
@@ -75,7 +75,7 @@ export class Pins extends MiniGame {
         if (key !== ' ' || event.repeat) return;
         // İğne hep dairenin en altına (ekranda 90°) saplanır; dairenin o anki dönüşünü çıkarıp daireye göre açıyı bul.
         const angle = normalizeAngle(Math.PI / 2 - this.rotation);
-        if (this.pins.some(pin => angleGap(pin, angle) < PIN_GAP)) return this.miss(400);
+        if (this.pins.some(pin => angleGap(pin, angle) < PIN_GAP)) return this.miss(LOCK_MS.short);
 
         this.pins.push(angle);
         this.placed++;
@@ -135,7 +135,7 @@ export class LockDot extends MiniGame {
 
     protected onKey(key: string, event: KeyboardEvent) {
         if (key !== ' ' || event.repeat) return;
-        if (angleGap(this.angle, this.target) > LOCK_TOLERANCE) return this.miss(300);
+        if (angleGap(this.angle, this.target) > LOCK_TOLERANCE) return this.miss(LOCK_MS.brief);
         if (++this.hits >= LOCK_HITS) return this.win();
         this.spin = -Math.sign(this.spin) * (Math.abs(this.spin) + 0.15);
         this.placeTarget();
@@ -183,7 +183,7 @@ export class Tower extends MiniGame {
         if (key !== ' ' || event.repeat) return;
         const overlapLeft = Math.max(this.mover.x - this.top.w / 2, this.top.x - this.top.w / 2);
         const overlapRight = Math.min(this.mover.x + this.top.w / 2, this.top.x + this.top.w / 2);
-        if (overlapRight - overlapLeft <= 0) return this.miss(400);
+        if (overlapRight - overlapLeft <= 0) return this.miss(LOCK_MS.short);
 
         let w = overlapRight - overlapLeft;
         let x = (overlapLeft + overlapRight) / 2;
@@ -275,9 +275,8 @@ export class Bridge extends MiniGame {
 
         const reached = this.stickLength >= this.nextGap && this.stickLength <= this.nextGap + this.nextPlatformWidth;
         if (!reached) {
-            this.miss(500);
             // Kilit bitince çubuğu kaldır, aynı boşluk yeniden denensin.
-            this.time.delayedCall(500, () => {
+            this.miss(LOCK_MS.medium, () => {
                 this.stickLength = 0;
                 this.stickLaid = false;
                 this.busy = false;
@@ -344,12 +343,10 @@ export class Lumberjack extends MiniGame {
     }
 
     protected onKey(key: string, event: KeyboardEvent) {
-        if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
-        event.preventDefault(); // ok tuşları sayfayı kaydırmasın
-        if (event.repeat) return;
+        if ((key !== 'ArrowLeft' && key !== 'ArrowRight') || event.repeat) return;
         const side: Side = key === 'ArrowLeft' ? 'L' : 'R';
         // O tarafta şu an dal varsa geçilemez; bir üst katta varsa kesince tepene iner.
-        if (this.rows[0] === side || this.rows[1] === side) return this.miss(400);
+        if (this.rows[0] === side || this.rows[1] === side) return this.miss(LOCK_MS.short);
 
         this.side = side;
         this.rows.shift();
@@ -449,7 +446,7 @@ export class ColorGate extends MiniGame {
             if (Math.abs(this.y - crossY) < reach && this.colorAt(angle) !== this.ballColor) {
                 this.y = FLOOR; // yanlış renk: top zemine geri düşer
                 this.speed = 0;
-                return this.miss(400);
+                return this.miss(LOCK_MS.short);
             }
         }
     }

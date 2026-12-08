@@ -1,6 +1,6 @@
 // PROTOTİP: Sayı ve mantık oyunları (11–13).
 
-import { BOX, GREEN, MiniGame, randomBelow, shuffle } from './MiniGame.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame, randomBelow, shuffle } from './MiniGame.ts';
 
 type Question = { label: string; answer: number };
 
@@ -88,7 +88,7 @@ export class SortBars extends MiniGame {
             // Dikdörtgen merkezinden konumlanır; tabanı y=620'de dursun diye merkezi yarım boy yukarı alıyoruz.
             const bar = this.rect(272 + i * 120, 620 - height / 2, 80, height, 0x8a93a6);
             this.click(bar, () => {
-                if (height !== this.order[this.index]) return this.miss(400);
+                if (height !== this.order[this.index]) return this.miss(LOCK_MS.short);
                 bar.setFillStyle(GREEN).disableInteractive();
                 if (++this.index < 5) return;
                 if (++this.round >= 4) this.win();

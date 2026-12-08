@@ -4,7 +4,7 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
-import { BOX, GREEN, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
 
 const LEFT = 62;
 const RIGHT = 962;
@@ -71,7 +71,7 @@ export class JumperPrototype extends MiniGame {
     protected tick() {
         const dt = this.dt;
 
-        const direction = (this.held.has('ArrowRight') ? 1 : 0) - (this.held.has('ArrowLeft') ? 1 : 0);
+        const direction = (this.isHeld('ArrowRight') ? 1 : 0) - (this.isHeld('ArrowLeft') ? 1 : 0);
         this.x += direction * MOVE_SPEED * dt;
         if (this.x < LEFT) this.x = RIGHT;
         if (this.x > RIGHT) this.x = LEFT;
@@ -99,7 +99,7 @@ export class JumperPrototype extends MiniGame {
         // Kamera yalnızca yukarı kayar; karakter ekranın altından çıkarsa düşmüş sayılır.
         this.camera = Math.min(this.camera, this.y - 380);
         if (this.y - this.camera > 800) {
-            this.miss(500);
+            this.miss(LOCK_MS.medium);
             this.respawn();
         }
         this.render();

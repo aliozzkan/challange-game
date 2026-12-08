@@ -38,7 +38,7 @@ export class TypingPrototype extends MiniGame {
         if (result === 'ignored') return;
         // Yanlış harfin ek cezası yok: ilerleyememek yeterince zaman kaybettiriyor.
         if (result === 'wrong') {
-            this.mistakes++;
+            this.slip();
             return this.flashWrong();
         }
         if (this.rules.isFinished) return this.win();

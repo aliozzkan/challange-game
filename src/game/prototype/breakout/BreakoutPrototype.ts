@@ -18,6 +18,7 @@ const BRICK_W = 140;
 const BRICK_H = 30;
 const GOAL = 8;
 const BALL_LOST_Y = 745;
+const BALL_LOST_LOCK_MS = 600;
 const ROW_COLORS = [0xe57373, 0xffb74d, 0x64b5f6];
 
 export class BreakoutPrototype extends MiniGame {
@@ -74,7 +75,7 @@ export class BreakoutPrototype extends MiniGame {
         const dt = this.dt;
         const ball = this.ball;
 
-        const direction = (this.held.has('ArrowRight') ? 1 : 0) - (this.held.has('ArrowLeft') ? 1 : 0);
+        const direction = (this.isHeld('ArrowRight') ? 1 : 0) - (this.isHeld('ArrowLeft') ? 1 : 0);
         const half = PADDLE_W / 2;
         this.paddle.x = Math.max(LEFT + half, Math.min(RIGHT - half, this.paddle.x + direction * PADDLE_SPEED * dt));
 
@@ -90,7 +91,7 @@ export class BreakoutPrototype extends MiniGame {
         }
 
         if (ball.y > BALL_LOST_Y) {
-            this.miss(600);
+            this.miss(BALL_LOST_LOCK_MS);
             this.resetBall();
             return;
         }

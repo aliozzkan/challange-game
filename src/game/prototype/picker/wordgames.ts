@@ -1,7 +1,7 @@
 // PROTOTİP: Kelime oyunları (14–17).
 
 import { GameObjects } from 'phaser';
-import { MiniGame, randomBelow, shuffle } from './MiniGame.ts';
+import { LOCK_MS, MiniGame, randomBelow, shuffle } from './MiniGame.ts';
 import { isCharacterKey } from '../typing/TypingRules.ts';
 
 const WORDS = [
@@ -82,9 +82,8 @@ export class Anagram extends MiniGame {
 
     protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
-        if (lower(key) === this.word[this.position]) return this.advance();
-        this.mistakes++;
-        this.cameras.main.shake(80, 0.004);
+        if (lower(key) === this.word[this.position]) this.advance();
+        else this.slip();
     }
 
     protected tick() {
@@ -120,7 +119,7 @@ export class MissingLetter extends MiniGame {
 
     protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
-        if (lower(key) !== this.missing) return this.miss(500);
+        if (lower(key) !== this.missing) return this.miss(LOCK_MS.medium);
         if (++this.round >= 8) this.win();
         else this.next();
     }
@@ -156,11 +155,7 @@ export class Reverse extends MiniGame {
 
     protected onKey(key: string) {
         if (!isCharacterKey(key)) return;
-        if (lower(key) !== this.target[this.position]) {
-            this.mistakes++;
-            this.cameras.main.shake(80, 0.004);
-            return;
-        }
+        if (lower(key) !== this.target[this.position]) return this.slip();
         this.position++;
         this.typed.setText(upper(this.target.slice(0, this.position)));
         if (this.position < this.target.length) return;

@@ -65,7 +65,7 @@ export class SokobanPrototype extends MiniGame {
 
     protected onKey(key: string) {
         if (key === 'r' || key === 'R') {
-            this.mistakes++;
+            this.slip();
             return this.loadLevel(this.level);
         }
         const move = MOVES[key];
