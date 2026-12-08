@@ -5,7 +5,11 @@ import { Bot } from './Bot';
 import { MAX_PLAYERS } from '../game/prototype/online/RoomState';
 
 const MAX_BOTS = MAX_PLAYERS - 1;   // bir yer Oda Sahibinin
+const MIN_BOTS = 1;
 const JOIN_STAGGER_MS = 400;
+const DEFAULT = { count: 3, minSeconds: 3, maxSeconds: 12, flakiness: 0 };
+// Süre alanı boş ya da 0 ise yerine bu kullanılır.
+const FALLBACK_SECONDS = 1;
 
 const params = new URLSearchParams(window.location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -17,16 +21,27 @@ const maxInput = $<HTMLInputElement>('max');
 const flakyInput = $<HTMLInputElement>('flaky');
 
 codeInput.value = params.get('oda') ?? '';
-countInput.value = params.get('n') ?? '3';
-minInput.value = params.get('min') ?? '3';
-maxInput.value = params.get('max') ?? '12';
-flakyInput.value = params.get('kop') ?? '0';
+countInput.value = params.get('n') ?? String(DEFAULT.count);
+countInput.max = String(MAX_BOTS);
+minInput.value = params.get('min') ?? String(DEFAULT.minSeconds);
+maxInput.value = params.get('max') ?? String(DEFAULT.maxSeconds);
+flakyInput.value = params.get('kop') ?? String(DEFAULT.flakiness);
 
 let bots: Bot[] = [];
 
 function render () {
-    $('bots').innerHTML = bots.map(bot =>
-        `<tr><td>${bot.name}</td><td>${bot.status}</td><td>${bot.detail}</td></tr>`).join('');
+    $('bots').replaceChildren(...bots.map(botRow));
+}
+
+// Etap metni Oda Sahibinden gelen Mini Oyun adını içerir: HTML olarak değil, düz metin olarak yazılır.
+function botRow (bot: Bot): HTMLTableRowElement {
+    const row = document.createElement('tr');
+    row.append(...[bot.name, bot.status, bot.detail].map(text => {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        return cell;
+    }));
+    return row;
 }
 
 function log (text: string) {
@@ -47,11 +62,11 @@ function start () {
     if (!code) return log('Oda kodunu yaz (Lobideki "ODA xxxxxx" yazısı).');
 
     const options = {
-        minSeconds: Number(minInput.value) || 1,
-        maxSeconds: Number(maxInput.value) || 1,
+        minSeconds: Number(minInput.value) || FALLBACK_SECONDS,
+        maxSeconds: Number(maxInput.value) || FALLBACK_SECONDS,
         flakiness: Math.max(0, Math.min(1, Number(flakyInput.value) || 0))
     };
-    const count = Math.max(1, Math.min(MAX_BOTS, Number(countInput.value) || 1));
+    const count = Math.max(MIN_BOTS, Math.min(MAX_BOTS, Number(countInput.value) || MIN_BOTS));
     bots = Array.from({ length: count }, (_, i) => new Bot(`Bot ${i + 1}`, options, render, log));
     render();
     // Aynı anda değil, azıcık arayla katıl: ortak eşleştirme sunucusunu yormasın.

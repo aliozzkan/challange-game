@@ -12,7 +12,7 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { gameName } from '../picker/games';
-import { isRunning } from './feed';
+import { isRunning } from './legs';
 import type { RoomSession } from './Room';
 import type { Player } from './RoomState';
 import { avatar, button, drawBox, hex, INK, label, MUTED, PANEL, teamColor, TRACK, up } from './ui';
@@ -80,7 +80,7 @@ export class FeedWindow {
         const { feed, room, myId } = this.session;
         const me = room.players.find(p => p.id === myId);
         const myTeamOut = room.match?.races.find(r => r.teamId === me?.teamId)?.out === true;
-        return room.match?.phase === 'racing' && feed.off && !isRunning(room, myId) && !myTeamOut && !!me;
+        return room.match?.phase === 'racing' && feed.off && !isRunning(room.match, myId) && !myTeamOut && !!me;
     }
 
     /** Her karede çağrılır. Ucuzdur: yalnızca durum değişince yeniden çizer. */

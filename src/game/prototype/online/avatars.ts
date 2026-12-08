@@ -47,5 +47,8 @@ export const AVATARS: PixelArt[] = [
 
 export const AVATAR_COUNT = AVATARS.length;
 
-export const isAvatar = (value: unknown): value is number =>
-    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < AVATAR_COUNT;
+/** value, list'te geçerli bir sıra numarası mı? Uzak eşten gelen Avatar ya da Tepki numarasını doğrulamak için. */
+export const isIndexOf = (list: readonly unknown[], value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < list.length;
+
+export const isAvatar = (value: unknown): value is number => isIndexOf(AVATARS, value);

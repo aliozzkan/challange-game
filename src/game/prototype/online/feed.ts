@@ -1,6 +1,7 @@
 // PROTOTİP: Canlı Yayının kuralları (.scratch/canli-yayin/spec.md). Ağ ya da ekran kodu yok; Odanın
 // o anki hâlinden kimin kimi izlediğini söyler. Bağlantıları LiveFeed kurar.
 
+import { isRunning } from './legs.ts';
 import type { MatchSnapshot } from './MatchState.ts';
 import type { RoomSnapshot } from './RoomState.ts';
 
@@ -36,12 +37,6 @@ function leader (match: MatchSnapshot): number | null {
     return alive.reduce((best, r) => (match.scores[r.teamId] > match.scores[best.teamId] ? r : best)).teamId;
 }
 
-/** Bu Oyuncu şu an bir Etabın Mini Oyununu oynuyor mu (yarış sürüyor ve elenmemiş bir Takımın sırası onda)? */
-export function isRunning (room: RoomSnapshot, playerId: string): boolean {
-    const match = room.match;
-    return match?.phase === 'racing' && match.races.some(race => race.runner === playerId && !race.out);
-}
-
 /**
  * Bu Oyuncunun isteği hiç kabul edilebilir mi? Rakip Takımlar birbirinin Canlı Yayınını görmez; Takım arkadaşı ve
  * İzleyici kabul edilir. Sıranın gelip gelmediğine bakmaz: istek, Etap başlamadan da gelebilir ve bekletilir.
@@ -55,5 +50,5 @@ export function mayAsk (room: RoomSnapshot, viewer: string, runner: string): boo
 
 /** Oynayan, izlemek isteyen bu Oyuncuya şu an Canlı Yayınını vermeli mi? */
 export function mayWatch (room: RoomSnapshot, viewer: string, runner: string): boolean {
-    return mayAsk(room, viewer, runner) && isRunning(room, runner);
+    return mayAsk(room, viewer, runner) && isRunning(room.match, runner);
 }

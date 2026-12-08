@@ -2,8 +2,9 @@
 // Bu dosyada yalnızca kurallar ve ikon verisi var (Phaser ve ağ yok); Oda Sahibi gelen Tepkiyi bunlarla süzer (ADR 0001).
 // Tepkiler sessizdir ve ölçüm kayıtlarına yazılmaz (.scratch/arayuz/spec.md).
 
+import { isIndexOf, type PixelArt } from './avatars.ts';
+import { isRunning } from './legs.ts';
 import type { MatchSnapshot } from './MatchState.ts';
-import type { PixelArt } from './avatars.ts';
 
 export const REACTION_PALETTE: Record<string, string> = { r: '#ff4d2e', y: '#ffd23f', k: '#3a2200', w: '#ffffff', b: '#4ec3ff' };
 
@@ -17,13 +18,11 @@ export const REACTIONS: PixelArt[] = [
     { name: 'Eyvah', palette: REACTION_PALETTE, rows: ['...b....', '..bb....', '..bbb...', '.bbwbb..', '.bwbbb..', '.bbbbb..', '..bbb...', '........'] },
 ];
 
-export const isReaction = (value: unknown): value is number =>
-    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < REACTIONS.length;
+export const isReaction = (value: unknown): value is number => isIndexOf(REACTIONS, value);
 
 /** Yarış sırasında o an Mini Oyun oynayan Oyuncu Tepki gönderemez: Tepki, bekleyenlerin ve İzleyicilerin işidir. */
 export function canReact (match: MatchSnapshot | null, playerId: string): boolean {
-    if (!match || match.phase !== 'racing') return true;
-    return !match.races.some(race => !race.out && race.runner === playerId);
+    return !isRunning(match, playerId);
 }
 
 export const REACTION_EVERY_MS = 1500;

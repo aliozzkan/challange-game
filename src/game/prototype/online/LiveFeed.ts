@@ -15,7 +15,8 @@
 import type { DataConnection, MediaConnection, Peer } from 'peerjs';
 import type { Game } from 'phaser';
 import { HEIGHT, WIDTH } from '../../display';
-import { isRunning, mayAsk, mayWatch, watchTarget, type FeedPrefs, type WatchTarget } from './feed';
+import { mayAsk, mayWatch, watchTarget, type FeedPrefs, type WatchTarget } from './feed';
+import { isRunning } from './legs';
 import type { RoomSnapshot } from './RoomState';
 
 const FEED_WIDTH = 512;           // görüntünün genişliği: oyun alanının yarısı
@@ -260,7 +261,7 @@ export class LiveFeed {
     // Canlı Yayını Odaya uydur: oynamıyorsam biraz sonra kapat (Etap Sonucu kartı görünsün); oynuyorsam izin
     // verilen her istekçiye yolla, artık izin verilmeyenleri kes.
     private serve () {
-        if (!isRunning(this.room(), this.me)) {
+        if (!isRunning(this.room().match, this.me)) {
             if (this.source && this.stopTimer === undefined) this.stopTimer = setTimeout(() => this.stopFeed(), LINGER_MS);
             return;
         }

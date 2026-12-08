@@ -21,6 +21,7 @@ import type { Card, MatchRun, MiniGame } from '../picker/MiniGame';
 import { STRIP_HEIGHT } from './RaceStrip';
 import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback';
 import { canReact, REACTIONS } from './reactions';
+import { legToken, legToPlayNow } from './legs';
 import { alertTurn, play } from './sound';
 import { scoreboard, type ScoreboardOptions } from './Scoreboard';
 import { FEED_MIN_H, FEED_OPEN_H, FeedWindow, fitFeed } from './FeedWindow';
@@ -68,23 +69,12 @@ const askedFeedback = new Set<string>();
 
 type Stage = MatchSnapshot['phase'] | 'finalRound';
 
-const legToken = (match: MatchSnapshot, race: TeamRace) => `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
 const short = (value: string, max: number) => value.length > max ? `${value.slice(0, Math.max(1, max - 1))}…` : value;
 const once = (key: string, action: () => void) => {
     if (cued.has(key)) return;
     cued.add(key);
     action();
 };
-
-function legToPlayNow (session: RoomSession) {
-    const match = session.room.match;
-    if (!match || match.phase !== 'racing') return null;
-    const race = match.races.find(r => r.runner === session.myId && !r.out);
-    if (!race) return null;
-    const token = legToken(match, race);
-    if (token === finishedLeg) return null;   // az önce bitirdim, onay bekleniyor
-    return { token, race, gameKey: match.games[race.leg] };
-}
 
 // Etap Sonucu kartı. Sırayı Oda Sahibinin yaydığı Etaplardan ve bu Oyuncunun ölçtüğü süreden hesaplar
 // (haber Oda Sahibine henüz ulaşmadı). continues: Devir olmadı, sonraki Etabı da bu Oyuncu oynayacak.
@@ -106,7 +96,7 @@ function legResultCard (room: RoomSnapshot, myId: string, race: TeamRace, legMs:
     if (next && nextId !== myId) return { card: { title, lines: [standing, `Devir → ${next.name}`], ms: LEG_CARD_MS }, continues: null };
     return {
         card: { title: `Önceki Etap: ${title}`, lines: [`${standing} Sıradaki Etap da sende`], ms: 0 },
-        continues: `${match.id}:${match.round}:${race.teamId}:${race.leg + 1}`
+        continues: legToken(match, { teamId: race.teamId, leg: race.leg + 1 })
     };
 }
 
@@ -242,7 +232,7 @@ export class Match extends Scene {
         this.feedback.setVisible(stage === 'matchOver');
         this.reactions.setVisible(canReact(match, this.session.myId));
 
-        const leg = legToPlayNow(this.session);
+        const leg = legToPlayNow(this.session.room.match, this.session.myId, finishedLeg);
         if (leg) this.playLeg(leg.token, leg.race, leg.gameKey);
     }
 
@@ -275,7 +265,7 @@ export class Match extends Scene {
         if (myTeam !== null && match.phase === 'matchOver' && match.roundWinner === null && match.winner !== null) {
             once(`match:${match.id}`, () => play(myTeam === match.winner ? 'victory' : 'defeat'));
         }
-        const leg = legToPlayNow(this.session);
+        const leg = legToPlayNow(this.session.room.match, this.session.myId, finishedLeg);
         // Turun ilk Etabında BAŞLA sesi yeterli.
         if (leg) once(`turn:${leg.token}`, () => {
             alertTurn();

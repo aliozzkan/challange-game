@@ -3,8 +3,10 @@
 // (Takımlar, Devir, Tur geçişi, kopan Oyuncu) deneyebilirsin. Oyuna ya da yayına karışmaz.
 
 import { joinRoom, RoomSession } from '../game/prototype/online/Room';
-import { randomId, type MatchSnapshot, type TeamRace } from '../game/prototype/online/MatchState';
+import { randomId, type MatchSnapshot } from '../game/prototype/online/MatchState';
+import type { RoomSnapshot } from '../game/prototype/online/RoomState';
 import { AVATAR_COUNT } from '../game/prototype/online/avatars';
+import { legToPlayNow, type LegToPlay } from '../game/prototype/online/legs';
 import { REACTIONS } from '../game/prototype/online/reactions';
 
 export type BotOptions = {
@@ -24,12 +26,10 @@ const DROP_AT_LEG_FRACTION: [number, number] = [0.2, 0.8];
 
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
 const roundKey = (match: MatchSnapshot) => `${match.id}:${match.round}`;
-const legKey = (match: MatchSnapshot, race: TeamRace) => `${match.round}:${race.teamId}:${race.leg}`;
 
 export class Bot {
-    status = 'Bağlanmadı';
-    /** Örn. "1. Etap · Hızlı Yazma · %40"; Etap oynamıyorsa boş. */
-    detail = '';
+    private statusText = 'Bağlanmadı';
+    private legText = '';
     private session: RoomSession | null = null;
     private code = '';
     private stopped = false;
@@ -38,9 +38,9 @@ export class Bot {
     private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);
     private lastCheeredRoundOver = '';
 
-    // Şu an "oynadığı" Etabın kimliği ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
-    private currentLegKey: string | null = null;
-    private finishedLegKey: string | null = null;
+    // Şu an "oynadığı" Etabın anahtarı ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
+    private playingLeg: string | null = null;
+    private lastFinishedLeg = '';
     private timers: ReturnType<typeof setTimeout>[] = [];
     private ticker: ReturnType<typeof setInterval> | null = null;
 
@@ -52,6 +52,15 @@ export class Bot {
         private readonly log: (text: string) => void
     ) {}
 
+    get status (): string {
+        return this.statusText;
+    }
+
+    /** Örn. "1. Etap · Hızlı Yazma · %40"; Etap oynamıyorsa boş. */
+    get detail (): string {
+        return this.legText;
+    }
+
     async join (code: string) {
         this.code = code;
         this.stopped = false;
@@ -61,7 +70,7 @@ export class Bot {
             if (this.stopped) return session.leave();
             this.session = session;
             session.onChange = () => this.onRoomChanged();
-            session.onClosed = reason => { this.cancelLeg(); this.session = null; this.setStatus('Oda kapandı'); this.log(`${this.name}: ${reason}`); };
+            session.onClosed = reason => this.onClosed(reason);
             this.setStatus('Odada (İzleyici)');
             this.log(`${this.name} Odaya katıldı.`);
             this.onRoomChanged();
@@ -84,26 +93,32 @@ export class Bot {
         this.session = null;
     }
 
-    // Sırası gelen bir Etap var mı?
+    private onClosed (reason: string) {
+        this.cancelLeg();
+        this.session = null;
+        this.setStatus('Oda kapandı');
+        this.log(`${this.name}: ${reason}`);
+    }
+
     private onRoomChanged () {
         const session = this.session;
-        const match = session?.room.match;
-        const me = session?.myId;
-        const race = match && match.phase === 'racing' ? match.races.find(r => r.runner === me) : undefined;
+        if (!session) return;
+        const match = session.room.match;
+        if (match) this.maybeReact(match);
+        this.syncLeg(session);
+    }
 
-        if (session && match) this.maybeReact(match);
-
-        if (!session || !match || !race) {
+    // Sırası gelen Etabı başlatır; sıra elinden gittiyse oynadığı Etabı bırakır.
+    private syncLeg (session: RoomSession) {
+        const leg = legToPlayNow(session.room.match, session.myId, this.lastFinishedLeg);
+        if (!leg) {
             this.cancelLeg();
-            const player = session?.room.players.find(p => p.id === me);
-            this.setStatus(!match ? 'Lobide' : player?.teamId == null ? 'Odada (İzleyici)' : 'Sırasını bekliyor');
+            this.setStatus(waitingStatus(session.room, session.myId));
             return;
         }
-
-        const key = legKey(match, race);
-        if (key === this.currentLegKey || key === this.finishedLegKey) return;
+        if (leg.token === this.playingLeg) return;
         this.cancelLeg();
-        this.playLeg(key, race.leg, match.games[race.leg]);
+        this.playLeg(leg);
     }
 
     // Tur Sonunda ara sıra bir Tepki: Tepkilerin ekranda görünüşünü tek başına denemek için.
@@ -116,17 +131,17 @@ export class Bot {
         }
     }
 
-    private playLeg (key: string, leg: number, game: string) {
+    private playLeg ({ token, race: { leg }, gameKey: game }: LegToPlay) {
         const { minSeconds, maxSeconds, flakiness } = this.options;
         const duration = randomBetween(minSeconds, Math.max(minSeconds, maxSeconds)) * 1000;
         const startedAt = Date.now();
-        this.currentLegKey = key;
+        this.playingLeg = token;
         this.log(`${this.name}: ${leg + 1}. Etap (${game}) başladı, ~${(duration / 1000).toFixed(1)} sn sürecek.`);
 
         this.ticker = setInterval(() => {
             const fraction = Math.min(0.99, (Date.now() - startedAt) / duration);
             this.session?.reportProgress(fraction);
-            this.detail = `${leg + 1}. Etap · ${game} · %${Math.round(fraction * 100)}`;
+            this.legText = `${leg + 1}. Etap · ${game} · %${Math.round(fraction * 100)}`;
             this.changed();
         }, PROGRESS_EVERY_MS);
         this.setStatus('Etap oynuyor');
@@ -137,7 +152,7 @@ export class Bot {
             return;
         }
         this.timers.push(setTimeout(() => {
-            this.finishedLegKey = key;
+            this.lastFinishedLeg = token;
             this.cancelLeg();
             const legMs = Date.now() - startedAt;
             this.session?.completeLeg(legMs);
@@ -161,12 +176,18 @@ export class Bot {
         this.timers = [];
         if (this.ticker) clearInterval(this.ticker);
         this.ticker = null;
-        this.currentLegKey = null;
-        this.detail = '';
+        this.playingLeg = null;
+        this.legText = '';
     }
 
     private setStatus (status: string) {
-        this.status = status;
+        this.statusText = status;
         this.changed();
     }
+}
+
+function waitingStatus (room: RoomSnapshot, myId: string): string {
+    if (!room.match) return 'Lobide';
+    const player = room.players.find(p => p.id === myId);
+    return player?.teamId == null ? 'Odada (İzleyici)' : 'Sırasını bekliyor';
 }
