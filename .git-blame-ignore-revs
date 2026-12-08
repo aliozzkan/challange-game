@@ -1,0 +1,5 @@
+# `git blame` bu commit'leri atlar (GitHub kendiliğinden okur). Yerelde bir kez:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Kod Prettier ile biçimlendi (yalnızca biçim)
+8167519b48ac4ff3cbcce4827dc7805bcdbfbbe6

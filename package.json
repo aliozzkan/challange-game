@@ -1,7 +1,7 @@
 {
   "name": "challange-race",
   "private": true,
-  "description": "Takımların sırayla Mini Oyunları tamamlayarak bayrak yarışı yaptığı, en fazla 12 kişilik çevrimiçi oyun.",
+  "description": "Takımların sırayla Mini Oyunları tamamlayarak bayrak yarışı yaptığı çevrimiçi oyun.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/aliozzkan/challange-game.git"
