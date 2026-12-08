@@ -26,6 +26,7 @@ export type RoomSnapshot = {
 };
 
 export const MAX_PLAYERS = 12;
+export const MAX_NAME_LENGTH = 12;
 export const MIN_TEAMS = 2;
 export const MAX_TEAMS = 4;
 /** Takımın id'si bu listedeki sırasıdır. */
@@ -39,7 +40,13 @@ export class RoomState {
     match: MatchState | null = null;
 
     constructor (ownerId: string, ownerName: string, ownerAvatar: unknown = 0) {
-        this.players.push({ id: ownerId, name: ownerName, isOwner: true, teamId: null, avatar: isAvatar(ownerAvatar) ? ownerAvatar : 0 });
+        this.players.push({
+            id: ownerId,
+            name: playerName(ownerName, 'Oda Sahibi'),
+            isOwner: true,
+            teamId: null,
+            avatar: isAvatar(ownerAvatar) ? ownerAvatar : 0
+        });
         for (let i = 0; i < MIN_TEAMS; i++) this.addTeam();
     }
 
@@ -48,13 +55,21 @@ export class RoomState {
     }
 
     /**
-     * Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner. Yeni gelen Oyuncu İzleyici olarak başlar.
+     * Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner; Odada zaten olan Oyuncu için Oda dolu olsa da
+     * true döner. Yeni gelen Oyuncu İzleyici olarak başlar. Ad kırpılır ve MAX_NAME_LENGTH'e kısaltılır.
      * Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
      */
     add (id: string, name: string, avatar: unknown = 0, bot = false): boolean {
-        if (this.isFull) return false;
         if (this.players.some(p => p.id === id)) return true;
-        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null, avatar: isAvatar(avatar) ? avatar : 0, ...(bot ? { bot: true } : {}) });
+        if (this.isFull) return false;
+        this.players.push({
+            id,
+            name: playerName(name, 'Oyuncu'),
+            isOwner: false,
+            teamId: null,
+            avatar: isAvatar(avatar) ? avatar : 0,
+            ...(bot ? { bot: true } : {})
+        });
         return true;
     }
 
@@ -137,4 +152,8 @@ export class RoomState {
             match: this.match?.snapshot() ?? null
         };
     }
+}
+
+function playerName (name: string, fallback: string) {
+    return name.trim().slice(0, MAX_NAME_LENGTH) || fallback;
 }

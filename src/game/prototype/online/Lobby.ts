@@ -72,7 +72,6 @@ export class Lobby extends Scene {
             const reaction = Number(event.key) - 1;
             if (reaction >= 0 && reaction < REACTIONS.length && !event.repeat) return this.session.react(reaction);
             if (event.key !== 'Escape') return;
-            this.session.onClosed = () => {};   // kendimiz ayrılıyoruz; "Oda kapandı" mesajı gösterme
             this.session.leave();
             leaveScene(this, 'Home', {});
         };

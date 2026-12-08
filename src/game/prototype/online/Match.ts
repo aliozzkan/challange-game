@@ -203,7 +203,6 @@ export class Match extends Scene {
             const reaction = Number(event.key) - 1;
             if (reaction >= 0 && reaction < REACTIONS.length && !event.repeat) return this.react(reaction);
             if (event.key !== 'Escape') return;
-            this.session.onClosed = () => {};
             this.session.leave();
             leaveScene(this, 'Home', {});
         };

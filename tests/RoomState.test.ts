@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { MAX_PLAYERS, RoomState } from '../src/game/prototype/online/RoomState.ts';
 import { AVATARS } from '../src/game/prototype/online/avatars.ts';
 
 const avatarOf = (room: RoomState, id: string) => room.snapshot().players.find(p => p.id === id)?.avatar;
@@ -32,4 +32,18 @@ test('Oyuncu Avatarını Lobide değiştirebilir, Maç sırasında değiştireme
     assert.equal(room.startMatch(['Stroop']), true);
     room.setAvatar('p1', 7);
     assert.equal(avatarOf(room, 'p1'), 4);
+});
+
+test('Dolu Odadaki bir Oyuncu tekrar katılmak isterse reddedilmez', () => {
+    const room = new RoomState('owner', 'Ali');
+    for (let i = 1; i < MAX_PLAYERS; i++) room.add(`p${i}`, `Oyuncu ${i}`);
+    assert.equal(room.isFull, true);
+    assert.equal(room.add('p1', 'Oyuncu 1'), true);
+});
+
+test('Oda Sahibinin adı da diğer Oyuncular gibi kırpılır ve kısaltılır; boşsa yerine varsayılan ad verilir', () => {
+    const nameOf = (room: RoomState) => room.snapshot().players[0].name;
+    assert.equal(nameOf(new RoomState('owner', '  Ali  ')), 'Ali');
+    assert.equal(nameOf(new RoomState('owner', 'Abdurrahmangazi')), 'Abdurrahmang');
+    assert.equal(nameOf(new RoomState('owner', '   ')), 'Oda Sahibi');
 });

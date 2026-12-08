@@ -12,20 +12,13 @@ import { canReact, isReaction, ReactionGate } from './reactions';
 import { Recorder } from './Recorder';
 import { deviceId, send, VERSION } from './Measure';
 import { isFeedConnection, LiveFeed } from './LiveFeed';
+import { parseToOwner, parseToPlayer, ToOwner, ToPlayer } from './messages';
 
 // PeerJS'in ortak sunucusunda herkesin kimliği aynı havuzda; başkalarıyla çakışmasın diye önek koyuyoruz.
 const ID_PREFIX = 'challange-race-';
 
-// Ağ üzerinden giden mesajlar.
-// join: device Oyuncunun anonim cihaz kimliği, bot geliştirme botu mu (ölçüm için), avatar seçtiği Avatar.
-// legDone: legMs Oyuncunun ölçtüğü Etap Süresi. avatar: Lobide Avatar değiştirme. react: Tepki gönderme.
-type ToOwner = { type: 'join'; name: string; avatar?: number; device?: string; bot?: boolean } | { type: 'legDone'; legMs?: number }
-    | { type: 'progress'; value: number } | { type: 'avatar'; value: number } | { type: 'react'; reaction: number } | { type: 'ping' };
-
 /** Odaya katılan Oyuncunun ölçüm için kimliği. Botlar kendi kimliğini verir (aynı tarayıcıda çalıştıkları için). */
 export type Identity = { device: string; bot: boolean };
-// reaction: Oda Sahibinin süzüp yaydığı Tepki. Odanın durumuna girmez; gelen anda gösterilir ve unutulur.
-type ToPlayer = { type: 'state'; room: RoomSnapshot } | { type: 'reaction'; from: string; reaction: number } | { type: 'rejected' } | { type: 'ping' };
 
 export interface RoomSession {
     /** Odanın kısa kodu; linkte bu geçer. */
@@ -35,9 +28,11 @@ export interface RoomSession {
     /** Odanın o anki hâli: Oyuncular ve Takımlar. */
     room: RoomSnapshot;
     onChange: () => void;
+    /** Oda, Oyuncu leave() çağırmadan kapanınca çağrılır (Oda Sahibi ayrıldı, bağlantı koptu). */
     onClosed: (reason: string) => void;
-    /** Biri (kendisi dahil) Tepki gönderince çağrılır. */
+    /** Biri (kendisi dahil) Tepki gönderince çağrılır. Tepki Odanın durumuna girmez; gelen anda gösterilir. */
     onReaction: (from: string, reaction: number) => void;
+    /** Odadan sessizce ayrılır: onClosed çağrılmaz. Oda Sahibi ayrılırsa Oda kapanır. */
     leave (): void;
     /** Canlı Yayın: izlediğim yayın ve kendi yayınım. */
     readonly feed: LiveFeed;
@@ -110,7 +105,7 @@ function openPeer (id?: string): Promise<Peer> {
 export async function hostRoom (ownerName: string, avatar: number): Promise<RoomSession> {
     const code = randomCode();
     const peer = await openPeer(ID_PREFIX + code);
-    const state = new RoomState(peer.id, ownerName.trim() || 'Oda Sahibi', avatar);
+    const state = new RoomState(peer.id, ownerName, avatar);
     const reactions = new ReactionGate();
     const connections = new Map<string, DataConnection>();
     const feed = new LiveFeed(peer, peer.id, () => session.room);
@@ -127,10 +122,11 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     });
     send(recorder.opened(peer.id, state.snapshot(), Date.now()));
     let closed = false;
-    const close = () => {
+    const shutdown = () => {
         if (closed) return;
         closed = true;
         clearInterval(pulse);
+        window.removeEventListener('pagehide', shutdown);
         send(recorder.closed(Date.now()), { closing: true });
         feed.close();
         peer.destroy();   // Oda Sahibi ayrılınca bütün bağlantılar kopar: Oda kapanır
@@ -144,7 +140,7 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
         onChange: () => {},
         onClosed: () => {},
         onReaction: () => {},
-        leave: close,
+        leave: shutdown,
         feed,
         setAvatar: value => { state.setAvatar(peer.id, value); broadcast(); },
         react: reaction => react(peer.id, reaction),
@@ -233,9 +229,9 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
     peer.on('connection', connection => {
         if (isFeedConnection(connection)) return;   // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
         connection.on('data', raw => {
-            const message = raw as ToOwner;
             if (connections.has(connection.peer)) lastHeard.set(connection.peer, Date.now());
-            if (message.type === 'ping') return;
+            const message = parseToOwner(raw);
+            if (!message || message.type === 'ping') return;
             if (message.type === 'legDone') return legDone(connection.peer, message.legMs);
             if (message.type === 'progress') return legProgress(connection.peer, message.value);
             if (message.type === 'react') return react(connection.peer, message.reaction);
@@ -245,20 +241,20 @@ export async function hostRoom (ownerName: string, avatar: number): Promise<Room
                 return broadcast();
             }
             if (message.type !== 'join') return;
-            if (!state.add(connection.peer, String(message.name ?? ''), message.avatar, message.bot === true)) {
+            if (!state.add(connection.peer, message.name, message.avatar, message.bot)) {
                 connection.send({ type: 'rejected' } satisfies ToPlayer);
                 return;
             }
             connections.set(connection.peer, connection);
             lastHeard.set(connection.peer, Date.now());
-            if (typeof message.device === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(message.device)) devices.set(connection.peer, message.device);
-            if (message.bot === true) bots.add(connection.peer);
+            if (message.device) devices.set(connection.peer, message.device);
+            if (message.bot) bots.add(connection.peer);
             broadcast();
         });
         connection.on('close', () => drop(connection.peer));
     });
 
-    window.addEventListener('pagehide', close);   // sekme kapanırken bağlantıları düzgün kapat
+    window.addEventListener('pagehide', shutdown);   // sekme kapanırken bağlantıları düzgün kapat
     return session;
 }
 
@@ -278,7 +274,7 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
             onChange: () => {},
             onClosed: () => {},
             onReaction: () => {},
-            leave: () => { clearInterval(pulse); feed.close(); peer.destroy(); },
+            leave: () => shutdown(),
             feed,
             setAvatar: value => connection.send({ type: 'avatar', value } satisfies ToOwner),
             react: reaction => connection.send({ type: 'react', reaction } satisfies ToOwner),
@@ -293,12 +289,19 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
         };
         let lastHeard = Date.now();
         let closed = false;
-        const close = (reason: string) => {
+        // peer.destroy() bağlantının close olayını hemen tetikler; closed önceden işaretlenmezse kendi
+        // isteğiyle ayrılan Oyuncuya "Oda Sahibi ayrıldı" bildirilir.
+        const shutdown = () => {
             if (closed) return;
             closed = true;
             clearInterval(pulse);
+            window.removeEventListener('pagehide', shutdown);
             feed.close();
             peer.destroy();
+        };
+        const close = (reason: string) => {
+            if (closed) return;
+            shutdown();
             if (joined) session.onClosed(reason);
         };
         const pingOwnerOrClose = () => {
@@ -309,8 +312,7 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
         const pulse = setInterval(pingOwnerOrClose, PING_EVERY_MS);
 
         const fail = (reason: string) => {
-            clearInterval(pulse);
-            peer.destroy();
+            shutdown();
             reject(new Error(reason));
         };
 
@@ -319,9 +321,9 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
         });
         connection.on('open', () => connection.send({ type: 'join', name, avatar, ...identity } satisfies ToOwner));
         connection.on('data', raw => {
-            const message = raw as ToPlayer;
             lastHeard = Date.now();
-            if (message.type === 'ping') return;
+            const message = parseToPlayer(raw);
+            if (!message || message.type === 'ping') return;
             if (message.type === 'rejected') return fail('Oda dolu.');
             if (message.type === 'reaction') return void (joined && session.onReaction(message.from, message.reaction));
             session.room = message.room;
@@ -332,6 +334,6 @@ export async function joinRoom (code: string, name: string, avatar: number, iden
         });
         connection.on('close', () => close('Oda Sahibi ayrıldı, Oda kapandı.'));
 
-        window.addEventListener('pagehide', () => peer.destroy());
+        window.addEventListener('pagehide', shutdown);
     });
 }

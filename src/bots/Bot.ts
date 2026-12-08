@@ -79,10 +79,7 @@ export class Bot {
         this.setStatus('Durduruldu');
     }
 
-    // Kendi isteğiyle ayrılır. leave() "Oda kapandı" haberini de tetiklediği için önce onu susturuyoruz
-    // (oyundaki ESC ile ayrılma da aynısını yapar).
     private leave () {
-        if (this.session) this.session.onClosed = () => {};
         this.session?.leave();
         this.session = null;
     }
