@@ -43,7 +43,7 @@ export class Pins extends MiniGame {
     }
 
     protected tick () {
-        this.rotation += this.spin * Math.min(this.game.loop.delta, 50) / 1000;
+        this.rotation += this.spin * this.dt;
         this.draw();
     }
 
@@ -120,7 +120,7 @@ export class LockDot extends MiniGame {
     }
 
     protected tick () {
-        this.angle += this.spin * Math.min(this.game.loop.delta, 50) / 1000;
+        this.angle += this.spin * this.dt;
         this.marker.setPosition(LOCK.x + Math.cos(this.angle) * LOCK.r, LOCK.y + Math.sin(this.angle) * LOCK.r);
         this.marker.rotation = this.angle;
     }
@@ -167,7 +167,7 @@ export class Tower extends MiniGame {
     protected tick () {
         if (!this.playing) return;   // yanlıştan sonraki kilitte blok da durur
         const speed = 420 + this.count * 35;
-        this.mover.x += this.direction * speed * Math.min(this.game.loop.delta, 50) / 1000;
+        this.mover.x += this.direction * speed * this.dt;
         if (this.mover.x > 874) this.direction = -1;
         if (this.mover.x < 150) this.direction = 1;
     }
@@ -400,7 +400,7 @@ export class ColorGate extends MiniGame {
     }
 
     protected tick () {
-        const dt = Math.min(this.game.loop.delta, 50) / 1000;
+        const dt = this.dt;
         this.rotation += this.spin * dt;
         this.ring.rotation = this.rotation;
 

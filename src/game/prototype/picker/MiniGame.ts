@@ -8,6 +8,7 @@
 import { GameObjects, Scene } from 'phaser';
 import { RESOLUTION } from '../../display';
 import { COUNTDOWN_MS } from '../online/MatchState';
+import { frameStepMs } from './frameStep';
 import { ACCENT, ALERT, box, enterScene, FADE_MS, GOOD, hex, HOVER, INK, label, leaveScene, MUTED, PANEL, seconds, timeBar, up } from '../online/ui';
 
 export const randomBelow = (n: number) => Math.floor(Math.random() * n);
@@ -72,6 +73,8 @@ export abstract class MiniGame extends Scene {
 
     private startedAt = 0;
     private finishedAt = 0;
+    private lastFrameAt = 0;
+    private frameMs = 0;
     private items: GameObjects.GameObject[] = [];   // oyunun ekrana koyduğu, temizlenecek nesneler
     private matchRun: MatchRun | null = null;       // null ise oyun menüden, tek başına açılmıştır
     private countdownEndsAt = 0;
@@ -224,6 +227,8 @@ export abstract class MiniGame extends Scene {
     }
 
     update () {
+        this.frameMs = frameStepMs(this.time.now, this.lastFrameAt);
+        this.lastFrameAt = this.time.now;
         if (this.leaving) return;
         const exit = this.matchRun?.exit();
         if (exit) return this.leave(exit);
@@ -258,11 +263,10 @@ export abstract class MiniGame extends Scene {
     protected get playing () { return this.phase === 'playing'; }
 
     /**
-     * Son kareden bu yana geçen süre (saniye). Hareketi kare hızından bağımsız yapmak için: konum += hız * dt.
-     * rawDelta: Phaser'ın yumuşatmadığı gerçek süre; kare hızı düşen bilgisayarda oyun ağır çekime girmesin.
-     * Sekme arka planda kalınca dev bir sıçrama olmasın diye üstten sınırlı.
+     * Son güncellemeden bu yana geçen süre (saniye). Hareketi kare hızından bağımsız yapmak için: konum += hız * dt.
+     * Nasıl ölçüldüğü ve neden üstten sınırlı olduğu: frameStepMs.
      */
-    protected get dt () { return Math.min(this.game.loop.rawDelta, 50) / 1000; }
+    protected get dt () { return this.frameMs / 1000; }
 
     /** Oyunun eklediği nesneyi kaydeder; clear() çağrılınca hepsi silinir. */
     protected track<T extends GameObjects.GameObject> (obj: T): T {
