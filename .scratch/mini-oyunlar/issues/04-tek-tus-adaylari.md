@@ -1,6 +1,6 @@
 # Tek ya da İki Tuşla Oynanan Yeni Mini Oyun Adayları
 
-Status: needs-triage
+Status: ready-for-human
 
 2013–2018 arasında mobilde tutan tek dokunuşluk oyunlardan esinlenen altı yeni Mini Oyun adayı. Altısı da seçim menüsünde oynanabilir prototip olarak duruyor (25–30); havuza girip girmeyecekleri, öncekiler gibi oynanarak karara bağlanacak.
 
@@ -34,3 +34,10 @@ Mini Oyunda başarısız olunmaz, yalnızca daha yavaş tamamlanır. Esin kaynak
 ## Comments
 
 Prototip kodu: `src/game/prototype/picker/onetap.ts`. Adaylar `games.ts` içinde `candidate` olarak işaretli: menüde görünürler ama Maçın Mini Oyun havuzuna girmezler. Kule'de blok 50 pikselden dar olmuyor. Hızlar ve hedef sayıları ilk tahmin; isabet, yanlış ve bitiş kuralları sınandı ama oyun hissi henüz oynanarak denenmedi.
+
+- 2026-12-08 — Güncel durum: altı aday da havuza alındı, `candidate` işareti kaldırıldı ve hepsi Maça giriyor (`5fec04d`). Yukarıdaki "havuza girip girmeyecekleri oynanarak karara bağlanacak" cümlesi eskidi.
+- Kapanan açık maddeler: **Köprü Kur**'un tuşu basılı tutma ihtiyacı çözüldü, iskelete `held` (basılı tuşlar) eklendi (`9dfa510`). **Kule**'nin alt genişlik sınırı var (50 piksel).
+- Hâlâ açık:
+  - **Kilit Noktası / Tam Zamanında** ve **Oduncu / Ok Dizisi** çakışmaları çözülmedi, dördü de havuzda. Yan yana oynayıp birini elemek ya da hepsini tutmak insan kararı.
+  - Aynı Etapta bütün Takımlara aynı dizi/hız gelmesi sorusu: ortak `rnd` yardımcısı `Math.random` kullanıyor, yani şu an her Oyuncuya farklı geliyor.
+  - Renk Kapısı'nın zıplama/yer çekimi hissi ve diğer hızlar oynanarak denenmedi.

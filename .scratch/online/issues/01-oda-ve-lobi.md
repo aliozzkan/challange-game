@@ -1,6 +1,6 @@
 # Oda ve Lobi
 
-Status: needs-triage
+Status: resolved
 
 Online katmanın ilk adımı: bir Oyuncu adını yazıp Oda kurar ve link alır, diğerleri linkle girer, herkes Lobide aynı Oyuncu listesini görür. Takım, Maç ve Mini Oyun bu adımda yok.
 
@@ -26,3 +26,6 @@ Prototip kodu: `prototype/oda-ve-lobi` dalı, `src/game/prototype/online/`.
 - Bağlantısı sessizce kopan Oyuncunun ne kadar sürede listeden düştüğü ölçülmedi.
 
 ## Comments
+
+- 2026-12-08 — Çözüldü: Oda, Lobi ve linkle katılma `main`'de (`prototype/oda-ve-lobi` dalı birleşti). Yan çıkan iki iş de yapıldı: sessizce kopan Oyuncu için Nabız (`15657f1`; 2 sn'de bir nabız, 8 sn sessizlikte düşürme) ve dolu Odada 13. Oyuncunun reddi (`MAX_PLAYERS = 12`, "Oda dolu.").
+- Yukarıdaki "Açık" maddeler yeni issue'lara taşındı: `03-gercek-ag-ve-sunucu.md` (iki bilgisayar, 12 kişi, TURN/sunucu, Nabız ölçümü) ve `04-oda-sifresi-ve-acik-liste.md`.

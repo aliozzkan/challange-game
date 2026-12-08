@@ -1,6 +1,6 @@
 # Takımlar ve Maç
 
-Status: needs-triage
+Status: resolved
 
 Online katmanın ikinci adımı: Oda Sahibi Lobide Takımları kurar, Hedef Sayıyı seçer ve Maçı başlatır. Takımlar Turlarda Etap Etap Mini Oyun oynar; Hedef Sayıya ilk ulaşan Takım kazanır.
 
@@ -38,3 +38,7 @@ Prototip kodu: `prototype/oda-ve-lobi` dalı, `src/game/prototype/online/`.
 - Oda Sahibi Etap sonuçlarına güveniyor: Oyuncunun Mini Oyunu gerçekten bitirdiği doğrulanmıyor.
 
 ## Comments
+
+- 2026-12-08 — Çözüldü: Takımlar, Maç, Tur, Etap ve Devir `main`'de (`MatchState.ts`). Kodda olanlar: Devir (`completeLeg`), kopan Oyuncunun Etabını bağlı Takım arkadaşının devralması (`playerLeft`), 4 Takıma kadar Maç (`MAX_TEAMS`), Stroop ve Hızlı Yazma'nın Maç havuzunda olması, yarış şeridi ve Etap içi ilerleme, bot Oyuncular (`bots.html`).
+- "Oda Sahibi Etap sonuçlarına güveniyor" maddesi yeni issue gerektirmiyor: bu risk `docs/adr/0001-oda-sahibinin-cihazi-maci-yonetir.md` içinde bilerek kabul edilmiş.
+- Kalan açık maddeler yeni issue'lara taşındı: `05-bos-kalan-takim.md`, `06-sayi-ve-sureler.md` ve `07-cok-oyunculu-deneme.md`.

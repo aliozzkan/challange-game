@@ -1,6 +1,6 @@
 # Mini Oyun Havuzu
 
-Status: needs-triage
+Status: ready-for-human
 
 24 Mini Oyun fikri tek bir seçim menüsünde oynanabilir prototip olarak denendi. Amaç, fikirleri kâğıt üzerinde değil oynayarak elemekti.
 
@@ -26,3 +26,10 @@ Prototip kodu: `prototype/mini-oyun-secimi` dalı, `src/game/prototype/picker/`.
 - Prototipte Karışık Harfler 4 saniye takılınca bir harf açıyor; bu ipucunun yeterli olup olmadığı denenmedi.
 
 ## Comments
+
+- 2026-12-08 — Güncel durum (koddan, `games.ts`): havuz artık **29 oyun**, yukarıdaki 24 sayısı eskidi.
+  - Elenenler (8): Sırayla Tıkla, Kaç Tane?, Kart Eşleştirme, Ne Değişti?, Sıradaki Hangisi?, Kelime mi Değil mi?, Yerine Sürükle, Noktaları Birleştir (`9dfa510`).
+  - Eklenenler: 6 tek tuş adayı (25–30, bkz. `04-tek-tus-adaylari.md`), 7 arcade oyunu (31–37: Uzay Nişancısı, Tuğla Kırma, Karşıya Geç, Kutu İtme, Kanat Çırp, Engelli Koşu, Yukarı Zıpla) ve Stroop (38) ile Hızlı Yazma (39).
+  - Menüdeki her oyun Maça da girer (`MATCH_GAMES = GAMES`); aday işareti kaldırıldı (`5fec04d`).
+- Hâlâ açık: soru sayıları ve süreler oynanarak ayarlanmadı (insan denemesi gerekiyor). Kural ile ekranın ayrılması yalnızca Stroop ve Hızlı Yazma'da yapıldı; diğer oyunlar hâlâ kural ve ekran bir arada (`MiniGame.ts` başlık notu). Karışık Harfler ipucu da denenmedi.
+- Durum `ready-for-human`: kalan iş oynayıp ayarlamak ve hangi oyunların kalacağına karar vermek.
