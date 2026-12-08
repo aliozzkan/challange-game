@@ -9,7 +9,7 @@ import { AREA_MID, AREA_W, AREA_X } from './matchLayout.ts';
 import { playerById, teamName, teamOf } from './roomLookup.ts';
 import { seconds } from '../../ui/format.ts';
 import { hex, MUTED, teamColor } from '../../ui/palette.ts';
-import { avatar, box, label } from '../../ui/widgets.ts';
+import { avatar, box, label, ORIGIN } from '../../ui/widgets.ts';
 
 const NEXT = { y: 420, size: 26 } as const;
 // Son Etabı bitirenin kutusu; x'ler AREA_X'ten.
@@ -29,8 +29,6 @@ const FINISHER = {
     timeY: 276,
     timeSize: 30
 } as const;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 export class RoundOverView implements StageView {
     readonly redrawsOnChange = false;
@@ -97,7 +95,7 @@ function drawFinisher(canvas: StageCanvas, match: MatchSnapshot, color: number) 
     canvas.keep(
         label(scene, AREA_X + FINISHER.titleX, FINISHER.titleY, 'Son Etabı bitiren', FINISHER.titleSize, {
             head: true,
-            origin: LEFT_MIDDLE,
+            origin: ORIGIN.leftMiddle,
             color: hex(MUTED)
         })
     );
@@ -108,11 +106,13 @@ function drawFinisher(canvas: StageCanvas, match: MatchSnapshot, color: number) 
     if (finisher) canvas.spots.set(finisher.id, { x: ax, y: FINISHER.avatarY - FINISHER.avatarSize / 2 });
     const textX = AREA_X + FINISHER.textX;
     const name = finisher?.name ?? '(ayrıldı)';
-    canvas.keep(label(scene, textX, FINISHER.nameY, name, FINISHER.nameSize, { head: true, origin: LEFT_MIDDLE }));
+    canvas.keep(
+        label(scene, textX, FINISHER.nameY, name, FINISHER.nameSize, { head: true, origin: ORIGIN.leftMiddle })
+    );
     if (last?.ms != null)
         canvas.keep(
             label(scene, textX, FINISHER.timeY, seconds(last.ms), FINISHER.timeSize, {
-                origin: LEFT_MIDDLE,
+                origin: ORIGIN.leftMiddle,
                 color: hex(MUTED)
             })
         );

@@ -12,7 +12,7 @@ import { playerById, teamName } from './roomLookup.ts';
 import { prepareArt } from '../../ui/art.ts';
 import { ACCENT, hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
 import { enterScene } from '../../ui/transitions.ts';
-import { avatar, floatReaction, label, soundButton } from '../../ui/widgets.ts';
+import { avatar, floatReaction, label, soundButton, MIDDLE, ORIGIN } from '../../ui/widgets.ts';
 import { HEIGHT, WIDTH } from '../../display.ts';
 
 /** Mini Oyun bunun altına sığdırılır. */
@@ -42,8 +42,6 @@ const LINE_H = 4;
 const STEP_DOT = 8;
 const FINISH_SIZE = 20;
 const OUT_ALPHA = 0.35;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 export class RaceStrip extends Scene {
     private session!: RoomSession;
@@ -81,7 +79,10 @@ export class RaceStrip extends Scene {
             }
         };
         // İzlenme sayacı: sayı değişince yalnızca yazı değişir; ses ve animasyon yok.
-        this.viewerCount = label(this, VIEWER_TEXT.x, 0, '', VIEWER_TEXT.size, { head: true, origin: LEFT_MIDDLE });
+        this.viewerCount = label(this, VIEWER_TEXT.x, 0, '', VIEWER_TEXT.size, {
+            head: true,
+            origin: ORIGIN.leftMiddle
+        });
         this.viewers = this.add.container(VIEWERS_X, MID_Y, [
             this.add.image(0, 0, 'eye').setOrigin(0, MIDDLE).setScale(EYE_SCALE),
             this.viewerCount
@@ -127,13 +128,13 @@ export class RaceStrip extends Scene {
         this.keep(
             label(this, HEADER.x, HEADER.roundY, `Tur ${match.round}`, HEADER.roundSize, {
                 head: true,
-                origin: LEFT_MIDDLE
+                origin: ORIGIN.leftMiddle
             })
         );
         this.keep(
             label(this, HEADER.x, HEADER.targetY, `Hedef ${match.targetScore} Sayı`, HEADER.targetSize, {
                 color: hex(MUTED),
-                origin: LEFT_MIDDLE
+                origin: ORIGIN.leftMiddle
             })
         );
 
@@ -153,7 +154,7 @@ export class RaceStrip extends Scene {
             // Kendi Takımı ▶ ile ve altın renkle; Sayı Takımın renginde.
             this.keep(
                 label(this, TEAM_X, y + 1, `${mine ? '▶ ' : ''}${name}`, textSize, {
-                    origin: LEFT_MIDDLE,
+                    origin: ORIGIN.leftMiddle,
                     color: hex(race.out ? MUTED : mine ? ACCENT : INK)
                 })
             );
@@ -186,7 +187,11 @@ export class RaceStrip extends Scene {
             this.keep(avatar(this, position, y, runner?.avatar ?? 0, icon, color).setAlpha(alpha));
         });
         this.keep(
-            label(this, FINISH_X, MID_Y, 'Bitiş', FINISH_SIZE, { head: true, color: hex(MUTED), origin: LEFT_MIDDLE })
+            label(this, FINISH_X, MID_Y, 'Bitiş', FINISH_SIZE, {
+                head: true,
+                color: hex(MUTED),
+                origin: ORIGIN.leftMiddle
+            })
         );
     }
 }

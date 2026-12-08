@@ -12,7 +12,7 @@ import { AREA_MID } from './matchLayout.ts';
 import { matchTeamIds, playerById, teamName } from './roomLookup.ts';
 import { podium } from './standings.ts';
 import { GOOD, hex, HOVER, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
-import { avatar, box, button, drawBox, label } from '../../ui/widgets.ts';
+import { avatar, box, button, drawBox, label, MIDDLE, ORIGIN } from '../../ui/widgets.ts';
 
 const FEEDBACK_AFTER_MS = 4000; // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
 // Sağ üst bandın üstüne binmesin diye sol altta, ses düğmesinin üstünde.
@@ -54,8 +54,6 @@ const KING = {
     nameX: 42,
     nameChars: 7
 } as const;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 export class MatchOverView implements StageView {
     readonly redrawsOnChange = false;
@@ -182,7 +180,7 @@ export class MatchOverView implements StageView {
         canvas.keep(scene.add.image(x + KING.crownX, y + KING.h / 2, 'crown').setScale(KING.crownScale));
         const titleY = y + KING.titleY;
         canvas.keep(
-            label(scene, x + KING.textX, titleY, 'Etap Kralı', KING.textSize, { head: true, origin: LEFT_MIDDLE })
+            label(scene, x + KING.textX, titleY, 'Etap Kralı', KING.textSize, { head: true, origin: ORIGIN.leftMiddle })
         );
         canvas.keep(
             label(scene, x + KING.w - KING.rightPad, titleY, `${king.firsts} birincilik`, KING.textSize, {
@@ -200,7 +198,7 @@ export class MatchOverView implements StageView {
             canvas.keep(avatar(scene, ax, avatarY, player?.avatar ?? 0, KING.avatarSize, teamColor(player?.teamId)));
             if (withNames) {
                 const name = short(player?.name ?? '(ayrıldı)', KING.nameChars);
-                canvas.keep(label(scene, px + KING.nameX, avatarY, name, KING.textSize, { origin: LEFT_MIDDLE }));
+                canvas.keep(label(scene, px + KING.nameX, avatarY, name, KING.textSize, { origin: ORIGIN.leftMiddle }));
             }
             if (player) canvas.spots.set(id, { x: ax, y: avatarY - KING.avatarSize / 2 });
         });

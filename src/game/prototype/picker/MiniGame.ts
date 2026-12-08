@@ -8,11 +8,12 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { WIDTH } from '../../display.ts';
-import { frameStepMs, MS_PER_SECOND } from './frameStep.ts';
+import { frameStepMs } from './frameStep.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 import { seconds, up } from '../../ui/format.ts';
 import { hex, PANEL } from '../../ui/palette.ts';
 import { enterScene } from '../../ui/transitions.ts';
-import { label } from '../../ui/widgets.ts';
+import { label, MIDDLE } from '../../ui/widgets.ts';
 import type { LegControls, LegHost, MatchRun } from './LegHost.ts';
 import { MatchLegHost } from './MatchLegHost.ts';
 import { StandaloneHost } from './StandaloneHost.ts';
@@ -22,7 +23,6 @@ import { SCREEN_BG, WHITE } from './colors.ts';
 export type { Card, MatchRun } from './LegHost.ts';
 
 const FONT = 'Arial Black';
-const CENTER = 0.5;
 const OUTLINE = { width: 2, alpha: 0.5 } as const;
 const HEADER = { margin: 40, y: 24, titleY: 100, size: 34 } as const;
 
@@ -233,7 +233,7 @@ export abstract class MiniGame extends Scene {
     }
 
     protected text(x: number, y: number, value: string, size: number, color = hex(WHITE)) {
-        return this.track(this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color }).setOrigin(CENTER));
+        return this.track(this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color }).setOrigin(MIDDLE));
     }
 
     protected rect(x: number, y: number, w: number, h: number, color: number) {

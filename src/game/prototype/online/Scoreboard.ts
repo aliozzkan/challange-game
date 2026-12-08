@@ -7,7 +7,7 @@ import type { RoomSnapshot } from './RoomState.ts';
 import { isTeamOut, matchTeamIds, teamName, teamOf } from './roomLookup.ts';
 import { standings } from './standings.ts';
 import { ACCENT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
-import { avatar, drawBox, label, type Spot } from '../../ui/widgets.ts';
+import { avatar, drawBox, label, type Spot, MIDDLE, ORIGIN } from '../../ui/widgets.ts';
 
 const ROW_GAP = 8;
 const MIN_ROW_HEIGHT = 70; // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk
@@ -36,9 +36,6 @@ const ROW = {
 const OUT_ALPHA = 0.45;
 // Turu alan Takımın satırında beliren "+Sayı".
 const ROUND_POINTS = { right: 80, size: 34, depth: 30, rise: 40 } as const;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
-const RIGHT_MIDDLE: [number, number] = [1, MIDDLE];
 
 export type ScoreboardOptions = {
     rowHeight?: number;
@@ -97,7 +94,9 @@ export function scoreboard(
     const barWidth = w - 2 * ROW.padX;
     const rowY = (index: number) => y + HEADER.h + index * (rowHeight + ROW_GAP);
 
-    objects.push(label(scene, x, y + HEADER.titleY, 'Skor Tablosu', HEADER.size, { head: true, origin: LEFT_MIDDLE }));
+    objects.push(
+        label(scene, x, y + HEADER.titleY, 'Skor Tablosu', HEADER.size, { head: true, origin: ORIGIN.leftMiddle })
+    );
 
     const rows: Row[] = standings(start, ids).map((teamId, index) => {
         const color = teamColor(teamId);
@@ -108,24 +107,24 @@ export function scoreboard(
         const rankText = `${rankOf(start, ids, teamId)}.`;
         const rank = label(scene, ROW.padX, ROW.firstLineY, rankText, ROW.rankSize, {
             head: true,
-            origin: LEFT_MIDDLE
+            origin: ORIGIN.leftMiddle
         });
         const swatch = scene.add
             .rectangle(ROW.swatchX, ROW.firstLineY, ROW.swatchSize, ROW.swatchSize, color)
             .setStrokeStyle(ROW.swatchLine, INK);
         const title = label(scene, ROW.nameX, ROW.nameY, `${mine ? '▶ ' : ''}${name}`, ROW.nameSize, {
             head: true,
-            origin: LEFT_MIDDLE,
+            origin: ORIGIN.leftMiddle,
             color: hex(mine ? ACCENT : INK)
         });
         const right = w - ROW.padX;
         const score = label(scene, right, ROW.firstLineY, `${start[teamId]}/${target}`, ROW.scoreSize, {
             head: true,
-            origin: RIGHT_MIDDLE,
+            origin: ORIGIN.rightMiddle,
             color: hex(color)
         });
         const gap = label(scene, right, ROW.secondLineY, out ? 'ELENDİ' : gapText(start, ids, teamId), ROW.gapSize, {
-            origin: RIGHT_MIDDLE,
+            origin: ORIGIN.rightMiddle,
             color: hex(MUTED)
         });
         const barY = rowHeight - ROW.barBottom;

@@ -11,6 +11,7 @@ import { legToPlayNow, type LegToPlay } from '../game/prototype/online/legs.ts';
 import { REACTIONS } from '../game/prototype/online/reactions.ts';
 import { randomBelow } from '../game/random.ts';
 import { BOT_DEVICE_PREFIX } from '../shared/measure.ts';
+import { MS_PER_SECOND } from '../game/time.ts';
 
 export type BotOptions = {
     /** Bir Etabı en az bu kadar saniyede bitirir. */
@@ -27,7 +28,6 @@ const REACT_CHANCE = 0.5;
 const REACT_DELAY_MS = { min: 500, max: 2500 };
 const DROP_AT_LEG_FRACTION = { min: 0.2, max: 0.8 };
 const MAX_PROGRESS = 0.99;
-const SECOND_MS = 1000;
 const PERCENT = 100;
 
 const randomBetween = ({ min, max }: { min: number; max: number }) => min + Math.random() * (max - min);
@@ -139,10 +139,12 @@ export class Bot {
 
     private playLeg({ token, race: { leg }, gameKey: game }: LegToPlay) {
         const { minSeconds, maxSeconds, flakiness } = this.options;
-        const duration = randomBetween({ min: minSeconds, max: Math.max(minSeconds, maxSeconds) }) * SECOND_MS;
+        const duration = randomBetween({ min: minSeconds, max: Math.max(minSeconds, maxSeconds) }) * MS_PER_SECOND;
         const startedAt = Date.now();
         this.playingLeg = token;
-        this.log(`${this.name}: ${leg + 1}. Etap (${game}) başladı, ~${(duration / SECOND_MS).toFixed(1)} sn sürecek.`);
+        this.log(
+            `${this.name}: ${leg + 1}. Etap (${game}) başladı, ~${(duration / MS_PER_SECOND).toFixed(1)} sn sürecek.`
+        );
 
         this.ticker = setInterval(() => {
             const fraction = Math.min(MAX_PROGRESS, (Date.now() - startedAt) / duration);
@@ -178,7 +180,7 @@ export class Bot {
         this.setStatus(`Koptu (${Math.round(wait)} sn sonra döner)`);
         setTimeout(() => {
             if (!this.stopped) void this.join(this.code);
-        }, wait * SECOND_MS);
+        }, wait * MS_PER_SECOND);
     }
 
     private cancelLeg() {

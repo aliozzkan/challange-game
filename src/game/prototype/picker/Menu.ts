@@ -5,6 +5,7 @@ import { WIDTH } from '../../display.ts';
 import { hex } from '../../ui/palette.ts';
 import { BOX, HINT, SCREEN_BG, WHITE } from './colors.ts';
 import { GAMES } from './games.ts';
+import { MIDDLE } from '../../ui/widgets.ts';
 
 const ROWS_PER_COLUMN = 15;
 const ROW = { w: 320, h: 35, textInset: 12, textSize: 20 } as const;
@@ -16,7 +17,6 @@ const ROW_PITCH = 41;
 const TITLE = { y: 50, size: 34 } as const;
 const FOOTER = { y: 745, size: 18 } as const;
 const ROW_HOVER = 0x4d566b;
-const CENTER = 0.5;
 
 export class Menu extends Scene {
     constructor() {
@@ -31,7 +31,7 @@ export class Menu extends Scene {
                 fontSize: TITLE.size,
                 color: hex(WHITE)
             })
-            .setOrigin(CENTER);
+            .setOrigin(MIDDLE);
 
         GAMES.forEach((game, i) => {
             const x = FIRST_COLUMN_X + Math.floor(i / ROWS_PER_COLUMN) * COLUMN_W;
@@ -43,7 +43,7 @@ export class Menu extends Scene {
                     fontSize: ROW.textSize,
                     color: hex(WHITE)
                 })
-                .setOrigin(0, CENTER);
+                .setOrigin(0, MIDDLE);
 
             row.on('pointerover', () => row.setFillStyle(ROW_HOVER));
             row.on('pointerout', () => row.setFillStyle(BOX));
@@ -57,7 +57,7 @@ export class Menu extends Scene {
                 fontSize: FOOTER.size,
                 color: hex(HINT)
             })
-            .setOrigin(CENTER);
+            .setOrigin(MIDDLE);
 
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') this.scene.start('Home');

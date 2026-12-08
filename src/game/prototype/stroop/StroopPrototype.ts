@@ -5,16 +5,16 @@
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../display.ts';
 import { hex } from '../../ui/palette.ts';
-import { BOX, HINT } from '../picker/colors.ts';
+import { BOX, HINT, PAINTS } from '../picker/colors.ts';
 import { MiniGame } from '../picker/MiniGame.ts';
 import { STROOP_COLORS, StroopColor, StroopRules } from './StroopRules.ts';
 
 // Her renk adının ekrandaki karşılığı.
 const INK: Record<StroopColor, string> = {
-    KIRMIZI: '#e53935',
-    MAVİ: '#1e88e5',
-    YEŞİL: '#43a047',
-    SARI: '#fdd835'
+    KIRMIZI: hex(PAINTS.red),
+    MAVİ: hex(PAINTS.blue),
+    YEŞİL: hex(PAINTS.green),
+    SARI: hex(PAINTS.yellow)
 };
 
 const WRONG_PENALTY_MS = 1000; // yanlış cevapta butonların kilitli kaldığı süre

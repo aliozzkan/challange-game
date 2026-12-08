@@ -1,16 +1,15 @@
 // PROTOTİP: Menüden tek başına açılan Mini Oyun: hazır kartı, BOŞLUK ile (yeniden) başlatma, ESC ile menü.
 
 import { Scene } from 'phaser';
-import { HEIGHT, WIDTH } from '../../display.ts';
+import { HEIGHT, MARGIN_BOTTOM, WIDTH } from '../../display.ts';
 import { seconds } from '../../ui/format.ts';
 import { hex, MUTED } from '../../ui/palette.ts';
-import { label } from '../../ui/widgets.ts';
+import { label, MIDDLE } from '../../ui/widgets.ts';
 import { LegCards } from './LegCards.ts';
 import type { LegControls, LegHost, RunResult } from './LegHost.ts';
 import { startsRun } from './legStart.ts';
 
-const MENU_HINT = { bottomMargin: 16, size: 20 } as const;
-const CENTER = 0.5;
+const MENU_HINT_SIZE = 20;
 
 export class StandaloneHost implements LegHost {
     private cards!: LegCards;
@@ -24,9 +23,9 @@ export class StandaloneHost implements LegHost {
 
     onCreate() {
         this.cards = new LegCards(this.scene, this.controls.title, this.controls.help);
-        label(this.scene, WIDTH / 2, HEIGHT - MENU_HINT.bottomMargin, 'ESC: menü', MENU_HINT.size, {
+        label(this.scene, WIDTH / 2, HEIGHT - MARGIN_BOTTOM, 'ESC: menü', MENU_HINT_SIZE, {
             color: hex(MUTED),
-            origin: [CENTER, 1]
+            origin: [MIDDLE, 1]
         });
         const handleKeyDown = (event: KeyboardEvent) => this.keyDown(event);
         window.addEventListener('keydown', handleKeyDown);

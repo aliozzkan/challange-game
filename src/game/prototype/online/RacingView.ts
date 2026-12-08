@@ -14,7 +14,7 @@ import { statusBand } from './matchText.ts';
 import { AREA_MID, racingLayout, type RacingLayout } from './matchLayout.ts';
 import { playerById, teamName } from './roomLookup.ts';
 import { GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
-import { avatar, drawBox, label, medal } from '../../ui/widgets.ts';
+import { avatar, drawBox, label, medal, ORIGIN } from '../../ui/widgets.ts';
 import { HEIGHT } from '../../display.ts';
 
 const GO_DEPTH = 50; // görünümün üstünde; pano yenilense de yarıda kalmaz
@@ -23,8 +23,6 @@ const FINISH_SQUARE = 8;
 const COLUMN_INSET = 4; // sütun çerçevesinin kalınlığı
 const TEAM_NAME = { maxSize: 22, widthPerSize: 7 } as const;
 const FADED_ALPHA = 0.4;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 // Etap hücresi. x'ler sütunun solundan, y'ler hücrenin dikey ortasından.
 const LEG = {
     insetX: 8,
@@ -184,13 +182,13 @@ export class RacingView implements StageView {
         const textX = ax + size / 2 + LEG.textGap;
         parts.push(
             label(scene, textX, cy + LEG.nameY, short(player?.name ?? '(ayrıldı)', chars), LEG.nameSize, {
-                origin: LEFT_MIDDLE,
+                origin: ORIGIN.leftMiddle,
                 color: hex(current || done ? INK : MUTED)
             })
         );
         parts.push(
             label(scene, textX, cy + LEG.gameY, short(gameName(match.games[leg]), chars + 2), LEG.gameSize, {
-                origin: LEFT_MIDDLE,
+                origin: ORIGIN.leftMiddle,
                 color: hex(MUTED)
             })
         );

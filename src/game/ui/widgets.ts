@@ -7,12 +7,14 @@ import { isMuted, setMuted } from '../prototype/online/sound.ts';
 import { up } from './format.ts';
 import { ACCENT, BODY, DIM, GOLD, HEAD, hex, HOVER, INK, MUTED, PANEL, TRACK } from './palette.ts';
 
-const MIDDLE = 0.5;
+/** Yazının ya da kutunun ortası (Phaser origin). */
+export const MIDDLE = 0.5;
 /** Yazının hangi noktasının (x, y)'de durduğu. */
-export const ORIGIN: Record<'center' | 'bottomCenter' | 'leftMiddle', [number, number]> = {
+export const ORIGIN: Record<'center' | 'bottomCenter' | 'leftMiddle' | 'rightMiddle', [number, number]> = {
     center: [MIDDLE, MIDDLE],
     bottomCenter: [MIDDLE, 1],
-    leftMiddle: [0, MIDDLE]
+    leftMiddle: [0, MIDDLE],
+    rightMiddle: [1, MIDDLE]
 };
 /** Köşe düğmelerinin (ses, Geri Bildirim) derinliği: ekranın bütün parçalarının üstünde. */
 export const CORNER_DEPTH = 40;

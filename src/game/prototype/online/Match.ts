@@ -36,13 +36,11 @@ import { prepareArt } from '../../ui/art.ts';
 import { up } from '../../ui/format.ts';
 import { hex, MUTED } from '../../ui/palette.ts';
 import { enterScene, isLeaving, leaveScene, slideIn } from '../../ui/transitions.ts';
-import { floatReaction, label } from '../../ui/widgets.ts';
+import { floatReaction, label, ORIGIN } from '../../ui/widgets.ts';
 
 const FEED_OPEN_W = 300; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesi
 const ROUND_TEXT = { x: 24, y: 34, size: 40 } as const;
 const TARGET_TEXT = { x: 26, y: 70, size: 22 } as const;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 const REACTION_ABOVE_AVATAR = 8;
 const REACTION_SCALE = { onAvatar: 3, elsewhere: 4 } as const;
 // Ekranda Avatarı olmayanın (ör. İzleyici) Tepkisi sağ altta bu aralıkta rastgele bir yerden uçar.
@@ -92,11 +90,11 @@ export class Match extends Scene {
 
         this.roundText = label(this, ROUND_TEXT.x, ROUND_TEXT.y, '', ROUND_TEXT.size, {
             title: true,
-            origin: LEFT_MIDDLE
+            origin: ORIGIN.leftMiddle
         });
         this.targetText = label(this, TARGET_TEXT.x, TARGET_TEXT.y, '', TARGET_TEXT.size, {
             color: hex(MUTED),
-            origin: LEFT_MIDDLE
+            origin: ORIGIN.leftMiddle
         });
         this.canvas = new StageCanvas(this, this.session);
         this.views = this.createViews();

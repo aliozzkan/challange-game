@@ -14,7 +14,8 @@ import { AREA_MID, AREA_W, AREA_X } from './matchLayout.ts';
 import { playerById, teamName } from './roomLookup.ts';
 import { play } from './sound.ts';
 import { ACCENT, ALERT, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
-import { avatar, box, drawBox, label } from '../../ui/widgets.ts';
+import { avatar, box, drawBox, label, ORIGIN } from '../../ui/widgets.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 
 const NAME_WIDTH = 150;
 const TOP = 96;
@@ -47,10 +48,7 @@ const LEG_CELL = {
 const RULES = { top: 556, h: 76, padding: 20, size: 22 } as const;
 const COUNTDOWN_FROM = 3;
 const COUNT_TEXT = { y: 340, size: 200 } as const;
-const MS_PER_SECOND = 1000;
 const FADED_ALPHA = 0.4;
-const MIDDLE = 0.5;
-const LEFT_MIDDLE: [number, number] = [0, MIDDLE];
 
 /** Satırların ölçüleri: Etap sütununun genişliği ve satır yüksekliği. */
 type Grid = { cellWidth: number; rowHeight: number };
@@ -138,7 +136,7 @@ export class RoundIntroView implements StageView {
                 ROW.textSize,
                 {
                     head: true,
-                    origin: LEFT_MIDDLE,
+                    origin: ORIGIN.leftMiddle,
                     color: hex(mine ? ACCENT : INK)
                 }
             )
@@ -151,7 +149,7 @@ export class RoundIntroView implements StageView {
                 race.out ? 'elendi' : `${match.scores[race.teamId]} Sayı`,
                 ROW.textSize,
                 {
-                    origin: LEFT_MIDDLE,
+                    origin: ORIGIN.leftMiddle,
                     color: hex(MUTED)
                 }
             )

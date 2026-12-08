@@ -1,6 +1,6 @@
 // PROTOTİP: Mini Oyunun ne zaman başladığına dair kurallar; Phaser'sız, test edilir.
 
-import { MS_PER_SECOND } from './frameStep.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 
 /** count: kural kartında kalan saniye gösterilir. wait: kart yok, ekran açılıyor. start: oyun şimdi başlar. */
 export type CountdownStep = { kind: 'count'; secondsLeft: number } | { kind: 'wait' } | { kind: 'start' };

@@ -6,13 +6,12 @@ import type { Ms } from './domain.ts';
 import { AREA_W, AREA_X, BAR_Y } from './matchLayout.ts';
 import { up } from '../../ui/format.ts';
 import { hex, INK, MUTED, TRACK } from '../../ui/palette.ts';
-import { label } from '../../ui/widgets.ts';
+import { label, MIDDLE } from '../../ui/widgets.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 
 const BAR_H = 10;
 const TEXT_ABOVE = 16;
 const FONT = { title: 20, left: 24 } as const;
-const MIDDLE = 0.5;
-const MS_PER_SECOND = 1000;
 
 /** Görünümün çubuğu: etiket ve çubuğun dolu hâline karşılık gelen süre. */
 export type BreakSpec = { label: string; total: Ms };

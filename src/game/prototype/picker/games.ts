@@ -1,6 +1,6 @@
 // PROTOTİP: Denenecek bütün Mini Oyunların listesi. Menü de oyun ayarları da buradan okur.
 
-import { MS_PER_SECOND } from './frameStep.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 import type { MiniGame, MiniGameInfo } from './MiniGame.ts';
 import { STROOP_TARGET_CORRECT } from '../stroop/StroopRules.ts';
 import { StroopPrototype } from '../stroop/StroopPrototype.ts';

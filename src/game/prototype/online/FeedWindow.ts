@@ -21,7 +21,7 @@ import type { Player } from './RoomState.ts';
 import { isTeamOut, playerById, teamOf } from './roomLookup.ts';
 import { up } from '../../ui/format.ts';
 import { hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
-import { avatar, button, drawBox, label } from '../../ui/widgets.ts';
+import { avatar, button, drawBox, label, MIDDLE } from '../../ui/widgets.ts';
 import { HEIGHT, WIDTH } from '../../display.ts';
 import { BOX, SCREEN_BG } from '../picker/colors.ts';
 
@@ -57,7 +57,6 @@ const FALLBACK = {
     waitBottom: 14,
     waitSize: 16
 } as const;
-const MIDDLE = 0.5;
 
 // Pencereye verilen alanın içinde görüntünün oranını koruyarak sığan pencere (ortalanmış).
 function fitFeed(area: Rect): Rect {

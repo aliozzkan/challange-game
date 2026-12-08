@@ -13,9 +13,9 @@ export default defineConfig(
         plugins: { '@typescript-eslint': tseslint.plugin, sonarjs, 'import': importX },
         linterOptions: { reportUnusedDisableDirectives: 'error' },
         rules: {
-            // İsimler 5. Mevcut ihlaller issue 27'de giderilene kadar uyarı.
+            // İsimler 5.
             '@typescript-eslint/no-magic-numbers': [
-                'warn',
+                'error',
                 {
                     ignore: [0, 1, -1, 2],
                     ignoreEnums: true,

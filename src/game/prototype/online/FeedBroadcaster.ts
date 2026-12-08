@@ -11,6 +11,7 @@ import { HEIGHT, WIDTH } from '../../display.ts';
 import { mayAsk, mayWatch } from './feed.ts';
 import { FEED_MARK, isFeedConnection, LINGER_MS, WATCH, type FeedLink } from './feedLink.ts';
 import { isRunning } from './legs.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 
 /** Görüntünün genişliği (piksel): oyun alanının yarısı. */
 export const FEED_WIDTH = WIDTH / 2;
@@ -18,7 +19,6 @@ const FPS = 15;
 const SLOW_FPS = 8; // oynayanın oyunu SLOW_GAME_FPS'in altına düşerse görüntü seyrekleşir
 const SLOW_GAME_FPS = 40;
 const MAX_BITRATE = 600_000; // izleyen Oyuncu başına; denemede ~250 kbps yetti
-const MS_PER_SECOND = 1000;
 
 type FeedSource = { stream: MediaStream; stop: () => void };
 

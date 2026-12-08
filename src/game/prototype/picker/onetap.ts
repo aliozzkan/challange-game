@@ -6,7 +6,7 @@ import { GameObjects } from 'phaser';
 import { WIDTH } from '../../display.ts';
 import { pick, randomBelow, shuffle } from '../../random.ts';
 import { BOX, GREEN, PAINTS, WHITE, YELLOW } from './colors.ts';
-import { MS_PER_SECOND } from './frameStep.ts';
+import { MS_PER_SECOND } from '../../time.ts';
 import { LOCK_MS, MiniGame } from './MiniGame.ts';
 import { RoundGame } from './RoundGame.ts';
 import {
