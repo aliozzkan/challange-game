@@ -4,19 +4,25 @@
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
 import { GameObjects } from 'phaser';
+import { WIDTH } from '../../display.ts';
 import { clamp, FIELD, overlaps, type Box } from '../arcade/geometry.ts';
-import { MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { RED, WHITE, YELLOW } from '../picker/colors.ts';
+import { MiniGame } from '../picker/MiniGame.ts';
 
 const SHIP_Y = 680;
 const SHIP_W = 70;
+const SHIP_H = 26;
 const SHIP_SPEED = 460; // piksel/saniye
 const BULLET_W = 6;
 const BULLET_H = 22;
 const BULLET_SPEED = 780;
 const TARGET_W = 56;
 const TARGET_H = 36;
-export const TARGETS_TO_HIT = 10;
+// Dizilim sabit: aynı Etapta bütün Takımlar aynı şeyi görür.
+const TARGET_GRID = { rows: 2, perRow: 5, top: 220, rowStep: 90, colStep: 120 } as const;
+export const TARGETS_TO_HIT = TARGET_GRID.rows * TARGET_GRID.perRow;
 const SWING = 150; // hedeflerin sağa sola salınım genişliği
+const SWING_SPEED = 1.7; // radyan/saniye
 
 // home: salınımın ortası. row: 0 ya da 1; iki sıra birbirine zıt yönde salınır.
 type Target = { home: number; row: number; box: Box; body: GameObjects.Rectangle };
@@ -31,27 +37,28 @@ export class ShooterPrototype extends MiniGame {
     private shipBody!: GameObjects.Rectangle;
 
     protected begin() {
-        this.shipX = 512;
+        this.shipX = WIDTH / 2;
         this.hits = 0;
         this.elapsed = 0;
         this.bullet = null;
         this.progress(0, TARGETS_TO_HIT);
 
-        // 2 sıra × 5 hedef. Dizilim sabit: aynı Etapta bütün Takımlar aynı şeyi görür.
+        const { perRow, top, rowStep, colStep } = TARGET_GRID;
         this.targets = Array.from({ length: TARGETS_TO_HIT }, (_, i) => {
-            const row = Math.floor(i / 5);
-            const box = { x: 0, y: 220 + row * 90, halfW: TARGET_W / 2, halfH: TARGET_H / 2 };
-            const body = this.rect(box.x, box.y, TARGET_W, TARGET_H, 0xe57373);
-            return { home: 272 + (i % 5) * 120, row, box, body };
+            const row = Math.floor(i / perRow);
+            const col = i % perRow;
+            const box = { x: 0, y: top + row * rowStep, halfW: TARGET_W / 2, halfH: TARGET_H / 2 };
+            const body = this.rect(box.x, box.y, TARGET_W, TARGET_H, RED);
+            return { home: WIDTH / 2 + (col - (perRow - 1) / 2) * colStep, row, box, body };
         });
-        this.shipBody = this.rect(this.shipX, SHIP_Y, SHIP_W, 26, YELLOW);
+        this.shipBody = this.rect(this.shipX, SHIP_Y, SHIP_W, SHIP_H, YELLOW);
         this.swingTargets();
         this.render();
     }
 
     private swingTargets() {
         this.targets.forEach(target => {
-            const phase = this.elapsed * 1.7 + target.row * Math.PI;
+            const phase = this.elapsed * SWING_SPEED + target.row * Math.PI;
             target.box.x = target.home + Math.sin(phase) * SWING;
         });
     }
@@ -78,8 +85,9 @@ export class ShooterPrototype extends MiniGame {
     }
 
     private fire() {
-        const box = { x: this.shipX, y: SHIP_Y - 24, halfW: BULLET_W / 2, halfH: BULLET_H / 2 };
-        this.bullet = { box, body: this.rect(box.x, box.y, BULLET_W, BULLET_H, 0xffffff) };
+        const y = SHIP_Y - SHIP_H / 2 - BULLET_H / 2; // geminin üstüne oturur
+        const box = { x: this.shipX, y, halfW: BULLET_W / 2, halfH: BULLET_H / 2 };
+        this.bullet = { box, body: this.rect(box.x, box.y, BULLET_W, BULLET_H, WHITE) };
     }
 
     /** @returns bütün hedefler vuruldu mu */

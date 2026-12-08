@@ -3,9 +3,10 @@
 // Başarısız olmak yok: top düşerse kısa bir kilitten sonra raketin üstünden yeniden çıkar.
 // Kural ve çizim bilerek aynı dosyada; oyun seçilirse Stroop'taki gibi ayrı bir Rules dosyasına ayrılır.
 
-import { GameObjects } from 'phaser';
+import { GameObjects, Math as PhaserMath } from 'phaser';
 import { clamp, FIELD, overlaps, type Box } from '../arcade/geometry.ts';
-import { MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { BLUE, RED, WHITE, YELLOW } from '../picker/colors.ts';
+import { MiniGame } from '../picker/MiniGame.ts';
 
 const PADDLE_Y = 690;
 const PADDLE_W = 130;
@@ -13,12 +14,23 @@ const PADDLE_H = 18;
 const PADDLE_SPEED = 620;
 const BALL_R = 9;
 const BALL_SPEED = 540;
+const BALL_START_ABOVE_PADDLE = 30;
+// Top raketin üstünden, dik yukarıya göre bu kadar sağa eğik çıkar (1: en fazla eğim).
+const BALL_START_AIM = 0.35;
+const MAX_TILT_DEGREES = 60;
 const BRICK_W = 140;
 const BRICK_H = 30;
 export const BRICKS_TO_BREAK = 8;
 const BALL_LOST_Y = 745;
 const BALL_LOST_LOCK_MS = 600;
-const ROW_COLORS = [0xe57373, 0xffb74d, 0x64b5f6];
+const ORANGE = 0xffb74d;
+const ROW_COLORS = [RED, ORANGE, BLUE];
+const BRICK_COLS = 6;
+const BRICK_STEP_X = (FIELD.right - FIELD.left) / BRICK_COLS;
+const BRICK_STEP_Y = 42;
+const BRICK_TOP = 210;
+const FIELD_BOTTOM = 740;
+const BORDER_ALPHA = 0.25;
 
 type Ball = { x: number; y: number; vx: number; vy: number };
 type Brick = { box: Box; body: GameObjects.Rectangle };
@@ -33,26 +45,34 @@ export class BreakoutPrototype extends MiniGame {
 
     protected begin() {
         this.broken = 0;
-        this.paddleX = 512;
+        this.paddleX = (FIELD.left + FIELD.right) / 2;
         this.progress(0, BRICKS_TO_BREAK);
 
         this.drawFieldBorder();
 
         this.bricks = [];
-        for (let row = 0; row < 3; row++) {
-            for (let col = 0; col < 6; col++) {
-                const box = { x: 137 + col * 150, y: 210 + row * 42, halfW: BRICK_W / 2, halfH: BRICK_H / 2 };
+        for (let row = 0; row < ROW_COLORS.length; row++) {
+            for (let col = 0; col < BRICK_COLS; col++) {
+                const box = {
+                    x: FIELD.left + BRICK_STEP_X / 2 + col * BRICK_STEP_X,
+                    y: BRICK_TOP + row * BRICK_STEP_Y,
+                    halfW: BRICK_W / 2,
+                    halfH: BRICK_H / 2
+                };
                 this.bricks.push({ box, body: this.rect(box.x, box.y, BRICK_W, BRICK_H, ROW_COLORS[row]) });
             }
         }
         this.paddleBody = this.rect(this.paddleX, PADDLE_Y, PADDLE_W, PADDLE_H, YELLOW);
-        this.ballBody = this.circle(0, 0, BALL_R, 0xffffff);
+        this.ballBody = this.circle(0, 0, BALL_R, WHITE);
         this.resetBall();
         this.render();
     }
 
     private drawFieldBorder() {
-        this.track(this.add.rectangle(512, 445, FIELD.right - FIELD.left, 590).setStrokeStyle(2, 0xffffff, 0.25));
+        const x = (FIELD.left + FIELD.right) / 2;
+        const y = (FIELD.top + FIELD_BOTTOM) / 2;
+        const border = this.add.rectangle(x, y, FIELD.right - FIELD.left, FIELD_BOTTOM - FIELD.top);
+        this.track(border.setStrokeStyle(2, WHITE, BORDER_ALPHA));
     }
 
     private render() {
@@ -60,16 +80,15 @@ export class BreakoutPrototype extends MiniGame {
         this.ballBody.setPosition(this.ball.x, this.ball.y);
     }
 
-    // Top raketin üstünden, hafif sağa eğik çıkar.
     private resetBall() {
         this.ball.x = this.paddleX;
-        this.ball.y = PADDLE_Y - 30;
-        this.aim(0.35);
+        this.ball.y = PADDLE_Y - BALL_START_ABOVE_PADDLE;
+        this.aim(BALL_START_AIM);
     }
 
-    // offset: -1 (tam sola) … 0 (dik yukarı) … 1 (tam sağa). En fazla 60 derece yatırır.
+    // offset: -1 (tam sola) … 0 (dik yukarı) … 1 (tam sağa).
     private aim(offset: number) {
-        const angle = offset * (Math.PI / 3);
+        const angle = offset * PhaserMath.DegToRad(MAX_TILT_DEGREES);
         this.ball.vx = BALL_SPEED * Math.sin(angle);
         this.ball.vy = -BALL_SPEED * Math.cos(angle);
     }

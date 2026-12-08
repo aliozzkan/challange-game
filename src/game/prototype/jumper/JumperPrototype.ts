@@ -5,7 +5,8 @@
 
 import { GameObjects } from 'phaser';
 import { FIELD } from '../arcade/geometry.ts';
-import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from '../picker/MiniGame.ts';
+import { BOX, GREEN, YELLOW } from '../picker/colors.ts';
+import { LOCK_MS, MiniGame } from '../picker/MiniGame.ts';
 
 const GRAVITY = 1800;
 const JUMP = -840; // platforma değince verilen yukarı hız (yaklaşık 195 piksel yükselir)
@@ -13,15 +14,38 @@ const MOVE_SPEED = 430;
 const PLATFORM_W = 110;
 const PLATFORM_H = 18;
 const PLAYER_SIZE = 36;
+const PLAYER_DEPTH = 5;
 // Karakterin ortası platformun kenarından en çok bu kadar dışarıdayken basabilir; yarı boyundan (18) az, yani
 // platformun ucuna yalnızca köşesiyle değen düşer.
 const LANDING_REACH = 14;
 const STEP = 135; // iki platform arası yükseklik
-const HUD_BOTTOM = 140; // bunun üstünde kalan nesneler gizlenir, süre ve başlıkla karışmasın
+const FIRST_PLATFORM_Y = 660;
 
-// Aşağıdan yukarıya platformların yatay konumu. Sonuncusu hedef.
-const PLATFORM_XS = [512, 380, 620, 800, 560, 300, 150, 420, 680, 860, 600, 340, 520, 760, 512];
-const GOAL = PLATFORM_XS.length - 1;
+// Ekrandaki y konumları.
+const HUD_BOTTOM = 140; // bunun üstünde kalan nesneler gizlenir, süre ve başlıkla karışmasın
+const RESPAWN_PLATFORM_Y = 560; // karakter yeniden başlarken altındaki platform
+const CAMERA_FOLLOW_Y = 380; // karakter bundan yukarı çıkınca kamera da yukarı kayar
+const FALL_Y = 800; // karakter bundan aşağı inince düşmüş sayılır
+
+// Aşağıdan yukarıya platformlar. Sonuncusu hedef.
+const PLATFORMS = [
+    { x: 512 },
+    { x: 380 },
+    { x: 620 },
+    { x: 800 },
+    { x: 560 },
+    { x: 300 },
+    { x: 150 },
+    { x: 420 },
+    { x: 680 },
+    { x: 860 },
+    { x: 600 },
+    { x: 340 },
+    { x: 520 },
+    { x: 760 },
+    { x: 512 }
+];
+const GOAL = PLATFORMS.length - 1;
 
 export class JumperPrototype extends MiniGame {
     private player!: GameObjects.Rectangle;
@@ -35,11 +59,11 @@ export class JumperPrototype extends MiniGame {
     protected begin() {
         this.best = 0;
         this.progress(0, GOAL);
-        this.platforms = PLATFORM_XS.map((x, i) => {
-            const y = 660 - i * STEP;
+        this.platforms = PLATFORMS.map(({ x }, i) => {
+            const y = FIRST_PLATFORM_Y - i * STEP;
             return { x, y, body: this.rect(x, y, PLATFORM_W, PLATFORM_H, i === GOAL ? GREEN : BOX) };
         });
-        this.player = this.rect(0, 0, PLAYER_SIZE, PLAYER_SIZE, YELLOW).setDepth(5);
+        this.player = this.rect(0, 0, PLAYER_SIZE, PLAYER_SIZE, YELLOW).setDepth(PLAYER_DEPTH);
         this.respawn();
         this.render();
     }
@@ -50,7 +74,7 @@ export class JumperPrototype extends MiniGame {
         this.x = platform.x;
         this.y = platform.y - PLATFORM_H / 2 - PLAYER_SIZE / 2;
         this.vy = JUMP;
-        this.camera = Math.min(0, platform.y - 560);
+        this.camera = Math.min(0, platform.y - RESPAWN_PLATFORM_Y);
     }
 
     private render() {
@@ -90,8 +114,8 @@ export class JumperPrototype extends MiniGame {
         }
 
         // Kamera yalnızca yukarı kayar; karakter ekranın altından çıkarsa düşmüş sayılır.
-        this.camera = Math.min(this.camera, this.y - 380);
-        if (this.y - this.camera > 800) {
+        this.camera = Math.min(this.camera, this.y - CAMERA_FOLLOW_Y);
+        if (this.y - this.camera > FALL_Y) {
             this.miss(LOCK_MS.medium);
             this.respawn();
         }
