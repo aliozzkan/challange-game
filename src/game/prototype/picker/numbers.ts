@@ -1,27 +1,12 @@
-// PROTOTİP: Sayı ve mantık oyunları (11–13).
+// PROTOTİP: Sayı ve mantık oyunları (11–13). Kurallar NumbersRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { randomBelow, shuffle } from '../../random.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame } from './MiniGame.ts';
-
-type Question = { label: string; answer: number };
-
-function randomQuestion(): Question {
-    const a = 2 + randomBelow(8);
-    const b = 2 + randomBelow(8);
-    switch (randomBelow(3)) {
-        case 0:
-            return { label: `${a} + ${b}`, answer: a + b };
-        case 1:
-            return { label: `${a} × ${b}`, answer: a * b };
-        default:
-            return { label: `${a + b} − ${b}`, answer: a };
-    }
-}
+import { biggerRound, SortBarsRound } from './NumbersRules.ts';
 
 // 11. Hangisi Büyük?: iki işlemden sonucu büyük olanı seç.
 export class Bigger extends MiniGame {
     private round = 0;
-    private right = 0;
+    private biggerIndex = 0;
 
     constructor() {
         super('Bigger', 'HANGİSİ BÜYÜK?', 'Sonucu büyük olan işlemi seç.\nTıkla ya da ← → tuşlarına bas. 8 kez.');
@@ -35,12 +20,10 @@ export class Bigger extends MiniGame {
     private next() {
         this.clear();
         this.progress(this.round, 8);
-        const left = randomQuestion();
-        let right = randomQuestion();
-        while (right.answer === left.answer) right = randomQuestion();
-        this.right = left.answer > right.answer ? 0 : 1;
+        const { questions, biggerIndex } = biggerRound();
+        this.biggerIndex = biggerIndex;
 
-        [left, right].forEach(({ label }, i) => {
+        questions.forEach(({ label }, i) => {
             const x = 292 + i * 440;
             const box = this.rect(x, 390, 380, 240, BOX);
             this.text(x, 375, label, 64);
@@ -50,7 +33,7 @@ export class Bigger extends MiniGame {
     }
 
     private choose(i: number) {
-        if (i !== this.right) return this.miss();
+        if (i !== this.biggerIndex) return this.miss();
         if (++this.round >= 8) this.win();
         else this.next();
     }
@@ -64,8 +47,7 @@ export class Bigger extends MiniGame {
 // 13. Sırala: çubukları kısadan uzuna tıkla.
 export class SortBars extends MiniGame {
     private round = 0;
-    private order: number[] = [];
-    private index = 0;
+    private sorting!: SortBarsRound;
 
     constructor() {
         super('SortBars', 'SIRALA', 'Çubukları en kısadan en uzuna doğru tıkla.\n4 kez.');
@@ -79,19 +61,16 @@ export class SortBars extends MiniGame {
     private next() {
         this.clear();
         this.progress(this.round, 4);
-        const heights = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-            .slice(0, 5)
-            .map(k => 130 + k * 26);
-        this.order = [...heights].sort((a, b) => a - b);
-        this.index = 0;
+        this.sorting = new SortBarsRound();
 
-        heights.forEach((height, i) => {
+        this.sorting.levels.forEach((level, i) => {
+            const height = 130 + level * 26;
             // Dikdörtgen merkezinden konumlanır; tabanı y=620'de dursun diye merkezi yarım boy yukarı alıyoruz.
             const bar = this.rect(272 + i * 120, 620 - height / 2, 80, height, 0x8a93a6);
             this.click(bar, () => {
-                if (height !== this.order[this.index]) return this.miss(LOCK_MS.short);
+                if (!this.sorting.take(level)) return this.miss(LOCK_MS.short);
                 bar.setFillStyle(GREEN).disableInteractive();
-                if (++this.index < 5) return;
+                if (!this.sorting.isSorted) return;
                 if (++this.round >= 4) this.win();
                 else this.next();
             });

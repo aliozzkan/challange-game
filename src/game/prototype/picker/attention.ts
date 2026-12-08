@@ -1,20 +1,10 @@
-// PROTOTİP: Dikkat ve göz oyunları (1–5).
+// PROTOTİP: Dikkat ve göz oyunları (1–5). Kurallar AttentionRules'ta; bu dosya çizer ve girdiyi iletir.
 
-import { pick, randomBelow, shuffle } from '../../random.ts';
+import { randomBelow } from '../../random.ts';
+import { oddOneRound, ODD_ONE_CELLS, sameShapeRound, type Cell } from './AttentionRules.ts';
 import { BOX, MiniGame, YELLOW } from './MiniGame.ts';
 
 // 1. Farklı Olanı Bul: 30 karakterden biri farklı.
-const PAIRS = [
-    ['O', 'Q'],
-    ['E', 'F'],
-    ['b', 'd'],
-    ['6', '9'],
-    ['p', 'q'],
-    ['M', 'N'],
-    ['C', 'G'],
-    ['8', 'B']
-];
-
 export class OddOne extends MiniGame {
     private round = 0;
 
@@ -30,12 +20,11 @@ export class OddOne extends MiniGame {
     private next() {
         this.clear();
         this.progress(this.round, 6);
-        const [same, odd] = shuffle(pick(PAIRS));
-        const oddAt = randomBelow(30);
-        for (let i = 0; i < 30; i++) {
-            const cell = this.text(212 + (i % 6) * 120, 200 + Math.floor(i / 6) * 105, i === oddAt ? odd : same, 60);
+        const { same, odd, oddIndex } = oddOneRound();
+        for (let i = 0; i < ODD_ONE_CELLS; i++) {
+            const cell = this.text(212 + (i % 6) * 120, 200 + Math.floor(i / 6) * 105, i === oddIndex ? odd : same, 60);
             this.click(cell, () => {
-                if (i !== oddAt) return this.miss();
+                if (i !== oddIndex) return this.miss();
                 if (++this.round >= 6) this.win();
                 else this.next();
             });
@@ -67,47 +56,10 @@ export class Target extends MiniGame {
     }
 }
 
-type Cell = [number, number];
-const SHAPES: Cell[][] = [
-    [
-        [0, 0],
-        [0, 1],
-        [0, 2],
-        [1, 2]
-    ],
-    [
-        [1, 0],
-        [2, 0],
-        [0, 1],
-        [1, 1]
-    ],
-    [
-        [1, 0],
-        [2, 0],
-        [0, 1],
-        [1, 1],
-        [1, 2]
-    ],
-    [
-        [0, 0],
-        [1, 0],
-        [0, 1],
-        [1, 1],
-        [0, 2]
-    ]
-];
-const mirror = (cells: Cell[]) => cells.map(([x, y]) => [2 - x, y] as Cell);
-const rotateCellsClockwise = (cells: Cell[]) => cells.map(([x, y]) => [2 - y, x] as Cell);
-const rotate = (cells: Cell[], turns: number) => {
-    let out = cells;
-    for (let i = 0; i < turns; i++) out = rotateCellsClockwise(out);
-    return out;
-};
-
 // 5. Aynısını Seç: döndürülmüş şekillerden aynı olanı bul. Diğer üçü ayna görüntüsü.
 export class SameShape extends MiniGame {
     private round = 0;
-    private right = 0;
+    private answer = 0;
 
     constructor() {
         super('SameShape', 'AYNISINI SEÇ', 'Üstteki şeklin döndürülmüş hâlini seç.\nDiğerleri ayna görüntüsü. 6 kez.');
@@ -125,27 +77,21 @@ export class SameShape extends MiniGame {
     private next() {
         this.clear();
         this.progress(this.round, 6);
-        const shape = pick(SHAPES);
+        const { shape, options, answer } = sameShapeRound();
+        this.answer = answer;
         this.draw(shape, 512, 240, YELLOW);
 
-        this.right = randomBelow(4);
-        const wrongTurns = shuffle([0, 1, 2, 3]);
-        for (let i = 0; i < 4; i++) {
+        options.forEach((option, i) => {
             const x = 182 + i * 220;
             const box = this.rect(x, 530, 190, 190, BOX);
-            this.draw(
-                i === this.right ? rotate(shape, 1 + randomBelow(3)) : rotate(mirror(shape), wrongTurns[i]),
-                x,
-                530,
-                0xffffff
-            );
+            this.draw(option, x, 530, 0xffffff);
             this.text(x, 650, `[${i + 1}]`, 18, '#aabbcc');
             this.click(box, () => this.choose(i));
-        }
+        });
     }
 
     private choose(i: number) {
-        if (i !== this.right) return this.miss();
+        if (i !== this.answer) return this.miss();
         if (++this.round >= 6) this.win();
         else this.next();
     }
