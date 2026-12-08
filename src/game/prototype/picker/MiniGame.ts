@@ -62,8 +62,6 @@ class Run {
 export abstract class MiniGame extends Scene {
     protected phase: Phase = 'ready';
     protected mistakes = 0;
-    /** Sayı yazılan oyunlarda o ana kadar yazılan rakamlar. */
-    protected buffer = '';
     /** Şu an basılı tutulan tuşlar (sürekli hareket eden oyunlar için). */
     protected held = new Set<string>();
 
@@ -172,7 +170,6 @@ export abstract class MiniGame extends Scene {
         this.clear();
         this.run = new Run(this.time.now);
         this.mistakes = 0;
-        this.buffer = '';
         this.titleText.setText(up(this.gameTitle));
         this.phase = 'playing';
         this.begin();
@@ -263,22 +260,5 @@ export abstract class MiniGame extends Scene {
         const ms = this.elapsedMs(this.run);
         this.timerText.setText(seconds(ms));
         this.host.onFinish({ ms, mistakes: this.mistakes });
-    }
-
-    /** Rakam yazılan oyunlar için: cevap kadar rakam yazılınca kendiliğinden kontrol eder (ENTER gerekmez). */
-    protected typeDigits(key: string, answer: string, shown: GameObjects.Text, right: () => void, wrong?: () => void) {
-        if (key === 'Backspace') this.buffer = this.buffer.slice(0, -1);
-        else if (/^[0-9]$/.test(key)) this.buffer += key;
-        else return;
-
-        shown.setText(this.buffer || '_');
-        if (this.buffer.length < answer.length) return;
-
-        const ok = this.buffer === answer;
-        this.buffer = '';
-        if (ok) return right();
-        shown.setText('_');
-        this.miss();
-        wrong?.();
     }
 }
