@@ -15,7 +15,23 @@ export type TeamRace = {
     out: boolean;      // Takım Maçtan elendi: bağlı hiçbir Oyuncusu kalmadı. Bir daha Tur oynamaz, Sayısı kalır.
 };
 
-export type MatchPhase = 'racing' | 'roundOver' | 'matchOver';
+// Tamamlanan bir Etap. ms: Oyuncunun kendi cihazında ölçüp bildirdiği Etap Süresi (ADR 0002 eki);
+// bilinmiyorsa null ve o Etap Etap Sonucu sıralamasına girmez.
+export type LegRecord = { leg: number; teamId: number; player: string; ms: number | null };
+
+// Etap Sonucu: Takımın o Etaptaki Oyuncusu, aynı Etabı tamamlayan rakip Takımların Oyuncuları arasında Etap
+// Süresine göre kaçıncı. rivals: Etap Süresi bilinen, o Etabı tamamlamış rakip sayısı (0 ise "şimdilik 1." ya da
+// "rakipler yetişemedi"). ms verilirse kayıttaki süre yerine o kullanılır (Oda Sahibine henüz ulaşmamış bir bitiş).
+export function legResult (legs: LegRecord[], leg: number, teamId: number, ms?: number): { rank: number | null; rivals: number } {
+    const mine = ms ?? legs.find(l => l.leg === leg && l.teamId === teamId)?.ms ?? null;
+    const rivals = legs.filter(l => l.leg === leg && l.teamId !== teamId && l.ms !== null);
+    if (mine === null) return { rank: null, rivals: 0 };
+    return { rank: 1 + rivals.filter(l => l.ms! < mine).length, rivals: rivals.length };
+}
+
+// roundIntro: Tur Açılışı (Etap sırası tanıtılıyor, yarış henüz başlamadı). racing: yarış sürüyor.
+// roundOver: Tur Sonu (Turu kimin aldığı duyuruluyor). matchOver: Maç bitti.
+export type MatchPhase = 'roundIntro' | 'racing' | 'roundOver' | 'matchOver';
 
 export type MatchSnapshot = {
     id: string;                       // Maçın kimliği; ölçüm kayıtları ve Geri Bildirim bu kimlikle bağlanır
@@ -27,10 +43,19 @@ export type MatchSnapshot = {
     phase: MatchPhase;
     roundWinner: number | null;
     winner: number | null;
+    legs: LegRecord[];                // süren Turda tamamlanan Etaplar (Etap Sonucu için)
+    legKing: LegKing | null;          // şu ana kadarki Etap Kralı (ya da Kralları); birincilik yoksa null
 };
+
+// Etap Kralı: Maçta en çok Etap Sonucu birinciliği alan Oyuncu(lar). Berabere kalanların hepsi Etap Kralıdır.
+export type LegKing = { players: string[]; firsts: number };
 
 // Maçta her Etabın Mini Oyunu başlamadan önceki geri sayım (kuralı okuma süresi). Etap Süresine dahil değildir.
 export const COUNTDOWN_MS = 3000;
+
+// Tur Açılışının ve Tur Sonunun süresi. İkisini de Oda Sahibinin cihazı sayar (ADR 0001); ekranlar aynı süreyi kullanır.
+export const ROUND_INTRO_MS = 5000;
+export const ROUND_END_MS = 5000;
 
 // Kısa, rastgele bir kimlik (Oda ve Maç kayıtları için). crypto.randomUUID her yerde yok (yalnızca https).
 export function randomId () {
@@ -43,12 +68,13 @@ export class MatchState {
     games: string[] = [];
     races: TeamRace[] = [];
     scores: Record<number, number> = {};
-    phase: MatchPhase = 'racing';
+    phase: MatchPhase = 'roundIntro';
     roundWinner: number | null = null;
     winner: number | null = null;
 
     private readonly legCount: number;   // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
     private readonly eliminated = new Set<number>();   // elenen Takımların id'leri; Maç boyunca geri gelmez
+    private finished: (LegRecord & { round: number })[] = [];   // Maç boyunca tamamlanan bütün Etaplar
 
     constructor (
         private readonly teams: { id: number; members: string[] }[],
@@ -72,9 +98,10 @@ export class MatchState {
     }
 
     // Yeni Tur: Etapların Mini Oyunları seçilir ve her Takımın Oyuncu sırası karıştırılır.
+    // Tur, Tur Açılışıyla başlar; yarış beginRace() ile başlar.
     startRound () {
         this.round++;
-        this.phase = 'racing';
+        this.phase = 'roundIntro';
         this.roundWinner = null;
         this.games = this.shuffle(this.pool).slice(0, this.legCount);
         this.races = this.teams.map(team => {
@@ -107,11 +134,22 @@ export class MatchState {
         this.winner = alive[0]?.teamId ?? null;
     }
 
+    // Tur Açılışı bitti: yarış başlar. Tur Açılışında değilse false döner.
+    beginRace (): boolean {
+        if (this.phase !== 'roundIntro') return false;
+        this.phase = 'racing';
+        return true;
+    }
+
     // Bir Oyuncu Etabını bitirdi. Geçerli değilse (sırası değilse, Tur bittiyse) false döner.
-    completeLeg (playerId: string): boolean {
+    // legMs: Oyuncunun ölçtüğü Etap Süresi; geçerli değilse Etap yine tamamlanır ama sıralamaya girmez.
+    completeLeg (playerId: string, legMs?: number): boolean {
         if (this.phase !== 'racing') return false;
         const race = this.races.find(r => r.runner === playerId);
         if (!race || race.out) return false;
+
+        const ms = typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0 ? Math.round(legMs) : null;
+        this.finished.push({ round: this.round, leg: race.leg, teamId: race.teamId, player: playerId, ms });
 
         race.leg++;
         race.progress = 0;
@@ -157,6 +195,21 @@ export class MatchState {
         return true;
     }
 
+    // Yalnızca en az bir rakip Takımın da Etap Süresiyle tamamladığı Etaplar birincilik sayılır; yoksa Etap Kralı
+    // genelde Turu kazanan Takımın, rakipleri yetişemeden biten son Etaplarına giderdi.
+    private legKing (): LegKing | null {
+        const firsts = new Map<string, number>();
+        const timed = this.finished.filter(l => l.ms !== null);
+        timed.forEach(l => {
+            const sameLeg = timed.filter(o => o.round === l.round && o.leg === l.leg);
+            const { rank, rivals } = legResult(sameLeg, l.leg, l.teamId);
+            if (rank === 1 && rivals > 0) firsts.set(l.player, (firsts.get(l.player) ?? 0) + 1);
+        });
+        if (firsts.size === 0) return null;
+        const most = Math.max(...firsts.values());
+        return { players: [...firsts].filter(([, count]) => count === most).map(([player]) => player), firsts: most };
+    }
+
     snapshot (): MatchSnapshot {
         return {
             id: this.id,
@@ -167,7 +220,9 @@ export class MatchState {
             scores: { ...this.scores },
             phase: this.phase,
             roundWinner: this.roundWinner,
-            winner: this.winner
+            winner: this.winner,
+            legs: this.finished.filter(l => l.round === this.round).map(({ round: _round, ...leg }) => leg),
+            legKing: this.legKing()
         };
     }
 }

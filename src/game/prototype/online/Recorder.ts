@@ -67,6 +67,8 @@ export class Recorder {
             this.startRound(room, now);
         } else if (match.round > before.round) {
             this.startRound(room, now);
+        } else if (before.phase === 'roundIntro' && match.phase === 'racing') {
+            this.startRound(room, now);   // Tur Açılışı bitti: Tur Süresi ve ilk Etaplar şimdi başlar
         } else {
             match.races.forEach(race => {
                 const was = this.running.get(race.teamId);
@@ -109,12 +111,13 @@ export class Recorder {
         return records;
     }
 
-    // Yeni Tur (ya da Maçın ilk Turu): elenmemiş her Takımın ilk Etabı şimdi başladı.
+    // Yeni Tur (ya da Maçın ilk Turu) ya da Tur Açılışının bitişi. Tur Açılışı Tur Süresine girmez: Tur Süresi
+    // ve elenmemiş her Takımın ilk Etabı yarış başlayınca (racing) başlar.
     private startRound (room: RoomSnapshot, now: number) {
         const match = room.match!;
-        this.roundSince = now;
         this.running.clear();
         if (match.phase !== 'racing') return;
+        this.roundSince = now;
         match.races.forEach(race => { if (!race.out) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now }); });
     }
 

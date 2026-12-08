@@ -1,6 +1,6 @@
 # Görsel Dil ve Ses Temeli
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 01
 
 Issue 01'de seçilen görsel dil Phaser'a aktarılır ve diğer bütün issue'ların kullanacağı ortak parçalar hazırlanır. Kararlar `../spec.md` içinde.
@@ -22,3 +22,11 @@ Issue 01'de seçilen görsel dil Phaser'a aktarılır ve diğer bütün issue'la
 - Ses düğmesi çalışıyor ve sayfa yenilense de tercih korunuyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Ortak parçalar `ui.ts`: palet (`TEAM_COLORS` artık burada; Sarı #e4a400), Tiny5/Jersey 10 yazı, gölgeli kutu, düğme, Avatar, madalya, ses düğmesi, Tepki çubuğu. Piksel dokular `NEAREST` süzgeciyle keskin çizilir. Bütün oyuna `pixelArt` açılmadı, çünkü Mini Oyunların yumuşak çizimlerini bozardı.
+  - Fontlar `index.html`'de Google Fonts'tan yükleniyor. `src/main.ts` oyunu fontlar gelince (en fazla 3 sn bekleyerek) açar, yoksa Phaser yedek fonta düşüyordu.
+  - Ses `sound.ts`: yedi kısa melodi, üçgen dalga. Tercih `localStorage`'da. Ses düğmesi Giriş, Lobi ve Maç ekranlarında sol altta, Mini Oyun oynanırken yarış şeridinin sağ üstünde.
+  - `MiniGame.ts`: oyun alanı koyu kaldı (her Mini Oyunun kendi çizimi koyu zemine göre). Süre, ilerleme, başlık ve hazır/geri sayım/bitiş kutusu yeni dilde. Geri sayım sessiz.
+  - Geri Bildirim penceresi aynı font ve paletle yeniden giydirildi.
+  - Tarayıcıda denendi: Giriş, Lobi, Mini Oyun geri sayımı, Türkçe karakterler (İ, Ş, Ğ, Ç).

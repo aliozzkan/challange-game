@@ -1,6 +1,6 @@
 # Maç Sonu Ekranı ve Etap Kralı
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 03, 05
 
 Maç bittiğinde her Oyuncu kazanıp kazanmadığını açıkça hisseder ve Maçın Etap Kralı ilan edilir. Kararlar `../spec.md` içinde.
@@ -26,3 +26,9 @@ Maç bittiğinde her Oyuncu kazanıp kazanmadığını açıkça hisseder ve Ma�
 - Geri Bildirim penceresi kutlamanın üstüne hemen binmiyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Kişiye özel başlık (ZAFER! / MAĞLUBİYET / KAZANAN: X / Maç bitti), "Diğer Takımlar ayrıldı" ve "Bütün Takımlar Odadan ayrıldı" durumları, podyum (ilk üç Takım ve Avatarları), nihai Skor Tablosu, Etap Kralı (taç, Avatarlar, birincilik sayısı; berabere olanların hepsi).
+  - Etap Kralını Oda Sahibi hesaplar (`MatchSnapshot.legKing`); yalnızca rakipli Etaplar sayılır. Testler: `tests/MatchState.test.ts`.
+  - Geri Bildirim penceresi 4 sn sonra açılır; Oda Sahibi bu arada Lobiye dönse de açılır, yeni Maç başladıysa açılmaz.
+  - Tarayıcıda denendi: gerçek bot Maçında MAĞLUBİYET ve Geri Bildirim gecikmesi, sabit veriyle ZAFER ve iki Etap Kralı.

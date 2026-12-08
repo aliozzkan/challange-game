@@ -1,6 +1,6 @@
 # Tepkiler
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 03
 
 Sırasını bekleyen Oyuncular ve İzleyiciler hazır Tepkilerle yarışa katılır. Kararlar `../spec.md` içinde.
@@ -24,3 +24,10 @@ Sırasını bekleyen Oyuncular ve İzleyiciler hazır Tepkilerle yarışa katıl
 - Art arda basılan Tepkiler sınırın üstünde yayılmıyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Altı Tepki (`reactions.ts`): Ateş, Sevgi, Süper, Haha, Şok, Eyvah; 8×8 piksel ikon, ses yok.
+  - Kurallar saf modülde ve testli (`tests/Reactions.test.ts`): o an Mini Oyun oynayan gönderemez; Oyuncu başına 1,5 sn sınırı. Oda Sahibi süzer ve yayar; ölçüme yazılmaz.
+  - Lobide ve Maç ekranında sağ altta düğmeler ve 1–6 tuşları. Tepki gönderenin Avatarının üstünden süzülür; Avatarı ekranda olmayan (ör. İzleyici) için çubuğun üstünde çıkar. Yarış şeridinde küçük ikon olarak sağda uçar.
+  - Botlar Tur Sonunda ara sıra Tepki gönderir (tek başına denemek için).
+  - Tarayıcıda denendi: Lobide Tepki. Başka cihazdan gelen Tepkinin görünüşü ve şerit yalnızca kodda; aynı akış Lobide çalıştı.

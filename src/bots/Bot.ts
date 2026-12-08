@@ -4,6 +4,8 @@
 
 import { joinRoom, RoomSession } from '../game/prototype/online/Room';
 import { randomId } from '../game/prototype/online/MatchState';
+import { AVATAR_COUNT } from '../game/prototype/online/avatars';
+import { REACTIONS } from '../game/prototype/online/reactions';
 
 export type BotOptions = {
     minSeconds: number;   // bir Etabı en az bu kadar saniyede bitirir
@@ -22,6 +24,8 @@ export class Bot {
     private stopped = false;
     // Ölçümde bot olarak işaretlensin; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
     private readonly device = `bot-${randomId()}`;
+    private readonly avatar = Math.floor(Math.random() * AVATAR_COUNT);   // her bot rastgele bir Avatarla gelir
+    private cheeredRound = '';   // Tepki gönderilen son Tur Sonu (her Tur Sonunda en fazla bir kez)
 
     // Şu an "oynadığı" Etabın kimliği ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
     private currentLeg: string | null = null;
@@ -41,7 +45,7 @@ export class Bot {
         this.stopped = false;
         this.setStatus('Bağlanıyor…');
         try {
-            const session = await joinRoom(code, this.name, { device: this.device, bot: true });
+            const session = await joinRoom(code, this.name, this.avatar, { device: this.device, bot: true });
             if (this.stopped) return session.leave();
             this.session = session;
             session.onChange = () => this.onRoomChanged();
@@ -77,6 +81,15 @@ export class Bot {
         const match = session?.room.match;
         const me = session?.myId;
         const race = match && match.phase === 'racing' ? match.races.find(r => r.runner === me) : undefined;
+
+        // Tur Sonunda ara sıra bir Tepki: Tepkilerin ekranda görünüşünü tek başına denemek için.
+        if (session && match?.phase === 'roundOver' && this.cheeredRound !== `${match.id}:${match.round}`) {
+            this.cheeredRound = `${match.id}:${match.round}`;
+            if (Math.random() < 0.5) {
+                const reaction = Math.floor(Math.random() * REACTIONS.length);
+                setTimeout(() => this.session?.react(reaction), 500 + Math.random() * 2000);
+            }
+        }
 
         if (!session || !match || !race) {
             this.cancelLeg();
@@ -114,7 +127,7 @@ export class Bot {
         this.timers.push(setTimeout(() => {
             this.finishedLeg = token;
             this.cancelLeg();
-            this.session?.completeLeg();
+            this.session?.completeLeg(Date.now() - startedAt);   // Etap Süresi (Etap Sonucu için)
             this.log(`${this.name}: ${leg + 1}. Etabı bitirdi.`);
             this.setStatus('Etabı bitirdi');
         }, duration));

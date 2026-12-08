@@ -1,10 +1,11 @@
 // PROTOTİP: Odanın "beyni". İçinde ağ ya da ekran kodu yok; Odada kimlerin olduğunu ve Takımları bilir.
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
-import { MatchSnapshot, MatchState, randomId } from './MatchState';
+import { MatchState, randomId, type MatchSnapshot } from './MatchState.ts';
+import { isAvatar } from './avatars.ts';
 
-// teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir.
-export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null };
+// teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir. avatar: Avatar havuzundaki sırası.
+export type Player = { id: string; name: string; isOwner: boolean; teamId: number | null; avatar: number };
 export type Team = { id: number; name: string };
 
 // Odanın o anki hâlinin tamamı. Oda Sahibi bunu her değişiklikte bütün Oyunculara yollar.
@@ -29,8 +30,8 @@ export class RoomState {
     targetScore = 5;
     match: MatchState | null = null;
 
-    constructor (ownerId: string, ownerName: string) {
-        this.players.push({ id: ownerId, name: ownerName, isOwner: true, teamId: null });
+    constructor (ownerId: string, ownerName: string, ownerAvatar: unknown = 0) {
+        this.players.push({ id: ownerId, name: ownerName, isOwner: true, teamId: null, avatar: isAvatar(ownerAvatar) ? ownerAvatar : 0 });
         // Bir Maç en az 2 Takımla oynanır; Oda iki Takımla açılır.
         this.addTeam();
         this.addTeam();
@@ -41,11 +42,19 @@ export class RoomState {
     }
 
     // Oyuncuyu Odaya ekler. Oda doluysa eklemez ve false döner. Yeni gelen Oyuncu İzleyici olarak başlar.
-    add (id: string, name: string): boolean {
+    // Avatar ağdan geldiği için doğrulanır; geçersizse ilk Avatar verilir.
+    add (id: string, name: string, avatar: unknown = 0): boolean {
         if (this.isFull) return false;
         if (this.players.some(p => p.id === id)) return true;   // aynı Oyuncu iki kez eklenmez
-        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null });
+        this.players.push({ id, name: name.trim().slice(0, 12) || 'Oyuncu', isOwner: false, teamId: null, avatar: isAvatar(avatar) ? avatar : 0 });
         return true;
+    }
+
+    // Oyuncu Avatarını değiştirir. Yalnızca Lobide; geçersiz Avatar yok sayılır.
+    setAvatar (playerId: string, avatar: unknown) {
+        const player = this.players.find(p => p.id === playerId);
+        if (this.match || !player || !isAvatar(avatar)) return;
+        player.avatar = avatar;
     }
 
     remove (id: string) {

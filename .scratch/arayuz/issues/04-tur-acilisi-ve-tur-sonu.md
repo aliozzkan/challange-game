@@ -1,6 +1,6 @@
 # Tur Açılışı ve Tur Sonu
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02, 03
 
 Turlar arasında herkesin gördüğü iki an eklenir. Önce Turu kimin aldığını duyuran Tur Sonu, ardından yeni Turun Etap sırasını tanıtan Tur Açılışı. Kararlar `../spec.md` içinde.
@@ -32,3 +32,11 @@ Turlar arasında herkesin gördüğü iki an eklenir. Önce Turu kimin aldığı
 - Sekmesi arka planda olan Oyuncunun sırası gelince sekme başlığı yanıp sönüyor; sekmeye dönünce duruyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Maçta yeni `roundIntro` aşaması (`MatchState.beginRace`). Oda Sahibi `ROUND_INTRO_MS` (5 sn) sonra yarışı başlatır, Tur Sonu `ROUND_END_MS` (5 sn) sürer; `ROUND_PAUSE_MS` kalktı.
+  - Ölçüm: Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince başlar (`Recorder`, testli).
+  - Mini Oyunun ortasındaki Oyuncuya önce "TUR BİTTİ! / TURU MAVİ ALDI" kartı (1,2 sn), sonra Tur Sonu.
+  - Tur Sonu: kazananın renginde kayan bant, son Etabı bitirenin Avatarı ve süresi, +1 ile güncellenen ve sırası animasyonla değişen Skor Tablosu, kazanma/kaybetme melodisi (İzleyicide sessiz).
+  - Sıran geldi: sekme gizliyken başlık yanıp söner (ses kapalıyken de). Uyarı, Phaser'ın döngüsüne değil ağ olayına bağlı, çünkü sekme gizliyken Phaser durur. Turun ilk Etabında ayrı "sıran geldi" sesi çalmaz, BAŞLA sesi yeterli.
+  - Tarayıcıda denendi: 2 ve 3 Takımlı bot Maçları, Tur Açılışı geri sayımı, "Tur bitti" kartı, Tur Sonu, sekme başlığı uyarısı.

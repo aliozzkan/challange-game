@@ -1,6 +1,6 @@
 # Avatar
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02
 
 Her Oyuncu bir Avatar seçer ve Avatar Oyuncunun göründüğü her yerde adıyla birlikte gösterilir. Kararlar `../spec.md` içinde.
@@ -23,3 +23,11 @@ Her Oyuncu bir Avatar seçer ve Avatar Oyuncunun göründüğü her yerde adıyl
 - Sayfa yenilenince son seçilen Avatar yeniden seçili geliyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Havuz `avatars.ts`: 12 Avatar (16 değil; ayırt edilebilirlik için yeterli görüldü), 12×12 piksel, dosya yok.
+  - Giriş ekranında `<` `>` düğmeleri ve ok tuşlarıyla seçilir, cihazda hatırlanır (ilk ziyarette rastgele).
+  - Avatar `join` mesajıyla Oda Sahibine gider, `RoomState` doğrular (geçersizse ilk Avatar). Testler: `tests/RoomState.test.ts`.
+  - **Sapma:** Lobide Avatar, Oyuncu kartına tıklayarak değil sol üstteki ayrı bir seçiciyle değiştirilir. Oda Sahibinde kart tıklaması zaten Oyuncu taşımak için kullanılıyor; iki davranış çakışırdı.
+  - Çerçeve Takım renginde, İzleyicide gri. Botlar rastgele Avatarla katılır.
+  - Tarayıcıda denendi: Lobide Avatar değiştirme ve botların Avatarları.

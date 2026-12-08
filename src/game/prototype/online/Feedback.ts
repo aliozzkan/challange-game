@@ -9,6 +9,7 @@
 import { GameObjects, Scene } from 'phaser';
 import { deviceId, sendNow, VERSION } from './Measure';
 import type { MeasureRecord } from './Recorder';
+import { button as uiButton } from './ui';
 
 export type FeedbackPlace = { room?: string; match?: string };   // Geri Bildirimin verildiği Oda ve Maç (varsa)
 type PlayedGame = { key: string; name: string };
@@ -17,32 +18,35 @@ const MAX_TEXT = 1000;
 type Kind = 'match_end' | 'free';
 let open: { overlay: HTMLElement; kind: Kind } | null = null;
 
+// Görsel dil oyunla aynı (ui.ts): krem kutu, kalın siyah çerçeve, sert gölge, piksel fontlar.
 const STYLE = `
-.fb-overlay { position: fixed; inset: 0; background: rgba(10, 12, 18, .72); display: flex; align-items: center;
-    justify-content: center; padding: 16px; z-index: 10; font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
-.fb-panel { background: #242938; color: #e8ecf5; border-radius: 12px; padding: 22px 22px 18px; width: 100%; max-width: 440px;
-    max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
-.fb-panel h2 { margin: 0 0 4px; font-size: 21px; }
-.fb-panel p { margin: 0 0 14px; color: #aab3c5; font-size: 14px; }
-.fb-label { display: block; margin: 14px 0 6px; font-size: 14px; color: #aab3c5; }
-.fb-stars { display: flex; gap: 6px; }
-.fb-stars button, .fb-vote button { background: #3a4152; color: #e8ecf5; border: 0; border-radius: 8px; cursor: pointer; }
-.fb-stars button { width: 44px; height: 40px; font-size: 18px; }
-.fb-stars button.on { background: #ffd166; color: #1b1f2a; }
-.fb-panel textarea { width: 100%; box-sizing: border-box; min-height: 88px; resize: vertical; background: #1b1f2a; color: #e8ecf5;
-    border: 1px solid #3a4152; border-radius: 8px; padding: 8px 10px; font: inherit; }
-.fb-panel textarea:focus { outline: 2px solid #ffd166; outline-offset: -1px; }
+.fb-overlay { position: fixed; inset: 0; background: rgba(27, 27, 27, .6); display: flex; align-items: center;
+    justify-content: center; padding: 16px; z-index: 10; font: 22px/1.2 'Jersey 10', system-ui, sans-serif; color: #1b1b1b; }
+.fb-panel { background: #fffaf0; border: 4px solid #1b1b1b; box-shadow: 8px 8px 0 #1b1b1b; padding: 20px 22px 16px; width: 100%;
+    max-width: 460px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
+.fb-panel h2 { margin: 0 0 6px; font: 26px/1.2 Tiny5, system-ui, sans-serif; text-transform: uppercase; }
+.fb-panel p { margin: 0 0 12px; color: #6b6355; font-size: 20px; }
+.fb-label { display: block; margin: 14px 0 6px; font: 17px/1.2 Tiny5, system-ui, sans-serif; text-transform: uppercase; }
+.fb-stars { display: flex; gap: 8px; }
+.fb-stars button, .fb-vote button { background: #fffaf0; color: #1b1b1b; border: 3px solid #1b1b1b; box-shadow: 3px 3px 0 #1b1b1b;
+    cursor: pointer; font-family: inherit; }
+.fb-stars button { width: 46px; height: 42px; font-size: 22px; color: #6b6355; }
+.fb-stars button.on { background: #e4a400; color: #1b1b1b; }
+.fb-panel textarea { width: 100%; box-sizing: border-box; min-height: 88px; resize: vertical; background: #fffaf0; color: #1b1b1b;
+    border: 3px solid #1b1b1b; padding: 6px 10px; font: inherit; }
+.fb-panel textarea:focus { outline: 3px solid #c98a00; outline-offset: 0; }
 .fb-vote { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
-.fb-vote span { font-size: 15px; }
-.fb-vote button { width: 40px; height: 32px; font-size: 16px; margin-left: 6px; opacity: .55; }
-.fb-vote button.on { opacity: 1; background: #2e7d4f; }
-.fb-vote button.on.down { background: #b23b3b; }
-.fb-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-.fb-actions button { border: 0; border-radius: 8px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
-.fb-send { background: #2e7d4f; color: #fff; }
-.fb-skip { background: transparent; color: #aab3c5; }
-.fb-status { min-height: 20px; margin-top: 10px; font-size: 14px; color: #ffb86b; }
-.fb-status.ok { color: #6bd36b; }
+.fb-vote span { font-size: 22px; text-transform: uppercase; }
+.fb-vote button { width: 42px; height: 34px; font-size: 16px; margin-left: 8px; opacity: .6; }
+.fb-vote button.on { opacity: 1; background: #1e9e4a; }
+.fb-vote button.on.down { background: #d7263d; }
+.fb-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
+.fb-actions button { border: 3px solid #1b1b1b; padding: 6px 18px; font: 18px/1.2 Tiny5, system-ui, sans-serif; text-transform: uppercase; cursor: pointer; }
+.fb-send { background: #1e9e4a; color: #fffaf0; box-shadow: 4px 4px 0 #1b1b1b; }
+.fb-send:disabled { opacity: .6; }
+.fb-skip { background: #fffaf0; color: #1b1b1b; }
+.fb-status { min-height: 22px; margin-top: 10px; font-size: 20px; color: #d7263d; }
+.fb-status.ok { color: #1e9e4a; }
 `;
 
 // Küçük bir yardımcı: etiket, özellikler (className, textContent…) ve çocuklarla HTML öğesi kurar.
@@ -179,13 +183,8 @@ export function openFreeFeedback (place: FeedbackPlace) {
 }
 
 // Ekranın sağ üst köşesine "Geri Bildirim" düğmesi koyar. place: tıklandığı andaki Oda ve Maç.
-export function feedbackButton (scene: Scene, place: () => FeedbackPlace): GameObjects.Text {
-    const button = scene.add.text(1004, 16, 'Geri Bildirim', {
-        fontFamily: 'Arial', fontSize: 16, color: '#aabbcc', backgroundColor: '#2d3346', padding: { x: 10, y: 6 }
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    button.on('pointerover', () => button.setColor('#ffffff'));
-    button.on('pointerout', () => button.setColor('#aabbcc'));
-    button.on('pointerdown', () => openFreeFeedback(place()));
+export function feedbackButton (scene: Scene, place: () => FeedbackPlace): GameObjects.Container {
+    const button = uiButton(scene, 1004 - 90, 34, 180, 40, 'Geri Bildirim', () => openFreeFeedback(place()), { size: 17 }).setDepth(40);
     // Ekran değişince (ör. Maç başladı) serbest Geri Bildirim kapanır; Maç sonu penceresi Lobiye dönünce de açık kalır.
     scene.events.once('shutdown', () => close('free'));
     return button;

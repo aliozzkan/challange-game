@@ -1,23 +1,32 @@
 // PROTOTİP: Lobi ekranı. Oda linkini, İzleyicileri ve Takımları sütunlar hâlinde gösterir.
 // Bu ekran Oda Sahibinde de diğer Oyuncularda da aynıdır; veriyi RoomSession'dan alır.
-// Tek fark: Takım kurma, silme ve Oyuncu atama düğmeleri yalnızca Oda Sahibinde çalışır.
+// Takım kurma, silme ve Oyuncu atama düğmeleri yalnızca Oda Sahibinde çalışır.
+// Herkes kendi Avatarını sol üstteki seçiciden değiştirebilir ve Tepki gönderebilir.
 
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room';
 import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState';
 import { MATCH_GAMES } from '../picker/games';
 import { feedbackButton } from './Feedback';
+import { AVATAR_COUNT } from './avatars';
+import { REACTIONS } from './reactions';
+import {
+    ACCENT, ALERT, avatar, box, button, drawBox, floatReaction, GOOD, hex, HOVER, INK, label, MUTED, PANEL, prepareArt,
+    reactionBar, saveAvatar, soundButton, type Spot, teamColor, up
+} from './ui';
 
-const FONT = 'Arial Black';
-export const TEAM_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xf9a825];   // Takım id'si bu listedeki sırasıdır
-const SPECTATOR_COLOR = 0x5c6478;
-const COLUMN_WIDTH = 190;
-const COLUMN_TOP = 220;
+const COLUMN_WIDTH = 180;
+const COLUMN_GAP = 18;
+const COLUMN_TOP = 186;
+const HEADER = 40;
+const ROW = 30;
+const COLUMN_HEIGHT = HEADER + 12 + MAX_PLAYERS * ROW;
 
 export class Lobby extends Scene {
     private session!: RoomSession;
     private selectedId: string | null = null;     // Oda Sahibinin taşımak için seçtiği Oyuncu
     private dynamic: GameObjects.GameObject[] = [];   // her yenilemede silinip baştan çizilen nesneler
+    private spots = new Map<string, Spot>();   // Oyuncunun Avatarının ekrandaki yeri (Tepkiler için)
     private statusText!: GameObjects.Text;
     private dirty = true;   // ekranın yeniden çizilmesi gerekiyor mu
 
@@ -34,34 +43,35 @@ export class Lobby extends Scene {
 
     create () {
         const link = `${window.location.origin}${window.location.pathname}?oda=${this.session.code}`;
+        prepareArt(this);
 
-        this.cameras.main.setBackgroundColor('#1b1f2a');
-        this.add.text(512, 50, `ODA  ${this.session.code.toUpperCase()}`, { fontFamily: FONT, fontSize: 36, color: '#ffffff' }).setOrigin(0.5);
-
-        const linkText = this.add.text(512, 100, link, { fontFamily: 'Arial', fontSize: 20, color: '#ffd166' })
-            .setOrigin(0.5).setInteractive({ useHandCursor: true });
-        const linkHint = this.add.text(512, 128, 'Linki kopyalamak için tıkla ve arkadaşlarına gönder',
-            { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5);
+        label(this, 512, 40, `Oda ${this.session.code}`, 44, { head: true, shadow: true, color: hex(PANEL) });
+        const linkText = label(this, 512, 92, link, 26, { keepCase: true, color: hex(ACCENT) }).setInteractive({ useHandCursor: true });
+        const linkHint = label(this, 512, 120, 'Linki kopyalamak için tıkla ve arkadaşlarına gönder', 20, { color: hex(MUTED) });
         linkText.on('pointerdown', () => {
-            navigator.clipboard?.writeText(link).then(() => linkHint.setText('Kopyalandı'), () => linkHint.setText('Kopyalanamadı; linki elle seç'));
+            navigator.clipboard?.writeText(link).then(() => linkHint.setText('KOPYALANDI'), () => linkHint.setText('KOPYALANAMADI; LİNKİ ELLE SEÇ'));
         });
-
-        this.add.text(512, 170, this.session.isOwner
+        label(this, 512, 156, this.session.isOwner
             ? 'Bir Oyuncuya tıkla, sonra gideceği sütuna tıkla.'
-            : 'Takımları Oda Sahibi kuruyor.',
-            { fontFamily: 'Arial', fontSize: 18, color: '#aabbcc' }).setOrigin(0.5);
+            : 'Takımları Oda Sahibi kuruyor.', 22);
 
         this.registry.set('inMatch', false);
         feedbackButton(this, () => ({ room: this.session.room.id }));
-        this.statusText = this.add.text(512, 690, '', { fontFamily: FONT, fontSize: 22, color: '#ffffff' }).setOrigin(0.5);
-        this.add.text(512, 740, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl',
-            { fontFamily: 'Arial', fontSize: 16, color: '#778899' }).setOrigin(0.5);
+        soundButton(this, 20, 752);
+        this.statusText = label(this, 512, 680, '', 20, { head: true });
+        label(this, 512, 752, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20,
+            { color: hex(MUTED), origin: [0.5, 1] });
+        reactionBar(this, 1004 - 163, 718, reaction => this.session.react(reaction));
 
         // Ağdan haber geldikçe ekranı yenile.
         this.session.onChange = () => { this.dirty = true; };
         this.session.onClosed = reason => this.scene.start('Home', { message: reason });
+        // Ekranlar sırayla bu üç dinleyiciyi kendine bağlar; kapanmış bir sahne çizmeye çalışmasın.
+        this.session.onReaction = (from, reaction) => { if (this.sys.isActive()) this.showReaction(from, reaction); };
 
         const onKeyDown = (event: KeyboardEvent) => {
+            const reaction = Number(event.key) - 1;
+            if (reaction >= 0 && reaction < REACTIONS.length && !event.repeat) return this.session.react(reaction);
             if (event.key !== 'Escape') return;
             this.session.onClosed = () => {};   // kendimiz ayrılıyoruz; "Oda kapandı" mesajı gösterme
             this.session.leave();
@@ -69,7 +79,6 @@ export class Lobby extends Scene {
         };
         window.addEventListener('keydown', onKeyDown);
         this.events.once('shutdown', () => window.removeEventListener('keydown', onKeyDown));
-
     }
 
     // Ekranı olayın içinde değil, bir sonraki karede yeniliyoruz. Tıklanan nesneyi kendi tıklama
@@ -87,109 +96,125 @@ export class Lobby extends Scene {
         return obj;
     }
 
+    private showReaction (from: string, reaction: number) {
+        const spot = this.spots.get(from);
+        floatReaction(this, spot?.x ?? 841, spot ? spot.y - 6 : 680, reaction, spot ? 3 : 4);
+    }
+
     // Bütün sütunları silip Odanın güncel hâline göre baştan çizer.
     private render () {
         this.dynamic.forEach(obj => obj.destroy());
         this.dynamic = [];
+        this.spots.clear();
 
         const { players, teams, startProblem } = this.session.room;
         // Seçili Oyuncu bu arada Odadan çıkmış olabilir.
         if (!players.some(p => p.id === this.selectedId)) this.selectedId = null;
 
+        this.drawAvatarPicker();
+
         // İlk sütun İzleyiciler, ardından Takımlar. Sütunlar ekranda ortalanır.
         const columns = [
-            { teamId: null as number | null, title: 'İzleyiciler', color: SPECTATOR_COLOR },
-            ...teams.map(team => ({ teamId: team.id as number | null, title: team.name, color: TEAM_COLORS[team.id] }))
+            { teamId: null as number | null, title: 'İzleyiciler' },
+            ...teams.map(team => ({ teamId: team.id as number | null, title: team.name }))
         ];
         const canAddTeam = this.session.isOwner && teams.length < MAX_TEAMS;
         const slots = columns.length + (canAddTeam ? 1 : 0);
-        const left = 512 - ((slots - 1) * (COLUMN_WIDTH + 10)) / 2;
+        const left = 512 - ((slots - 1) * (COLUMN_WIDTH + COLUMN_GAP)) / 2 - COLUMN_WIDTH / 2;
 
         columns.forEach((column, i) => {
-            const x = left + i * (COLUMN_WIDTH + 10);
+            const x = left + i * (COLUMN_WIDTH + COLUMN_GAP);
             const members = players.filter(p => p.teamId === column.teamId);
-            this.drawColumn(x, column.teamId, column.title, column.color, members);
+            this.drawColumn(x, column.teamId, column.title, members);
         });
 
         if (canAddTeam) {
-            const x = left + columns.length * (COLUMN_WIDTH + 10);
-            const button = this.keep(this.add.rectangle(x, COLUMN_TOP + 22, COLUMN_WIDTH, 44, 0x3a4152)
-                .setStrokeStyle(2, 0xffffff, 0.4).setInteractive({ useHandCursor: true }));
-            this.keep(this.add.text(x, COLUMN_TOP + 22, '+ Takım', { fontFamily: FONT, fontSize: 20, color: '#ffffff' }).setOrigin(0.5));
-            button.on('pointerdown', () => this.session.addTeam());
+            const x = left + columns.length * (COLUMN_WIDTH + COLUMN_GAP) + COLUMN_WIDTH / 2;
+            this.keep(button(this, x, COLUMN_TOP + HEADER / 2, COLUMN_WIDTH, HEADER, '+ Takım', () => this.session.addTeam(), { size: 20 }));
         }
 
         this.drawMatchSettings();
 
         const count = `Oyuncular ${players.length}/${MAX_PLAYERS}`;
         this.statusText
-            .setColor(startProblem ? '#ffb86b' : '#6bd36b')
-            .setText(`${count}   ·   ${startProblem ?? 'Takımlar hazır, Maç başlayabilir.'}`);
+            .setColor(hex(startProblem ? ALERT : GOOD))
+            .setText(up(`${count}   ·   ${startProblem ?? 'Takımlar hazır, Maç başlayabilir.'}`));
+    }
+
+    // Sol üstte: bu Oyuncunun Avatarı. Oklarla değiştirilir; değişiklik herkese yayılır ve cihazda hatırlanır.
+    // (Kartına tıklayarak değiştirmek yerine ayrı bir seçici: Oda Sahibinde kart tıklaması Oyuncu taşımak için.)
+    private drawAvatarPicker () {
+        const me = this.session.room.players.find(p => p.id === this.session.myId);
+        if (!me) return;
+        this.keep(box(this, 20, 18, 210, 128));
+        this.keep(label(this, 125, 38, 'Avatarın', 18, { head: true }));
+        this.keep(avatar(this, 125, 96, me.avatar, 72, teamColor(me.teamId)));
+        const change = (step: number) => {
+            const next = (me.avatar + step + AVATAR_COUNT) % AVATAR_COUNT;
+            saveAvatar(next);
+            this.session.setAvatar(next);
+        };
+        this.keep(button(this, 56, 96, 40, 40, '<', () => change(-1), { size: 20 }));
+        this.keep(button(this, 194, 96, 40, 40, '>', () => change(1), { size: 20 }));
     }
 
     // Hedef Sayı ve Oda Sahibi için "Maçı Başlat" düğmesi.
     private drawMatchSettings () {
         const { targetScore, startProblem } = this.session.room;
         const isOwner = this.session.isOwner;
-        const style = { fontFamily: FONT, fontSize: 22, color: '#ffffff' };
+        const y = 626;
 
-        this.keep(this.add.text(isOwner ? 300 : 512, 640, `Hedef Sayı: ${targetScore}`, style).setOrigin(0.5));
+        this.keep(label(this, isOwner ? 330 : 512, y, `Hedef Sayı: ${targetScore}`, 24, { head: true }));
         if (!isOwner) return;
-
-        [['−', -1, 180], ['+', 1, 420]].forEach(([label, delta, x]) => {
-            const button = this.keep(this.add.text(x as number, 640, label as string, { ...style, fontSize: 30, backgroundColor: '#3a4152', padding: { x: 12, y: 2 } })
-                .setOrigin(0.5).setInteractive({ useHandCursor: true }));
-            button.on('pointerdown', () => this.session.setTargetScore(targetScore + (delta as number)));
-        });
-
-        const ready = !startProblem;
-        const start = this.keep(this.add.rectangle(720, 640, 280, 54, ready ? 0x2e7d4f : 0x3a4152));
-        this.keep(this.add.text(720, 640, 'MAÇI BAŞLAT', { ...style, color: ready ? '#ffffff' : '#778899' }).setOrigin(0.5));
-        if (!ready) return;
-        start.setInteractive({ useHandCursor: true });
+        this.keep(button(this, 180, y, 44, 40, '-', () => this.session.setTargetScore(targetScore - 1), { size: 24 }));
+        this.keep(button(this, 480, y, 44, 40, '+', () => this.session.setTargetScore(targetScore + 1), { size: 24 }));
         // Oda Sahibi Maça hangi Mini Oyunların gireceğini de yollar.
-        start.on('pointerdown', () => this.session.startMatch(MATCH_GAMES.map(game => game.key)));
+        this.keep(button(this, 730, y, 280, 50, 'Maçı başlat', () => this.session.startMatch(MATCH_GAMES.map(game => game.key)),
+            { enabled: !startProblem, fill: GOOD, color: hex(PANEL), size: 24 }));
     }
 
-    private drawColumn (x: number, teamId: number | null, title: string, color: number, members: Player[]) {
+    private drawColumn (left: number, teamId: number | null, title: string, members: Player[]) {
         const isOwner = this.session.isOwner;
+        const color = teamColor(teamId);
 
-        // Sütunun gövdesi: Oda Sahibi seçili Oyuncuyu buraya tıklayarak taşır.
-        const body = this.keep(this.add.rectangle(x, COLUMN_TOP + 44, COLUMN_WIDTH, 340, 0x242938).setOrigin(0.5, 0));
-        const header = this.keep(this.add.rectangle(x, COLUMN_TOP + 22, COLUMN_WIDTH, 44, color));
-        this.keep(this.add.text(x - COLUMN_WIDTH / 2 + 10, COLUMN_TOP + 22, `${title} (${members.length})`,
-            { fontFamily: FONT, fontSize: 18, color: '#ffffff' }).setOrigin(0, 0.5));
+        this.keep(box(this, left, COLUMN_TOP, COLUMN_WIDTH, COLUMN_HEIGHT, { shadow: 5 }));
+        this.keep(this.add.rectangle(left + 4, COLUMN_TOP + 4, COLUMN_WIDTH - 8, HEADER - 4, color).setOrigin(0));
+        this.keep(this.add.rectangle(left, COLUMN_TOP + HEADER, COLUMN_WIDTH, 4, INK).setOrigin(0));
+        this.keep(label(this, left + 12, COLUMN_TOP + HEADER / 2 + 1, `${title} (${members.length})`, 18,
+            { head: true, color: hex(PANEL), origin: [0, 0.5] }));
 
+        // Sütunun tamamı: Oda Sahibi seçili Oyuncuyu buraya tıklayarak taşır.
         if (isOwner) {
-            [body, header].forEach(area => {
-                area.setInteractive({ useHandCursor: true });
-                area.on('pointerdown', () => {
-                    if (!this.selectedId) return;
-                    const playerId = this.selectedId;
-                    this.selectedId = null;
-                    this.session.assign(playerId, teamId);
-                });
+            const area = this.keep(this.add.zone(left, COLUMN_TOP, COLUMN_WIDTH, COLUMN_HEIGHT).setOrigin(0).setInteractive({ useHandCursor: true }));
+            area.on('pointerdown', () => {
+                if (!this.selectedId) return;
+                const playerId = this.selectedId;
+                this.selectedId = null;
+                this.session.assign(playerId, teamId);
             });
         }
 
         // Takım sütununda silme düğmesi (İzleyiciler silinemez).
         if (isOwner && teamId !== null) {
-            const remove = this.keep(this.add.text(x + COLUMN_WIDTH / 2 - 10, COLUMN_TOP + 22, '✕',
-                { fontFamily: 'Arial', fontSize: 20, color: '#ffffff' }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true }));
+            const remove = this.keep(label(this, left + COLUMN_WIDTH - 14, COLUMN_TOP + HEADER / 2 + 1, 'x', 22,
+                { head: true, color: hex(PANEL) }).setInteractive({ useHandCursor: true }));
             remove.on('pointerdown', () => this.session.removeTeam(teamId));
         }
 
         members.forEach((player, row) => {
-            const y = COLUMN_TOP + 66 + row * 27;
+            const y = COLUMN_TOP + HEADER + 10 + row * ROW + ROW / 2;
             const isMe = player.id === this.session.myId;
             const selected = player.id === this.selectedId;
-            const chip = this.keep(this.add.rectangle(x, y, COLUMN_WIDTH - 12, 24, selected ? 0xffd166 : 0x3a4152));
-            const label = `${player.name}${player.isOwner ? ' ★' : ''}${isMe ? ' (sen)' : ''}`;
-            this.keep(this.add.text(x - COLUMN_WIDTH / 2 + 14, y, label,
-                { fontFamily: 'Arial', fontSize: 17, color: selected ? '#1b1f2a' : isMe ? '#ffd166' : '#ffffff' }).setOrigin(0, 0.5));
+            const g = this.keep(this.add.graphics());
+            drawBox(g, left + 8, y - ROW / 2 + 2, COLUMN_WIDTH - 16, ROW - 4,
+                { fill: selected ? ACCENT : isMe ? HOVER : PANEL, shadow: 0, line: 2 });
+            this.keep(avatar(this, left + 24, y, player.avatar, 24, color));
+            this.spots.set(player.id, { x: left + 24, y: y - 14 });
+            const name = `${player.name}${player.isOwner ? ' ★' : ''}${isMe ? ' (sen)' : ''}`;
+            this.keep(label(this, left + 42, y + 1, name, 22, { origin: [0, 0.5] }));
 
             if (!isOwner) return;
-            chip.setInteractive({ useHandCursor: true });
+            const chip = this.keep(this.add.zone(left + 8, y - ROW / 2 + 2, COLUMN_WIDTH - 16, ROW - 4).setOrigin(0).setInteractive({ useHandCursor: true }));
             chip.on('pointerdown', () => {
                 this.selectedId = selected ? null : player.id;   // tekrar tıklamak seçimi kaldırır
                 this.dirty = true;

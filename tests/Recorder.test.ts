@@ -32,11 +32,17 @@ function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as
         online,
         tick: (ms: number) => { now += ms; return now; },
         get now () { return now; },
-        start () {
+        // Maçı başlatır. Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar.
+        start ({ race = true } = {}) {
             // Etap sırası karıştırılmasın diye random hep 0,999 döner: sıra olduğu gibi kalır.
             match = new MatchState(teams.map((members, id) => ({ id, members })), ['Stroop', 'Typing', 'Mash'], target,
                 id => online.has(id), () => 0.999);
-            return recorder.observe(room(), now);
+            const records = recorder.observe(room(), now);
+            if (race) {
+                match.beginRace();
+                assert.deepEqual(recorder.observe(room(), now), []);
+            }
+            return records;
         },
         get match () { return match!; },
         observe: () => recorder.observe(room(), now),
@@ -155,8 +161,11 @@ test('Yeni Turda Etaplar o Turun başladığı andan sayılır', () => {
     s.tick(5000);
     s.match.completeLeg('p1');
     s.observe();
-    s.tick(4000);                 // Turlar arası bekleme
+    s.tick(4000);                 // Tur Sonu
     s.match.startRound();
+    assert.deepEqual(s.observe(), []);
+    s.tick(5000);                 // Tur Açılışı
+    s.match.beginRace();
     assert.deepEqual(s.observe(), []);
     const round2 = s.now;
     s.tick(6000);
@@ -167,6 +176,24 @@ test('Yeni Turda Etaplar o Turun başladığı andan sayılır', () => {
         ['leg_ended', 0, 2, round2 + 3000],     // Kırmızı'nınki kesildi
         ['round_ended', 1, 2, round2]
     ]);
+});
+
+test('Tur Süresi ve Turun ilk Etapları Tur Açılışı bitince başlar', () => {
+    const s = setup({ teams: [['p1'], ['p3']], target: 2 });
+    s.start({ race: false });
+    s.tick(5000);                 // Tur Açılışı
+    s.match.beginRace();
+    assert.deepEqual(s.observe(), []);
+    const raceStart = s.now;
+    s.tick(6000);
+    s.match.completeLeg('p1');
+    const records = s.observe();
+    assert.deepEqual(records.map(r => [r.type, r.startedAt]), [
+        ['leg_ended', raceStart + 3000],    // Kırmızı bitirdi
+        ['leg_ended', raceStart + 3000],    // Mavi'ninki kesildi
+        ['round_ended', raceStart]
+    ]);
+    assert.equal(records[2].roundMs, 6000);
 });
 
 test('Odaya katılan ve ayrılan Oyuncular, kapanışta da en kalabalık hâl kaydedilir', () => {

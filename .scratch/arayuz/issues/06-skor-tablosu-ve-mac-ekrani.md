@@ -1,6 +1,6 @@
 # Skor Tablosu ve Maç Ekranının Yeniden Tasarımı
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02, 03
 
 Maç ekranına sürekli görünen bir Skor Tablosu eklenir. Kulvarlar yeni görsel dile geçirilir ve Avatarlarla gösterilir. Kararlar `../spec.md` içinde.
@@ -25,3 +25,10 @@ Maç ekranına sürekli görünen bir Skor Tablosu eklenir. Kulvarlar yeni görs
 - Bir Tur kazanılınca Skor Tablosunda sıra değişiyorsa animasyonla değişiyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - `Scoreboard.ts`: sıra (eşit Sayı aynı sıra), Takım rengi, üye Avatarları, Hedef Sayı çubuğu, liderle fark, soluk "ELENDİ", kendi Takımı vurgulu.
+  - Maç ekranı: solda Skor Tablosu, sağda aşağıdan yukarı tırmanan Takım sütunları (damalı bitiş çizgisi, Etap başına Avatar, ad ve Mini Oyun, oynanan Etapta ilerleme çubuğu). Üstte kişiye özel bant ("Bot 1 oynuyor: Stroop · Sıran 1 Etap sonra").
+  - Sıra değişimi animasyonu Tur Sonundadır: Sayılar yalnızca Tur bitince değişir.
+  - Yarış şeridi yeni dilde; konum işareti oynayan Oyuncunun Avatarı.
+  - Tarayıcıda denendi: 2, 3 ve 4 Takım.

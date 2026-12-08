@@ -1,6 +1,6 @@
 # Etap Sonucu
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02
 
 Etabını bitiren Oyuncu, aynı Etabı oynayan rakiplerine göre kaçıncı olduğunu görür. Bu, Oyuncuya Takımdan bağımsız kişisel bir kazanma ya da kaybetme anı verir. Kararlar `../spec.md` içinde.
@@ -25,3 +25,11 @@ Etabını bitiren Oyuncu, aynı Etabı oynayan rakiplerine göre kaçıncı oldu
 - Devir olmadığında Takımın yarışı Etap Sonucu kartı yüzünden gecikmiyor.
 
 ## Comments
+
+- 2026-12-08 — Uygulandı.
+  - Sıra `legStanding` ile, Oda Sahibinin yaydığı Etaplardan (`MatchSnapshot.legs`) hesaplanır. Etap Süresi bilinmeyen Etap sıralamaya girmez. Testler: `tests/MatchState.test.ts`.
+  - Kart Mini Oyun ekranında 2,5 sn: süre, "Şimdilik N.", "Devir → Ad". Turu bitiren Etapta 1,5 sn ve "Rakipler bu Etaba yetişemedi".
+  - Devir olmadıysa kart beklemeden sonraki Mini Oyunun geri sayımında küçük bir not olarak çıkar.
+  - Rozetler Maç ekranındaki Takım sütunlarında (yalnızca rakipli Etaplarda 1., 2., 3. için madalya; rakipsiz Etapta rozet yok). Yarış şeridinde yer olmadığı için rozet yok.
+  - Botlar artık Etap Süresi bildiriyor.
+  - Tarayıcıda denendi: kart ve 4 Takımlı panoda rozetler. Devir olmadığındaki not yalnızca kodda; görüntüsü denenmedi.
