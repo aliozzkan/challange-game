@@ -8,21 +8,10 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room.ts';
-import {
-    ACCENT,
-    avatar,
-    enterScene,
-    floatReaction,
-    hex,
-    INK,
-    label,
-    MUTED,
-    PANEL,
-    prepareArt,
-    soundButton,
-    teamColor,
-    TRACK
-} from './ui.ts';
+import { prepareArt } from '../../ui/art.ts';
+import { ACCENT, hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
+import { enterScene } from '../../ui/transitions.ts';
+import { avatar, floatReaction, label, soundButton } from '../../ui/widgets.ts';
 
 /** Mini Oyun bunun altına sığdırılır. */
 export const STRIP_HEIGHT = 88;

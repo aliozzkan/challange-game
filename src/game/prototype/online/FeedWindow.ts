@@ -15,7 +15,9 @@ import { gameName } from '../picker/games.ts';
 import { isRunning } from './legs.ts';
 import type { RoomSession } from './Room.ts';
 import type { Player } from './RoomState.ts';
-import { avatar, button, drawBox, hex, INK, label, MUTED, PANEL, teamColor, TRACK, up } from './ui.ts';
+import { up } from '../../ui/format.ts';
+import { hex, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
+import { avatar, button, drawBox, label } from '../../ui/widgets.ts';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 

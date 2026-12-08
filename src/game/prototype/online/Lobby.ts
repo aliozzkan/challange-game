@@ -10,32 +10,22 @@ import { MATCH_GAMES } from '../picker/games.ts';
 import { feedbackButton } from './Feedback.ts';
 import { AVATAR_COUNT } from './avatars.ts';
 import { REACTIONS } from './reactions.ts';
+import { prepareArt } from '../../ui/art.ts';
+import { up } from '../../ui/format.ts';
+import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
+import { enterScene, isLeaving, leaveScene } from '../../ui/transitions.ts';
 import {
-    ACCENT,
-    ALERT,
     avatar,
     box,
     button,
     drawBox,
-    enterScene,
     floatReaction,
-    GOOD,
-    hex,
-    HOVER,
-    INK,
-    isLeaving,
     label,
-    leaveScene,
-    MUTED,
-    PANEL,
-    prepareArt,
     reactionBar,
-    saveAvatar,
     soundButton,
-    type Spot,
-    teamColor,
-    up
-} from './ui.ts';
+    type Spot
+} from '../../ui/widgets.ts';
+import { saveAvatar } from './deviceAvatar.ts';
 
 const COLUMN_WIDTH = 180;
 const COLUMN_GAP = 18;

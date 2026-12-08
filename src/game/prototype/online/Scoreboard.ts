@@ -4,28 +4,11 @@
 
 import { GameObjects, Scene } from 'phaser';
 import type { RoomSnapshot } from './RoomState.ts';
-import {
-    ACCENT,
-    avatar,
-    drawBox,
-    GOOD,
-    hex,
-    HOVER,
-    INK,
-    label,
-    MUTED,
-    PANEL,
-    type Spot,
-    teamColor,
-    TRACK
-} from './ui.ts';
+import { ACCENT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
+import { avatar, drawBox, label, type Spot } from '../../ui/widgets.ts';
 
 const ROW_GAP = 8;
 const MIN_ROW_HEIGHT = 70; // satırda üç kat var: ad ve Sayı, Avatarlar, çubuk
-
-/** Skor Tablosunun yüksekliği (altına başka bir şey çizmek için). */
-export const scoreboardHeight = (teams: number, rowHeight: number) =>
-    34 + teams * (Math.max(MIN_ROW_HEIGHT, rowHeight) + ROW_GAP);
 
 export type ScoreboardOptions = {
     rowHeight?: number;

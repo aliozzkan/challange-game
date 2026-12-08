@@ -16,6 +16,7 @@ import { GameObjects, Scene, Time } from 'phaser';
 import { RoomSession } from './Room.ts';
 import type { RoomSnapshot } from './RoomState.ts';
 import {
+    COUNTDOWN_MS,
     firstLegOf,
     legResult,
     ROUND_END_MS,
@@ -32,35 +33,22 @@ import { legToken, legToPlayNow } from './legs.ts';
 import { alertTurn, play } from './sound.ts';
 import { scoreboard, type ScoreboardOptions } from './Scoreboard.ts';
 import { FEED_MIN_H, FEED_OPEN_H, FeedWindow, fitFeed } from './FeedWindow.ts';
+import { prepareArt } from '../../ui/art.ts';
+import { seconds, up } from '../../ui/format.ts';
+import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
+import { enterScene, isLeaving, leaveScene, slideIn } from '../../ui/transitions.ts';
 import {
-    ACCENT,
-    ALERT,
     avatar,
     box,
     button,
     drawBox,
-    enterScene,
     floatReaction,
-    GOOD,
-    hex,
-    HOVER,
-    INK,
-    isLeaving,
     label,
-    leaveScene,
     medal,
-    MUTED,
-    PANEL,
-    prepareArt,
     reactionBar,
-    seconds,
-    slideIn,
     soundButton,
-    type Spot,
-    teamColor,
-    TRACK,
-    up
-} from './ui.ts';
+    type Spot
+} from '../../ui/widgets.ts';
 
 const LEG_CARD_MS = 2500; // Etap Sonucu kartı (Devir olduysa; Takım arkadaşı bu sırada oynamaya başlar)
 const LAST_LEG_CARD_MS = 1500; // Turu bitiren Etabın kartı; ardından Tur Sonu
@@ -376,15 +364,12 @@ export class Match extends Scene {
         pendingNotice = null;
         const back = () => ({ key: 'Match', data: { session } });
         // Yarış başlarken Etabı oynamaya başlayan, Tur Açılışının 3-2-1'ini gördü: ikinci bir geri sayım yok.
-        const countdown = !(
-            race.leg === 0 &&
-            raceStart.round === `${matchId}:${round}` &&
-            raceStart.runners.has(session.myId)
-        );
+        const sawIntroCountdown =
+            race.leg === 0 && raceStart.round === `${matchId}:${round}` && raceStart.runners.has(session.myId);
 
         const run: MatchRun = {
             topInset: STRIP_HEIGHT,
-            countdown,
+            countdownMs: sawIntroCountdown ? 0 : COUNTDOWN_MS,
             notice,
             progress: fraction => session.reportProgress(fraction),
             done: legMs => {

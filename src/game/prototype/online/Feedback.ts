@@ -17,41 +17,45 @@ import {
 } from '../../../shared/measure.ts';
 import { feedbackRecord, type FeedbackPlace, type FeedbackSender } from './feedbackRecords.ts';
 import { deviceId, sendNow, VERSION } from './Measure.ts';
-import { button as uiButton } from './ui.ts';
+import { ACCENT, ALERT, BODY, GOLD, GOOD, HEAD, hex, INK, MUTED, PANEL } from '../../ui/palette.ts';
+import { button as uiButton } from '../../ui/widgets.ts';
 
 type PlayedGame = { key: string; name: string };
 
 let open: { overlay: HTMLElement; kind: FeedbackKind } | null = null;
 
-// Görsel dil oyunla aynı (ui.ts): krem kutu, kalın siyah çerçeve, sert gölge, piksel fontlar.
+// Görsel dil oyunla aynı (palette.ts): krem kutu, kalın siyah çerçeve, sert gölge, piksel fontlar.
+const [ink, panel, muted, gold, accent, good, alert] = [INK, PANEL, MUTED, GOLD, ACCENT, GOOD, ALERT].map(hex);
 const STYLE = `
 .fb-overlay { position: fixed; inset: 0; background: rgba(27, 27, 27, .6); display: flex; align-items: center;
-    justify-content: center; padding: 16px; z-index: 10; font: 22px/1.2 'Jersey 10', system-ui, sans-serif; color: #1b1b1b; }
-.fb-panel { background: #fffaf0; border: 4px solid #1b1b1b; box-shadow: 8px 8px 0 #1b1b1b; padding: 20px 22px 16px; width: 100%;
-    max-width: 460px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
-.fb-panel h2 { margin: 0 0 6px; font: 26px/1.2 Tiny5, system-ui, sans-serif; text-transform: uppercase; }
-.fb-panel p { margin: 0 0 12px; color: #6b6355; font-size: 20px; }
-.fb-label { display: block; margin: 14px 0 6px; font: 17px/1.2 Tiny5, system-ui, sans-serif; text-transform: uppercase; }
+    justify-content: center; padding: 16px; z-index: 10; font: 22px/1.2 ${BODY}, system-ui, sans-serif; color: ${ink}; }
+.fb-panel { background: ${panel}; border: 4px solid ${ink}; box-shadow: 8px 8px 0 ${ink}; padding: 20px 22px 16px;
+    width: 100%; max-width: 460px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; }
+.fb-panel h2 { margin: 0 0 6px; font: 26px/1.2 ${HEAD}, system-ui, sans-serif; text-transform: uppercase; }
+.fb-panel p { margin: 0 0 12px; color: ${muted}; font-size: 20px; }
+.fb-label { display: block; margin: 14px 0 6px; font: 17px/1.2 ${HEAD}, system-ui, sans-serif;
+    text-transform: uppercase; }
 .fb-stars { display: flex; gap: 8px; }
-.fb-stars button, .fb-vote button { background: #fffaf0; color: #1b1b1b; border: 3px solid #1b1b1b; box-shadow: 3px 3px 0 #1b1b1b;
-    cursor: pointer; font-family: inherit; }
-.fb-stars button { width: 46px; height: 42px; font-size: 22px; color: #6b6355; }
-.fb-stars button.on { background: #e4a400; color: #1b1b1b; }
-.fb-panel textarea { width: 100%; box-sizing: border-box; min-height: 88px; resize: vertical; background: #fffaf0; color: #1b1b1b;
-    border: 3px solid #1b1b1b; padding: 6px 10px; font: inherit; }
-.fb-panel textarea:focus { outline: 3px solid #c98a00; outline-offset: 0; }
+.fb-stars button, .fb-vote button { background: ${panel}; color: ${ink}; border: 3px solid ${ink};
+    box-shadow: 3px 3px 0 ${ink}; cursor: pointer; font-family: inherit; }
+.fb-stars button { width: 46px; height: 42px; font-size: 22px; color: ${muted}; }
+.fb-stars button.on { background: ${gold}; color: ${ink}; }
+.fb-panel textarea { width: 100%; box-sizing: border-box; min-height: 88px; resize: vertical; background: ${panel};
+    color: ${ink}; border: 3px solid ${ink}; padding: 6px 10px; font: inherit; }
+.fb-panel textarea:focus { outline: 3px solid ${accent}; outline-offset: 0; }
 .fb-vote { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
 .fb-vote span { font-size: 22px; text-transform: uppercase; }
 .fb-vote button { width: 42px; height: 34px; font-size: 16px; margin-left: 8px; opacity: .6; }
-.fb-vote button.on { opacity: 1; background: #1e9e4a; }
-.fb-vote button.on.down { background: #d7263d; }
+.fb-vote button.on { opacity: 1; background: ${good}; }
+.fb-vote button.on.down { background: ${alert}; }
 .fb-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 18px; }
-.fb-actions button { border: 3px solid #1b1b1b; padding: 6px 18px; font: 18px/1.2 Tiny5, system-ui, sans-serif; text-transform: uppercase; cursor: pointer; }
-.fb-send { background: #1e9e4a; color: #fffaf0; box-shadow: 4px 4px 0 #1b1b1b; }
+.fb-actions button { border: 3px solid ${ink}; padding: 6px 18px; font: 18px/1.2 ${HEAD}, system-ui, sans-serif;
+    text-transform: uppercase; cursor: pointer; }
+.fb-send { background: ${good}; color: ${panel}; box-shadow: 4px 4px 0 ${ink}; }
 .fb-send:disabled { opacity: .6; }
-.fb-skip { background: #fffaf0; color: #1b1b1b; }
-.fb-status { min-height: 22px; margin-top: 10px; font-size: 20px; color: #d7263d; }
-.fb-status.ok { color: #1e9e4a; }
+.fb-skip { background: ${panel}; color: ${ink}; }
+.fb-status { min-height: 22px; margin-top: 10px; font-size: 20px; color: ${alert}; }
+.fb-status.ok { color: ${good}; }
 `;
 
 function element<K extends keyof HTMLElementTagNameMap>(

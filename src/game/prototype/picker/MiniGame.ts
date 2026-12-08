@@ -7,26 +7,11 @@
 
 import { GameObjects, Scene } from 'phaser';
 import { RESOLUTION } from '../../display.ts';
-import { COUNTDOWN_MS } from '../online/MatchState.ts';
 import { frameStepMs } from './frameStep.ts';
-import {
-    ACCENT,
-    ALERT,
-    box,
-    enterScene,
-    FADE_MS,
-    GOOD,
-    hex,
-    HOVER,
-    INK,
-    label,
-    leaveScene,
-    MUTED,
-    PANEL,
-    seconds,
-    timeBar,
-    up
-} from '../online/ui.ts';
+import { seconds, up } from '../../ui/format.ts';
+import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL } from '../../ui/palette.ts';
+import { enterScene, FADE_MS, leaveScene } from '../../ui/transitions.ts';
+import { box, label, timeBar } from '../../ui/widgets.ts';
 
 export const randomBelow = (n: number) => Math.floor(Math.random() * n);
 export const pick = <T>(list: readonly T[]): T => list[randomBelow(list.length)];
@@ -68,8 +53,11 @@ type NextScene = { key: string; data: object; card?: Card };
 export type MatchRun = {
     /** Ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi). */
     topInset: number;
-    /** false: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar. */
-    countdown: boolean;
+    /**
+     * Oyun başlamadan önceki geri sayım (ms).
+     * 0: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar.
+     */
+    countdownMs: number;
     /** Geri sayım sırasında gösterilecek not (ör. Devir olmadıysa önceki Etabın Sonucu). */
     notice?: Card;
     /** Etabın ne kadarı bitti (0–1); yarış şeridi için. */
@@ -198,7 +186,7 @@ export abstract class MiniGame extends Scene {
         this.setup();
         if (this.matchRun) {
             // Geri sayımsız açılışta da oyun, ekran açılma geçişi bitince başlar.
-            this.countdownEndsAt = Date.now() + (this.matchRun.countdown ? COUNTDOWN_MS : FADE_MS);
+            this.countdownEndsAt = Date.now() + (this.hasCountdown ? this.matchRun.countdownMs : FADE_MS);
             if (this.matchRun.notice) this.showNotice(this.matchRun.notice);
             return;
         }
@@ -238,12 +226,16 @@ export abstract class MiniGame extends Scene {
             .setDepth(10);
     }
 
-    // Maçta: kural ekranda dururken 3'ten geriye sayar (sessiz), sonra oyunu başlatır. Her kare çağrılır.
+    private get hasCountdown() {
+        return (this.matchRun?.countdownMs ?? 0) > 0;
+    }
+
+    // Maçta: kural ekranda dururken saniye saniye geriye sayar (sessiz), sonra oyunu başlatır. Her kare çağrılır.
     // Turun ilk Etabında kart çıkmaz: kurallar ve 3-2-1 Tur Açılışında gösterildi.
     private countdown() {
         const left = this.countdownEndsAt - Date.now();
         if (left <= 0) return this.startRun();
-        if (this.matchRun?.countdown) this.showCard(this.gameTitle, this.gameHelp, String(Math.ceil(left / 1000)));
+        if (this.hasCountdown) this.showCard(this.gameTitle, this.gameHelp, String(Math.ceil(left / 1000)));
     }
 
     // Sahneden çıkmadan önce kartı gösterir (Etap Sonucu ya da "Tur bitti"); kart yoksa hemen çıkar.
@@ -300,7 +292,7 @@ export abstract class MiniGame extends Scene {
         this.phase = 'playing';
         this.begin();
         // Geri sayımsız açılış: Tur Açılışındaki BAŞLA'nın devamı olarak kısa bir BAŞLA.
-        if (this.matchRun && !this.matchRun.countdown) {
+        if (this.matchRun && !this.hasCountdown) {
             const go = label(this, 512, 384, 'BAŞLA!', 96, { head: true, shadow: true, color: hex(GOOD) }).setDepth(20);
             this.tweens.add({ targets: go, alpha: 0, delay: 250, duration: 350, onComplete: () => go.destroy() });
         }

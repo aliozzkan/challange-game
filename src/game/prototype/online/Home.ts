@@ -5,22 +5,12 @@ import { GameObjects, Scene } from 'phaser';
 import { hostRoom, joinRoom } from './Room.ts';
 import { feedbackButton } from './Feedback.ts';
 import { AVATAR_COUNT } from './avatars.ts';
-import {
-    ALERT,
-    avatar,
-    box,
-    button,
-    enterScene,
-    hex,
-    label,
-    leaveScene,
-    MUTED,
-    prepareArt,
-    saveAvatar,
-    savedAvatar,
-    soundButton,
-    up
-} from './ui.ts';
+import { prepareArt } from '../../ui/art.ts';
+import { up } from '../../ui/format.ts';
+import { ALERT, hex, MUTED } from '../../ui/palette.ts';
+import { enterScene, leaveScene } from '../../ui/transitions.ts';
+import { avatar, box, button, label, soundButton } from '../../ui/widgets.ts';
+import { loadOrCreateAvatar, saveAvatar } from './deviceAvatar.ts';
 
 export class Home extends Scene {
     private playerName = '';
@@ -47,7 +37,7 @@ export class Home extends Scene {
         this.scene.stop('RaceStrip'); // Maçtan buraya düşüldüyse yarış şeridi kapansın
         prepareArt(this);
         this.avatarView = null;
-        this.avatarIndex = savedAvatar();
+        this.avatarIndex = loadOrCreateAvatar();
 
         label(this, 512, 92, 'CHALLANGE RACE', 64, { title: true });
         label(this, 512, 150, roomCode ? `"${roomCode}" Odasına katılıyorsun` : 'Yeni bir Oda kur', 30, {

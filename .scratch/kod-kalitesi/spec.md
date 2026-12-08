@@ -47,7 +47,8 @@ mimari. Biçim sorunları (satır uzunluğu, yatay hizalama) bulgu sayılmadı; 
   değişse de anahtar değişmez; değişmesi gerekirse ölçüm geçmişi için ayrı bir karar gerekir.
 - **İzci kuralı sürer.** Bu planın dışındaki kodda kurallar yalnızca dokunulan yerde uygulanır.
 - **Saf katman Phaser ve ağ kodu içermez** (ADR 0001). Yeni çıkarılan her kural modülü `node --test` ile
-  yüklenebilmelidir: `phaser`, `ui.ts` ya da `window` okuyan `display.ts` import edemez.
+  yüklenebilmelidir: `phaser`, Phaser'lı `src/game/ui/` modülleri (`widgets.ts`, `art.ts`, `transitions.ts`)
+  ya da `window` okuyan `display.ts` import edemez; `ui/palette.ts` ve `ui/format.ts` saftır.
 
 ## Sıra ve bağımlılıklar
 
