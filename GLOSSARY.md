@@ -18,6 +18,14 @@ _Avoid_: Bekleme odası
 Bir Odaya katılmış kişi.
 _Avoid_: Kullanıcı, katılımcı
 
+**Avatar** (`Avatar`):
+Oyuncunun Odada kendini temsil eden karakteri. Oyuncu bunu sabit bir havuzdan seçer. Aynı Odada birden fazla Oyuncu aynı Avatarı seçebilir.
+_Avoid_: Karakter, profil resmi, ikon
+
+**Tepki** (`Reaction`):
+Bir Oyuncunun Odadaki herkese gönderdiği, hazır bir listeden seçilen kısa duygu işareti (ör. 🔥, 👏). Serbest yazı içermez.
+_Avoid_: Emoji, sohbet, mesaj
+
 **Oda Sahibi** (`RoomOwner`):
 Odayı kuran, Lobide Maç ayarlarını seçen, Takımları oluşturup silen ve Oyuncuları Takımlara atayan Oyuncu. Odadan ayrılırsa Oda kapanır.
 _Avoid_: Host, admin, yönetici, kurucu
@@ -27,7 +35,7 @@ Odada bulunan ama o Maçta hiçbir Takıma atanmamış Oyuncu. Maç sırasında 
 _Avoid_: Seyirci, yedek
 
 **Takım** (`Team`):
-Aynı Sayı için birlikte yarışan Oyuncular grubu. Bir Maçta 2, 3 ya da 4 Takım olur. Bütün Takımların Oyuncu sayısı eşittir ve bir Takımda tek bir Oyuncu da olabilir. Maç sırasında bir Takımın bağlı hiçbir Oyuncusu kalmazsa Takım o Maçtan **elenir**: bir daha Tur oynamaz, Sayısı skor tablosunda kalır ve Maç boyunca geri dönmez. Elenmeyen tek Takım kaldığında Maçı o kazanır (Hedef Sayıya ulaşmamış olsa da).
+Aynı Sayı için birlikte yarışan Oyuncular grubu. Bir Maçta 2, 3 ya da 4 Takım olur. Bütün Takımların Oyuncu sayısı eşittir ve bir Takımda tek bir Oyuncu da olabilir. Maç sırasında bir Takımın bağlı hiçbir Oyuncusu kalmazsa Takım o Maçtan **elenir**: bir daha Tur oynamaz, Sayısı Skor Tablosunda kalır ve Maç boyunca geri dönmez. Elenmeyen tek Takım kaldığında Maçı o kazanır (Hedef Sayıya ulaşmamış olsa da).
 _Avoid_: Grup, ekip, taraf
 
 ### Maç
@@ -47,6 +55,10 @@ _Avoid_: Zaman limiti, sayaç
 **Final Turu** (`FinalRound`):
 Maç Süresi bittiğinde en çok Sayıya sahip Takımlar berabereyse kazananı belirlemek için oynanan ek Tur. Yalnızca berabere kalan Takımlar oynar.
 _Avoid_: Uzatma, tie-break, altın gol
+
+**Skor Tablosu** (`Scoreboard`):
+Takımların Sayılarına göre sıralandığı, Hedef Sayıya ne kadar kaldığını gösteren tablo.
+_Avoid_: Puan tablosu, sıralama, leaderboard
 
 ### Yarış
 
@@ -70,9 +82,25 @@ _Avoid_: Pas, transfer
 Bir Oyuncunun bir Etabın Mini Oyununu açmasından bitirmesine kadar geçen süre; başlangıçtaki geri sayım dahil değildir. Etap tamamlanmadan biterse (Turu başka Takım kazandı ya da Oyuncu koptu) o ana kadar geçen süredir ve Etap **kesilmiş** sayılır.
 _Avoid_: Oyun süresi, skor süresi
 
+**Etap Sonucu** (`LegResult`):
+Bir Etabı tamamlayan Oyuncunun, aynı Etabı tamamlayan diğer Takımların Oyuncuları arasında Etap Süresine göre kaçıncı olduğu. Kesilmiş Etaplar sıralamaya girmez. Turu kimin kazandığını etkilemez.
+_Avoid_: Etap skoru, Etap kazananı, challenge sonucu
+
+**Etap Kralı** (`LegKing`):
+Bir Maçta en çok Etap Sonucu birinciliği alan Oyuncu. Yalnızca en az bir rakip Takımın da tamamladığı Etaplar birincilik sayılır. Berabere kalanların hepsi Etap Kralıdır.
+_Avoid_: MVP, en iyi oyuncu, Maç yıldızı
+
 **Tur Süresi** (`RoundTime`):
-Bir Turun başlamasından bir Takımın son Etabını tamamlamasına kadar geçen süre. Sayının miktarını belirler.
+Bir Turun başlamasından bir Takımın son Etabını tamamlamasına kadar geçen süre. Tur Açılışını içermez. Sayının miktarını belirler.
 _Avoid_: Raund süresi, Maç Süresi
+
+**Tur Açılışı** (`RoundIntro`):
+Her Turdan önce herkese birkaç saniye gösterilen hazırlık anı. Her Takımın o Turdaki Etap sırasını ve her Etabın Mini Oyununu tanıtır. Tur, Tur Açılışı bitince başlar.
+_Avoid_: Hazırlık ekranı, intro, lobi
+
+**Tur Sonu** (`RoundEnd`):
+Bir Takım Turu bitirdiğinde herkese, o an Mini Oyun oynayanlara da, gösterilen an. Turu kimin aldığını ve kazanılan Sayıyı duyurur.
+_Avoid_: Ara, mola, Tur arası
 
 **Mini Oyun** (`MiniGame`):
 Bir Etapta oynanan kısa beceri oyunu, örneğin hızlı yazma ya da yazının rengine göre seçim yapma. Başarısız olunmaz, yalnızca daha yavaş tamamlanır. Oyunda belirli bir Mini Oyun havuzu vardır.
