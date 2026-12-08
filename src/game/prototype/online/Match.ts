@@ -16,16 +16,17 @@ import { GameObjects, Scene, Time } from 'phaser';
 import { RoomSession } from './Room.ts';
 import { firstLegOf, legResult, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot } from './MatchState.ts';
 import { gameName } from '../picker/games.ts';
-import type { MatchRun, MiniGame } from '../picker/MiniGame.ts';
-import { STRIP_HEIGHT } from './RaceStrip.ts';
+import type { MiniGame } from '../picker/MiniGame.ts';
 import { close as closeFeedback, feedbackButton, openMatchFeedback } from './Feedback.ts';
 import { canReact } from './reactions.ts';
 import { roomControls } from './roomControls.ts';
-import { currentLeg, playerOfLeg, type LegToPlay } from './legs.ts';
+import { playerOfLeg } from './legs.ts';
 import { alertTurn, play } from './sound.ts';
-import { scoreboard, type ScoreboardOptions } from './Scoreboard.ts';
+import { BreakBar } from './BreakBar.ts';
+import { LegLauncher } from './LegLauncher.ts';
+import { MatchBoard } from './MatchBoard.ts';
 import { FeedWindow } from './FeedWindow.ts';
-import { legResultCard, roundEndCard, short } from './matchCards.ts';
+import { short } from './matchCards.ts';
 import {
     followsRoundEnd,
     MatchScreenMemory,
@@ -36,17 +37,16 @@ import {
     type ViewKey
 } from './MatchScreenMemory.ts';
 import { matchOverSummary, SPECTATOR_TEXT, statusBand } from './matchText.ts';
-import { AREA_MID, AREA_W, AREA_X, BAND_H, BAND_Y, BAR_Y, BOARD, FEED_TOP, racingLayout } from './matchLayout.ts';
+import { AREA_MID, AREA_W, AREA_X, BAND_H, BAND_Y, FEED_TOP, racingLayout } from './matchLayout.ts';
 import { matchTeamIds, playerById, teamName, teamOf } from './roomLookup.ts';
 import { podium } from './standings.ts';
 import { prepareArt } from '../../ui/art.ts';
 import { seconds, up } from '../../ui/format.ts';
-import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor, TRACK } from '../../ui/palette.ts';
-import { enterScene, isLeaving, leaveScene, slideIn } from '../../ui/transitions.ts';
+import { ACCENT, ALERT, GOOD, hex, HOVER, INK, MUTED, PANEL, teamColor } from '../../ui/palette.ts';
+import { enterScene, isLeaving, killTweens, leaveScene, slideIn } from '../../ui/transitions.ts';
 import { avatar, box, button, drawBox, floatReaction, label, medal, type Spot } from '../../ui/widgets.ts';
 
 const FEEDBACK_AFTER_MS = 4000; // Maç sonu Geri Bildirimi kutlamanın üstüne binmesin
-const ROUND_POINTS_AFTER_MS = 600; // Tur Sonu açıldıktan sonra kazanılan Sayı Skor Tablosuna eklenir
 const FEED_OPEN_W = 300; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesi
 
 const playCue = (cue: Cue) => (cue === 'tabAlert' ? alertTurn() : play(cue));
@@ -57,21 +57,15 @@ export class Match extends Scene {
     private timers: Time.TimerEvent[] = []; // görünümün zamanlanmış işleri (geri sayım vb.)
     private viewKey: ViewKey | null = null;
     private spots = new Map<string, Spot>(); // görünümdeki Avatarların ekrandaki yeri (Tepkiler için)
-    private board: GameObjects.GameObject[] = []; // Skor Tablosu; aşamalar arasında yerinde kalır
-    private boardKey = ''; // Skor Tablosu hangi Sayılarla çizili
-    private boardSpots = new Map<string, Spot>();
+    private board!: MatchBoard;
     private needsRedraw = true;
     private feedback!: GameObjects.Container;
     private reactions!: GameObjects.Container;
     private feedWindow!: FeedWindow; // Canlı Yayın: aşamalar arasında yerinde kalır, video baştan açılmasın
     private roundText!: GameObjects.Text;
     private targetText!: GameObjects.Text;
-    // Tur arası: yarışın başlamasına kalan süre. Tur Sonu ve Tur Açılışı boyunca tek çubuk olarak akar.
-    private breakBar!: GameObjects.Container;
-    private breakLabel!: GameObjects.Text;
-    private breakLeft!: GameObjects.Text;
-    private breakFill!: GameObjects.Rectangle;
-    private breakTotal = 1;
+    private breakBar!: BreakBar;
+    private legs!: LegLauncher;
 
     private readonly memory: MatchScreenMemory;
 
@@ -87,9 +81,6 @@ export class Match extends Scene {
         this.timers = [];
         this.viewKey = null;
         this.spots = new Map();
-        this.board = [];
-        this.boardKey = '';
-        this.boardSpots = new Map();
         this.needsRedraw = true;
     }
 
@@ -106,21 +97,13 @@ export class Match extends Scene {
             .setVisible(false);
         this.reactions = roomControls(this, this.session, (from, reaction) => this.showReaction(from, reaction));
         this.feedWindow = new FeedWindow(this, this.session, { x: AREA_MID, top: FEED_TOP, w: FEED_OPEN_W });
+        this.board = new MatchBoard(this, this.session, this.memory);
+        this.legs = new LegLauncher(this, this.session, this.memory);
 
         this.roundText = label(this, 24, 34, '', 40, { title: true, origin: [0, 0.5] });
         this.targetText = label(this, 26, 70, '', 22, { color: hex(MUTED), origin: [0, 0.5] });
         this.view = this.add.container(0, 0);
-        this.breakLabel = label(this, AREA_X, BAR_Y - 16, '', 20, { head: true, origin: [0, 0.5] });
-        this.breakLeft = label(this, AREA_X + AREA_W, BAR_Y - 16, '', 24, { origin: [1, 0.5], color: hex(MUTED) });
-        this.breakFill = this.add.rectangle(AREA_X, BAR_Y, AREA_W, 10, INK).setOrigin(0);
-        this.breakBar = this.add
-            .container(0, 0, [
-                this.breakLabel,
-                this.breakLeft,
-                this.add.rectangle(AREA_X, BAR_Y, AREA_W, 10, TRACK).setOrigin(0),
-                this.breakFill
-            ])
-            .setVisible(false);
+        this.breakBar = new BreakBar(this);
 
         this.session.onChange = () => {
             this.needsRedraw = true;
@@ -160,14 +143,14 @@ export class Match extends Scene {
             // Yalnızca yarış panosu her değişiklikte yeniden çizilir; diğer görünümler bir kez çizilip canlandırılır.
             if (stage === 'racing') this.build(match, stage, false);
         }
-        this.drawBreak(match, stage);
+        this.breakBar.draw(this.memory.breakEndsAt(match, stage, this.session.phaseEndsAt));
         this.feedWindow.update();
 
         this.feedback.setVisible(stage === 'matchOver');
         this.reactions.setVisible(canReact(match, this.session.myId));
 
         const leg = this.memory.legToPlay(match, this.session.myId);
-        if (leg) this.playLeg(match, leg);
+        if (leg) this.legs.play(match, leg);
     }
 
     // Arka plandaki sekmede de çalışması gereken uyarılar: Phaser'ın döngüsü sekme gizliyken durur, ağ olayları durmaz.
@@ -180,54 +163,11 @@ export class Match extends Scene {
     }
 
     private showReaction(from: string, reaction: number) {
-        const spot = this.spots.get(from) ?? this.boardSpots.get(from);
+        const spot = this.spots.get(from) ?? this.board.spotOf(from);
         if (spot) floatReaction(this, spot.x, spot.y - 8, reaction, 3);
         else floatReaction(this, 760 + Math.random() * 160, 680, reaction, 4); // ekranda Avatarı olmayan (ör. İzleyici)
         const feed = this.feedWindow.reactionSpot();
         if (feed) floatReaction(this, feed.x, feed.y, reaction, 4);
-    }
-
-    // Etabın Mini Oyununu açar ve ona Maçla konuşması için gereken fonksiyonları verir.
-    private playLeg(match: MatchSnapshot, leg: LegToPlay) {
-        const session = this.session;
-        const memory = this.memory;
-        const round = match.round;
-        let closedReason: string | null = null;
-        session.onChange = () => {};
-        session.onClosed = reason => {
-            closedReason = reason;
-        };
-        const back = () => ({ key: 'Match', data: { session } });
-
-        const start = memory.startLeg(match, leg);
-        const run: MatchRun = {
-            topInset: STRIP_HEIGHT,
-            countdownMs: start.countdownMs,
-            notice: start.notice,
-            progress: fraction => session.reportProgress(fraction),
-            done: legMs => {
-                const card = memory.finishLeg(leg.token, legResultCard(session.room, session.myId, leg.race, legMs));
-                session.completeLeg(legMs);
-                return { ...back(), card };
-            },
-            exit: () => {
-                if (closedReason !== null) return { key: 'Home', data: { message: closedReason } };
-                const current = session.room.match;
-                const stillMine = currentLeg(current, session.myId)?.token === leg.token;
-                if (stillMine) return null;
-                // Turu başka bir Takım bitirdi: önce kısa bir "Turu kaybettiniz" kartı, sonra Tur Sonu.
-                const roundEnded = current?.phase === 'roundOver' || current?.phase === 'matchOver';
-                if (current?.round === round && roundEnded)
-                    return { ...back(), card: roundEndCard(session.room, session.myId) };
-                return back();
-            }
-        };
-        // Canlı Yayın Mini Oyun açılırken başlar; Etap bitip sıra başkasına geçince LiveFeed onu (Etap Sonucu kartından
-        // sonra) kendisi kapatır.
-        leaveScene(this, leg.gameKey, { match: run }, () => {
-            this.scene.launch('RaceStrip', { session });
-            session.feed.startFeed(this.game, STRIP_HEIGHT);
-        });
     }
 
     // ---- Görünümler ----
@@ -241,17 +181,10 @@ export class Match extends Scene {
         this.timers.push(this.time.delayedCall(ms, action));
     }
 
-    private kill(objects: GameObjects.GameObject[]) {
-        objects.forEach(obj => {
-            this.tweens.killTweensOf(obj);
-            if (obj instanceof GameObjects.Container) this.kill(obj.list);
-        });
-    }
-
     private clearView() {
         this.timers.forEach(timer => timer.remove());
         this.timers = [];
-        this.kill([this.view]);
+        killTweens(this, [this.view]);
         this.view.removeAll(true);
         this.view.setPosition(0, 0).setAlpha(1);
         this.spots.clear();
@@ -267,54 +200,21 @@ export class Match extends Scene {
         else this.buildMatchOver(match);
     }
 
-    // Skor Tablosu yalnızca Sayılar, Takımlar ya da üyeler değişince yeniden çizilir; aşama değişince yerinde kalır.
-    // Tur Sonunda önce eski Sayılarla çizilir, sonra kazanılan Sayı animasyonla eklenir.
     private drawBoard(match: MatchSnapshot, stage: Stage) {
-        const room = this.session.room;
-        const myId = this.session.myId;
-        const key = JSON.stringify([
-            match.id,
-            match.scores,
-            match.races.map(r => r.out),
-            room.teams.map(t => [t.id, t.name]),
-            room.players.map(p => [p.id, p.teamId, p.avatar]),
-            myId
-        ]);
-        if (key === this.boardKey) return;
-        this.boardKey = key;
-        this.kill(this.board);
-        this.board.forEach(obj => obj.destroy());
-
-        const options: ScoreboardOptions = { rowHeight: BOARD.rowHeight };
         const roundEnd = stage === 'roundOver' || stage === 'finalRound';
-        if (roundEnd && this.memory.takeRoundPointsAnimation(match)) options.roundPointsAfter = ROUND_POINTS_AFTER_MS;
-        const { objects, spots } = scoreboard(this, BOARD.x, BOARD.y, BOARD.w, room, myId, options);
-        this.board = objects;
-        this.boardSpots = spots;
+        if (roundEnd) this.board.drawRoundEnd(match);
+        else this.board.draw(match);
     }
 
-    // Tur arası süresi: Tur Sonu ile başlar ve Tur Açılışının sonuna (yarışın başlamasına) kadar tek çubuk olarak akar.
-    // Maçın son Turunda çubuk Maç sonuna kadar akar. Bitişi Oda Sahibinin saati belirler (breakEndsAt).
     private startBreak(match: MatchSnapshot, stage: Stage, previous: ViewKey | null) {
-        if (stage === 'finalRound') {
-            this.breakTotal = ROUND_END_MS;
-            this.breakLabel.setText(up('Maç sonucu'));
-        } else if (stage === 'roundOver') {
-            this.breakTotal = ROUND_END_MS + ROUND_INTRO_MS;
-            this.breakLabel.setText(up(`Sıradaki Tur: ${match.round + 1}`));
-        } else if (stage === 'roundIntro') {
-            if (!followsRoundEnd(previous, viewKeyOf(match, stage))) this.breakTotal = ROUND_INTRO_MS;
-            this.breakLabel.setText(up('Yarış başlıyor'));
+        if (stage === 'finalRound') this.breakBar.start({ label: 'Maç sonucu', total: ROUND_END_MS });
+        else if (stage === 'roundOver')
+            this.breakBar.start({ label: `Sıradaki Tur: ${match.round + 1}`, total: ROUND_END_MS + ROUND_INTRO_MS });
+        else if (stage === 'roundIntro') {
+            const afterRoundEnd = followsRoundEnd(previous, viewKeyOf(match, stage));
+            const total = afterRoundEnd ? ROUND_END_MS + ROUND_INTRO_MS : ROUND_INTRO_MS;
+            this.breakBar.start({ label: 'Yarış başlıyor', total });
         }
-    }
-
-    private drawBreak(match: MatchSnapshot, stage: Stage) {
-        const endsAt = this.memory.breakEndsAt(match, stage, this.session.phaseEndsAt);
-        this.breakBar.setVisible(endsAt !== null);
-        if (endsAt === null) return;
-        const left = Math.max(0, endsAt - Date.now());
-        this.breakFill.setSize(AREA_W * Math.min(1, left / this.breakTotal), 10);
-        this.breakLeft.setText(up(`${Math.ceil(left / 1000)} sn`));
     }
 
     private band(text: string, fill: number, options: { head?: boolean; size?: number } = {}) {

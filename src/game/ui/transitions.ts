@@ -38,3 +38,11 @@ export function slideIn(scene: Scene, target: GameObjects.Container) {
         ease: 'Quad.easeOut'
     });
 }
+
+/** Nesnelerin (Container'ların içindekiler dahil) süren animasyonlarını durdurur. */
+export function killTweens(scene: Scene, objects: GameObjects.GameObject[]) {
+    objects.forEach(obj => {
+        scene.tweens.killTweensOf(obj);
+        if (obj instanceof GameObjects.Container) killTweens(scene, obj.list);
+    });
+}
