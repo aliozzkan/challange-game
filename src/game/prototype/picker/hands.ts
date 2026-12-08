@@ -1,7 +1,8 @@
-// PROTOTİP: El becerisi ve zamanlama oyunları (18–24).
+// PROTOTİP: El becerisi ve zamanlama oyunları (18–24). Boruları Çevir'in kuralları HandsRules'ta.
 
 import { GameObjects, Input } from 'phaser';
 import { pick, randomBelow } from '../../random.ts';
+import { GRID, PIPE_SIDES, PipesPuzzle } from './HandsRules.ts';
 import { BOX, GREEN, LOCK_MS, MiniGame, YELLOW } from './MiniGame.ts';
 
 // 18. Tuşa Abanma: BOŞLUK'a 40 kez bas.
@@ -199,63 +200,8 @@ export class NarrowPath extends MiniGame {
 }
 
 // 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
-// Her parçanın açık uçları bir bit maskesiyle tutuluyor: yukarı 1, sağ 2, aşağı 4, sol 8.
-const UP = 1,
-    RIGHT = 2,
-    DOWN = 4,
-    LEFT = 8;
-const rotateClockwise = (mask: number) => ((mask << 1) & 15) | (mask >> 3);
-const SIDES: [number, number, number][] = [
-    [UP, 0, -1],
-    [RIGHT, 1, 0],
-    [DOWN, 0, 1],
-    [LEFT, -1, 0]
-];
-const GRID = 3;
+// 24. Boruları Çevir: parçaları tıklayarak döndür, giriş ile çıkış birleşsin.
 const TILE = 120;
-// Sol üstten girip sağ alttan çıkan dört olası yol (sütun, satır).
-const ROUTES: [number, number][][] = [
-    [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [1, 2],
-        [2, 2]
-    ],
-    [
-        [0, 0],
-        [0, 1],
-        [1, 1],
-        [2, 1],
-        [2, 2]
-    ],
-    [
-        [0, 0],
-        [1, 0],
-        [2, 0],
-        [2, 1],
-        [2, 2]
-    ],
-    [
-        [0, 0],
-        [0, 1],
-        [0, 2],
-        [1, 2],
-        [2, 2]
-    ]
-];
-
-function solutionMasks(route: [number, number][]): Map<number, number> {
-    const sideTo = (from: [number, number], to: [number, number]) =>
-        SIDES.find(([, dx, dy]) => dx === to[0] - from[0] && dy === to[1] - from[1])![0];
-    const need = new Map<number, number>();
-    route.forEach((cell, i) => {
-        const a = i === 0 ? LEFT : sideTo(cell, route[i - 1]);
-        const b = i === route.length - 1 ? RIGHT : sideTo(cell, route[i + 1]);
-        need.set(cell[1] * GRID + cell[0], a | b);
-    });
-    return need;
-}
 
 export class Pipes extends MiniGame {
     private round = 0;
@@ -277,34 +223,24 @@ export class Pipes extends MiniGame {
         this.clear();
         this.progress(this.round, 2);
 
-        const need = solutionMasks(pick(ROUTES));
-
-        const masks: number[] = [];
+        const puzzle = new PipesPuzzle();
         for (let i = 0; i < GRID * GRID; i++) {
             const x = 392 + (i % GRID) * TILE;
             const y = 290 + Math.floor(i / GRID) * TILE;
-            const solved = need.get(i);
-            // Yoldaki parçalar çözümden 1–3 çeyrek tur döndürülür; diğerleri rastgele dolgu parçasıdır.
-            let mask = solved ?? pick([UP | DOWN, UP | RIGHT]);
-            for (let t = solved === undefined ? randomBelow(4) : 1 + randomBelow(3); t > 0; t--) {
-                mask = rotateClockwise(mask);
-            }
-            masks.push(mask);
-
             const tile = this.rect(x, y, TILE - 8, TILE - 8, BOX);
             const pipe = this.track(this.add.graphics()).setPosition(x, y);
             const draw = () => {
                 pipe.clear().lineStyle(20, YELLOW);
-                SIDES.forEach(([side, dx, dy]) => {
-                    if (masks[i] & side) pipe.lineBetween(0, 0, dx * 56, dy * 56);
+                PIPE_SIDES.forEach(([side, dx, dy]) => {
+                    if (puzzle.maskAt(i) & side) pipe.lineBetween(0, 0, dx * 56, dy * 56);
                 });
                 pipe.fillStyle(YELLOW).fillCircle(0, 0, 10);
             };
             draw();
             this.click(tile, () => {
-                masks[i] = rotateClockwise(masks[i]);
+                puzzle.rotate(i);
                 draw();
-                if (![...need].every(([index, mask]) => masks[index] === mask)) return;
+                if (!puzzle.isSolved) return;
                 if (++this.round >= 2) this.win();
                 else this.next();
             });
