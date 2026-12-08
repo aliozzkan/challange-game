@@ -75,14 +75,14 @@ export class Lobby extends Scene {
             this,
             512,
             156,
-            this.session.isOwner ? 'Bir Oyuncuya tıkla, sonra gideceği sütuna tıkla.' : 'Takımları Oda Sahibi kuruyor.',
+            this.session.owner ? 'Bir Oyuncuya tıkla, sonra gideceği sütuna tıkla.' : 'Takımları Oda Sahibi kuruyor.',
             22
         );
 
         feedbackButton(this, () => ({ room: this.session.room.id }));
         soundButton(this, 20, 752);
         this.statusText = label(this, 512, 680, '', 20, { head: true });
-        label(this, 512, 752, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
+        label(this, 512, 752, this.session.owner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
             color: hex(MUTED),
             origin: [0.5, 1]
         });
@@ -143,7 +143,7 @@ export class Lobby extends Scene {
             { teamId: null as number | null, title: 'İzleyiciler' },
             ...teams.map(team => ({ teamId: team.id as number | null, title: team.name }))
         ];
-        const canAddTeam = this.session.isOwner && teams.length < MAX_TEAMS;
+        const canAddTeam = this.session.owner !== undefined && teams.length < MAX_TEAMS;
         const slots = columns.length + (canAddTeam ? 1 : 0);
         const centeredLeft = 512 - ((slots - 1) * (COLUMN_WIDTH + COLUMN_GAP)) / 2 - COLUMN_WIDTH / 2;
 
@@ -163,7 +163,7 @@ export class Lobby extends Scene {
                     COLUMN_WIDTH,
                     HEADER,
                     '+ Takım',
-                    () => this.session.addTeam(),
+                    () => this.session.owner?.addTeam(),
                     { size: 20 }
                 )
             );
@@ -196,29 +196,25 @@ export class Lobby extends Scene {
 
     private drawMatchSettings() {
         const { targetScore, startProblem } = this.session.room;
-        const isOwner = this.session.isOwner;
+        const owner = this.session.owner;
         const y = 626;
 
-        this.keep(label(this, isOwner ? 330 : 512, y, `Hedef Sayı: ${targetScore}`, 24, { head: true }));
-        if (!isOwner) return;
-        this.keep(button(this, 180, y, 44, 40, '-', () => this.session.setTargetScore(targetScore - 1), { size: 24 }));
-        this.keep(button(this, 480, y, 44, 40, '+', () => this.session.setTargetScore(targetScore + 1), { size: 24 }));
+        this.keep(label(this, owner ? 330 : 512, y, `Hedef Sayı: ${targetScore}`, 24, { head: true }));
+        if (!owner) return;
+        this.keep(button(this, 180, y, 44, 40, '-', () => owner.setTargetScore(targetScore - 1), { size: 24 }));
+        this.keep(button(this, 480, y, 44, 40, '+', () => owner.setTargetScore(targetScore + 1), { size: 24 }));
         this.keep(
-            button(
-                this,
-                730,
-                y,
-                280,
-                50,
-                'Maçı başlat',
-                () => this.session.startMatch(MATCH_GAMES.map(game => game.key)),
-                { enabled: !startProblem, fill: GOOD, color: hex(PANEL), size: 24 }
-            )
+            button(this, 730, y, 280, 50, 'Maçı başlat', () => owner.startMatch(MATCH_GAMES.map(game => game.key)), {
+                enabled: !startProblem,
+                fill: GOOD,
+                color: hex(PANEL),
+                size: 24
+            })
         );
     }
 
     private drawColumn(left: number, teamId: number | null, title: string, members: Player[]) {
-        const isOwner = this.session.isOwner;
+        const owner = this.session.owner;
         const color = teamColor(teamId);
 
         this.keep(box(this, left, COLUMN_TOP, COLUMN_WIDTH, COLUMN_HEIGHT, { shadow: 5 }));
@@ -232,7 +228,7 @@ export class Lobby extends Scene {
             })
         );
 
-        if (isOwner) {
+        if (owner) {
             const moveTarget = this.keep(
                 this.add
                     .zone(left, COLUMN_TOP, COLUMN_WIDTH, COLUMN_HEIGHT)
@@ -243,19 +239,19 @@ export class Lobby extends Scene {
                 if (!this.selectedId) return;
                 const playerId = this.selectedId;
                 this.selectedId = null;
-                this.session.assign(playerId, teamId);
+                owner.assign(playerId, teamId);
             });
         }
 
         const isSpectatorColumn = teamId === null;
-        if (isOwner && !isSpectatorColumn) {
+        if (owner && !isSpectatorColumn) {
             const remove = this.keep(
                 label(this, left + COLUMN_WIDTH - 14, COLUMN_TOP + HEADER / 2 + 1, 'x', 22, {
                     head: true,
                     color: hex(PANEL)
                 }).setInteractive({ useHandCursor: true })
             );
-            remove.on('pointerdown', () => this.session.removeTeam(teamId));
+            remove.on('pointerdown', () => owner.removeTeam(teamId));
         }
 
         members.forEach((player, row) => {
@@ -273,7 +269,7 @@ export class Lobby extends Scene {
             const name = `${player.name}${player.isOwner ? ' ★' : ''}${isMe ? ' (sen)' : ''}`;
             this.keep(label(this, left + 42, y + 1, name, 22, { origin: [0, 0.5] }));
 
-            if (!isOwner) return;
+            if (!owner) return;
             const chip = this.keep(
                 this.add
                     .zone(left + 8, y - ROW / 2 + 2, COLUMN_WIDTH - 16, ROW - 4)

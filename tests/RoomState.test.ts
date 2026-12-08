@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { MAX_PLAYERS, MAX_TEAMS, RoomState } from '../src/game/prototype/online/RoomState.ts';
 import { MAX_TARGET_SCORE, MIN_TARGET_SCORE } from '../src/shared/limits.ts';
 import { AVATARS } from '../src/game/prototype/online/avatars.ts';
+import { REACTION_EVERY_MS, REACTIONS } from '../src/game/prototype/online/reactions.ts';
 import { GAME_POOL, roomWithTeams, unshuffled } from './fixtures.ts';
 
 const playerOf = (room: RoomState, id: string) => room.snapshot().players.find(p => p.id === id);
@@ -52,6 +53,15 @@ test('Oyuncu Maç sırasında Avatarını değiştiremez', () => {
     const room = inMatch();
     room.setAvatar('p1', 7);
     assert.equal(playerOf(room, 'p1')?.avatar, 0);
+});
+
+test('Avatar seçimi yalnızca Odadaki bir Oyuncunun Avatarı değiştiyse Odayı değiştirir', () => {
+    const room = new RoomState({ id: 'owner', name: 'Ali', avatar: 0 });
+    room.add('p1', 'Ayşe', 4);
+    assert.deepEqual(
+        [room.setAvatar('p1', 5), room.setAvatar('p1', 5), room.setAvatar('p1', -1), room.setAvatar('yok', 2)],
+        [true, false, false, false]
+    );
 });
 
 test('Odaya yeni katılan Oyuncu İzleyici olarak başlar', () => {
@@ -276,11 +286,37 @@ test('Lobide Maç işlemleri yok sayılır', () => {
     assert.equal(room.setProgress('owner', 0.5), false);
 });
 
-test('Yarışta o an Mini Oyun oynayan Oyuncu ve Odada olmayan biri Tepki gönderemez', () => {
+const FIRE = 0;
+
+test('Yarışta o an Mini Oyun oynayan Oyuncunun ve Odada olmayan birinin Tepkisi yayılmaz', () => {
     const room = inMatch();
     room.beginRace(room.currentRound!);
     assert.deepEqual(
-        ['owner', 's1', 'yok'].map(id => room.canReact(id)),
+        ['owner', 's1', 'yok'].map(id => room.admitReaction(id, FIRE, 10_000)),
         [false, true, false]
     );
+});
+
+test('Hazır listede olmayan bir Tepki yayılmaz', () => {
+    const room = inMatch();
+    assert.deepEqual(
+        [REACTIONS.length, 1.5, '0'].map(reaction => room.admitReaction('s1', reaction, 10_000)),
+        [false, false, false]
+    );
+});
+
+test('Oyuncunun sıklık sınırını aşan Tepkisi yayılmaz', () => {
+    const room = inMatch();
+    assert.deepEqual(
+        [10_000, 10_000 + REACTION_EVERY_MS - 1, 10_000 + REACTION_EVERY_MS].map(now =>
+            room.admitReaction('s1', FIRE, now)
+        ),
+        [true, false, true]
+    );
+});
+
+test('Yayılmayan Tepki sıklık sınırına sayılmaz', () => {
+    const room = inMatch();
+    room.admitReaction('s1', REACTIONS.length, 10_000);
+    assert.equal(room.admitReaction('s1', FIRE, 10_001), true);
 });

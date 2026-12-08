@@ -7,8 +7,10 @@
 
 import { DataConnection, Peer } from 'peerjs';
 import { RoomSnapshot, RoomState } from './RoomState.ts';
-import { COUNTDOWN_MS, ROUND_INTRO_MS, ROUND_END_MS } from './MatchState.ts';
-import { isReaction, ReactionGate } from './reactions.ts';
+import { COUNTDOWN_MS } from './MatchState.ts';
+import { MatchClock } from './MatchClock.ts';
+import { Heartbeat } from './Heartbeat.ts';
+import { throttle } from './throttle.ts';
 import { Recorder } from './Recorder.ts';
 import { deviceId, send, VERSION } from './Measure.ts';
 import { isFeedConnection, LiveFeed } from './LiveFeed.ts';
@@ -16,6 +18,9 @@ import { parseToOwner, parseToPlayer, ToOwner, ToPlayer } from './messages.ts';
 
 // PeerJS'in ortak sunucusunda herkesin kimliği aynı havuzda; başkalarıyla çakışmasın diye önek koyuyoruz.
 const ID_PREFIX = 'challange-race-';
+const CODE_LENGTH = 6;
+// Etap ilerlemesi en fazla bu sıklıkla yollanır: hızlı yazan bir Oyuncu ağı mesaja boğmasın.
+const PROGRESS_EVERY_MS = 200;
 
 /** Odaya katılan Oyuncunun ölçüm için kimliği. Botlar kendi kimliğini verir (aynı tarayıcıda çalıştıkları için). */
 export type Identity = { device: string; bot: boolean };
@@ -24,7 +29,8 @@ export interface RoomSession {
     /** Odanın kısa kodu; linkte bu geçer. */
     readonly code: string;
     readonly myId: string;
-    readonly isOwner: boolean;
+    /** Yalnızca Oda Sahibinde var. */
+    readonly owner?: OwnerControls;
     /** Odanın o anki hâli: Oyuncular ve Takımlar. */
     room: RoomSnapshot;
     onChange: () => void;
@@ -43,14 +49,6 @@ export interface RoomSession {
     /** Tepki; sınırın üstündekiler yayılmaz. */
     react(reaction: number): void;
 
-    // Yalnızca Oda Sahibinde işe yarar; diğer Oyuncularda hiçbir şey yapmaz.
-    addTeam(): void;
-    removeTeam(teamId: number): void;
-    assign(playerId: string, teamId: number | null): void;
-    setTargetScore(value: number): void;
-    startMatch(gamePool: string[]): void;
-    endMatch(): void;
-
     /**
      * Etabını bitiren Oyuncu bunu çağırır; haber Oda Sahibine gider.
      * @param legMs Oyuncunun ölçtüğü Etap Süresi.
@@ -60,40 +58,23 @@ export interface RoomSession {
     reportProgress(value: number): void;
 }
 
-// Bir fonksiyonun çok sık çağrılmasını engeller: en fazla 200 milisaniyede bir çalışır, aradaki
-// çağrılardan yalnızca sonuncusu gecikmeyle yollanır. Hızlı yazan bir Oyuncu ağı mesaja boğmasın diye.
-function throttle(send: (value: number) => void, everyMs = 200) {
-    let lastSent = 0;
-    let waiting: number | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    return (value: number) => {
-        const sinceLast = Date.now() - lastSent;
-        if (sinceLast >= everyMs && !timer) {
-            lastSent = Date.now();
-            return send(value);
-        }
-        waiting = value;
-        timer ??= setTimeout(
-            () => {
-                timer = null;
-                lastSent = Date.now();
-                if (waiting !== null) send(waiting);
-                waiting = null;
-            },
-            Math.max(0, everyMs - sinceLast)
-        );
-    };
+/** Oda Sahibinin Odayı yönettiği işlemler (GLOSSARY: Oda Sahibi). Kurala uymayan istek yok sayılır. */
+export interface OwnerControls {
+    addTeam(): void;
+    removeTeam(teamId: number): void;
+    /** teamId null ise Oyuncu İzleyici olur. */
+    assign(playerId: string, teamId: number | null): void;
+    setTargetScore(value: number): void;
+    /** gamePool: Maçın Mini Oyun havuzu (sahne anahtarları). */
+    startMatch(gamePool: string[]): void;
+    /** Maçı bitirip Odayı Lobiye döndürür. */
+    endMatch(): void;
 }
-
-// Nabız: iki taraf da birbirine düzenli olarak "buradayım" der. Sekmesi kapanan ya da interneti kesilen
-// bir Oyuncu veda edemez; ondan bir süre nabız gelmezse kopmuş sayılır.
-const PING_EVERY_MS = 2000;
-const SILENT_AFTER_MS = 8000;
 
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
 function randomCode() {
     const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
-    return Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+    return Array.from({ length: CODE_LENGTH }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
 }
 
 // Tanıştırıcı sunucuya bağlanır.
@@ -105,13 +86,23 @@ function openPeer(id?: string): Promise<Peer> {
     });
 }
 
+type JoinMessage = Extract<ToOwner, { type: 'join' }>;
+
 export async function hostRoom(ownerName: string, avatar: number): Promise<RoomSession> {
     const code = randomCode();
     const peer = await openPeer(ID_PREFIX + code);
     const state = new RoomState({ id: peer.id, name: ownerName, avatar });
-    const reactions = new ReactionGate();
     const connections = new Map<string, DataConnection>();
     const feed = new LiveFeed(peer, peer.id, () => session.room);
+    // setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
+    const clock = new MatchClock(state, {
+        schedule: (ms, run) => void setTimeout(run, ms),
+        onChange: () => broadcast()
+    });
+    const heartbeat = new Heartbeat({
+        ping: playerId => connections.get(playerId)?.send({ type: 'ping' } satisfies ToPlayer),
+        silent: playerId => drop(playerId)
+    });
 
     // Ölçüm (ADR 0002): Odanın her yeni hâlinden kayıt çıkarıp Worker'a yollar.
     const devices = new Map<string, string>([[peer.id, deviceId()]]); // peer kimliği → anonim cihaz kimliği
@@ -128,7 +119,7 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
     const shutdown = () => {
         if (closed) return;
         closed = true;
-        clearInterval(pulse);
+        heartbeat.stop();
         window.removeEventListener('pagehide', shutdown);
         send(recorder.closed(Date.now()), { closing: true });
         feed.close();
@@ -138,62 +129,94 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
     const session: RoomSession = {
         code,
         myId: peer.id,
-        isOwner: true,
         room: state.snapshot(),
         onChange: () => {},
         onClosed: () => {},
         onReaction: () => {},
         leave: shutdown,
         feed,
-        setAvatar: value => {
-            state.setAvatar(peer.id, value);
-            broadcast();
-        },
+        setAvatar: value => setAvatar(peer.id, value),
         react: reaction => react(peer.id, reaction),
-        addTeam: () => {
-            state.addTeam();
-            broadcast();
-        },
-        removeTeam: teamId => {
-            state.removeTeam(teamId);
-            broadcast();
-        },
-        assign: (playerId, teamId) => {
-            state.assign(playerId, teamId);
-            broadcast();
-        },
-        setTargetScore: value => {
-            state.setTargetScore(value);
-            broadcast();
-        },
-        startMatch: gamePool => {
-            if (!state.startMatch(gamePool)) return;
-            broadcast();
-            startRaceAfterRoundIntro();
-        },
-        endMatch: () => {
-            state.endMatch();
-            broadcast();
+        owner: {
+            addTeam: () => {
+                state.addTeam();
+                broadcast();
+            },
+            removeTeam: teamId => {
+                state.removeTeam(teamId);
+                broadcast();
+            },
+            assign: (playerId, teamId) => {
+                state.assign(playerId, teamId);
+                broadcast();
+            },
+            setTargetScore: value => {
+                state.setTargetScore(value);
+                broadcast();
+            },
+            startMatch: gamePool => {
+                if (state.startMatch(gamePool)) broadcast();
+            },
+            endMatch: () => {
+                state.endMatch();
+                broadcast();
+            }
         },
         completeLeg: legMs => legDone(peer.id, legMs), // Oda Sahibi kendi Etabını bitirdi: ağa gerek yok
-        reportProgress: throttle(value => legProgress(peer.id, value))
+        reportProgress: throttle(value => legProgress(peer.id, value), PROGRESS_EVERY_MS)
     };
+
+    peer.on('connection', connection => {
+        if (isFeedConnection(connection)) return; // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
+        connection.on('data', raw => {
+            heartbeat.heard(connection.peer);
+            const message = parseToOwner(raw);
+            if (message) receive(connection, message);
+        });
+        connection.on('close', () => drop(connection.peer));
+    });
+
+    function receive(connection: DataConnection, message: ToOwner) {
+        const playerId = connection.peer;
+        switch (message.type) {
+            case 'join':
+                return join(connection, message);
+            case 'legDone':
+                return legDone(playerId, message.legMs);
+            case 'progress':
+                return legProgress(playerId, message.value);
+            case 'avatar':
+                return setAvatar(playerId, message.value);
+            case 'react':
+                return react(playerId, message.reaction);
+            case 'ping':
+                return;
+        }
+    }
+
+    function join(connection: DataConnection, { name, avatar, device, bot }: JoinMessage) {
+        if (!state.add(connection.peer, name, avatar, bot)) {
+            connection.send({ type: 'rejected' } satisfies ToPlayer);
+            return;
+        }
+        connections.set(connection.peer, connection);
+        heartbeat.watch(connection.peer);
+        if (device) devices.set(connection.peer, device);
+        if (bot) bots.add(connection.peer);
+        broadcast();
+    }
+
+    function setAvatar(playerId: string, value: number) {
+        if (state.setAvatar(playerId, value)) broadcast();
+    }
 
     function legProgress(playerId: string, value: number) {
         if (state.setProgress(playerId, value)) broadcast();
     }
 
-    // setTimeout Phaser'a bağlı değil, arka plandaki sekmede de çalışır.
-    function startRaceAfterRoundIntro() {
-        const round = state.currentRound;
-        setTimeout(() => {
-            if (round && state.beginRace(round)) broadcast();
-        }, ROUND_INTRO_MS);
-    }
-
-    // Tepki: Oda Sahibi kurala uyanı (izinli an, 1,5 sn sınırı) herkese yayar. Ölçüm kaydına girmez.
-    function react(playerId: string, reaction: unknown) {
-        if (!isReaction(reaction) || !state.canReact(playerId) || !reactions.allow(playerId, Date.now())) return;
+    // Tepki Odanın durumuna ve ölçüm kaydına girmez; yalnızca yayılır.
+    function react(playerId: string, reaction: number) {
+        if (!state.admitReaction(playerId, reaction, Date.now())) return;
         connections.forEach(connection =>
             connection.send({ type: 'reaction', from: playerId, reaction } satisfies ToPlayer)
         );
@@ -207,16 +230,9 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
         if (typeof legMs === 'number' && Number.isFinite(legMs) && legMs >= 0)
             recorder.legTimeReported(playerId, Math.round(legMs));
         broadcast();
-        const round = state.currentRound;
-        if (!round || state.matchPhase !== 'roundOver') return;
-        // Tur Sonu: birkaç saniye sonra yeni Turun Tur Açılışı, o da bitince yarış.
-        setTimeout(() => {
-            if (!state.startNextRound(round)) return;
-            broadcast();
-            startRaceAfterRoundIntro();
-        }, ROUND_END_MS);
     }
 
+    // Odanın her değişikliği buradan geçer: herkese yayılır, kaydedilir ve Maçın zamanlı adımları kurulur.
     function broadcast() {
         const room = state.snapshot();
         connections.forEach(connection => connection.send({ type: 'state', room } satisfies ToPlayer));
@@ -224,6 +240,7 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
         feed.update();
         session.onChange();
         send(recorder.observe(room, Date.now()));
+        clock.sync();
     }
 
     // İki kez çağrılsa da sorun olmaz.
@@ -231,48 +248,11 @@ export async function hostRoom(ownerName: string, avatar: number): Promise<RoomS
         const connection = connections.get(playerId);
         if (!connection) return;
         connections.delete(playerId);
-        lastHeard.delete(playerId);
+        heartbeat.forget(playerId);
         connection.close();
         state.remove(playerId);
         broadcast();
     }
-
-    const lastHeard = new Map<string, number>();
-    const pingAllAndDropSilent = () => {
-        connections.forEach(connection => connection.send({ type: 'ping' } satisfies ToPlayer));
-        lastHeard.forEach((time, playerId) => {
-            if (Date.now() - time > SILENT_AFTER_MS) drop(playerId);
-        });
-    };
-    const pulse = setInterval(pingAllAndDropSilent, PING_EVERY_MS);
-
-    peer.on('connection', connection => {
-        if (isFeedConnection(connection)) return; // Canlı Yayın isteği: LiveFeed karşılar, Odaya katılma değil
-        connection.on('data', raw => {
-            if (connections.has(connection.peer)) lastHeard.set(connection.peer, Date.now());
-            const message = parseToOwner(raw);
-            if (!message || message.type === 'ping') return;
-            if (message.type === 'legDone') return legDone(connection.peer, message.legMs);
-            if (message.type === 'progress') return legProgress(connection.peer, message.value);
-            if (message.type === 'react') return react(connection.peer, message.reaction);
-            if (message.type === 'avatar') {
-                if (!connections.has(connection.peer)) return;
-                state.setAvatar(connection.peer, message.value);
-                return broadcast();
-            }
-            if (message.type !== 'join') return;
-            if (!state.add(connection.peer, message.name, message.avatar, message.bot)) {
-                connection.send({ type: 'rejected' } satisfies ToPlayer);
-                return;
-            }
-            connections.set(connection.peer, connection);
-            lastHeard.set(connection.peer, Date.now());
-            if (message.device) devices.set(connection.peer, message.device);
-            if (message.bot) bots.add(connection.peer);
-            broadcast();
-        });
-        connection.on('close', () => drop(connection.peer));
-    });
 
     window.addEventListener('pagehide', shutdown); // sekme kapanırken bağlantıları düzgün kapat
     return session;
@@ -294,7 +274,6 @@ export async function joinRoom(
         const session: RoomSession = {
             code,
             myId: peer.id,
-            isOwner: false,
             room: { id: '', players: [], teams: [], startProblem: null, targetScore: 0, match: null },
             onChange: () => {},
             onClosed: () => {},
@@ -303,23 +282,24 @@ export async function joinRoom(
             feed,
             setAvatar: value => connection.send({ type: 'avatar', value } satisfies ToOwner),
             react: reaction => connection.send({ type: 'react', reaction } satisfies ToOwner),
-            addTeam: () => {},
-            removeTeam: () => {},
-            assign: () => {},
-            setTargetScore: () => {},
-            startMatch: () => {},
-            endMatch: () => {},
             completeLeg: legMs => connection.send({ type: 'legDone', legMs } satisfies ToOwner),
-            reportProgress: throttle(value => connection.send({ type: 'progress', value } satisfies ToOwner))
+            reportProgress: throttle(
+                value => connection.send({ type: 'progress', value } satisfies ToOwner),
+                PROGRESS_EVERY_MS
+            )
         };
-        let lastHeard = Date.now();
+        // Oda Sahibi Odaya katılınca izlenir.
+        const heartbeat = new Heartbeat({
+            ping: () => connection.send({ type: 'ping' } satisfies ToOwner),
+            silent: () => close('Oda Sahibiyle bağlantı koptu.')
+        });
         let closed = false;
         // peer.destroy() bağlantının close olayını hemen tetikler; closed önceden işaretlenmezse kendi
         // isteğiyle ayrılan Oyuncuya "Oda Sahibi ayrıldı" bildirilir.
         const shutdown = () => {
             if (closed) return;
             closed = true;
-            clearInterval(pulse);
+            heartbeat.stop();
             window.removeEventListener('pagehide', shutdown);
             feed.close();
             peer.destroy();
@@ -329,12 +309,6 @@ export async function joinRoom(
             shutdown();
             if (joined) session.onClosed(reason);
         };
-        const pingOwnerOrClose = () => {
-            if (!joined) return;
-            if (Date.now() - lastHeard > SILENT_AFTER_MS) return close('Oda Sahibiyle bağlantı koptu.');
-            connection.send({ type: 'ping' } satisfies ToOwner);
-        };
-        const pulse = setInterval(pingOwnerOrClose, PING_EVERY_MS);
 
         const fail = (reason: string) => {
             shutdown();
@@ -351,7 +325,7 @@ export async function joinRoom(
         });
         connection.on('open', () => connection.send({ type: 'join', name, avatar, ...identity } satisfies ToOwner));
         connection.on('data', raw => {
-            lastHeard = Date.now();
+            heartbeat.heard(connection.peer);
             const message = parseToPlayer(raw);
             if (!message || message.type === 'ping') return;
             if (message.type === 'rejected') return fail('Oda dolu.');
@@ -360,6 +334,7 @@ export async function joinRoom(
             feed.update();
             if (joined) return session.onChange();
             joined = true;
+            heartbeat.watch(connection.peer);
             resolve(session);
         });
         connection.on('close', () => close('Oda Sahibi ayrıldı, Oda kapandı.'));

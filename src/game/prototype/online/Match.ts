@@ -199,7 +199,7 @@ export class Match extends Scene {
         // Önceki Maçın sonunda açık bırakılan Geri Bildirim penceresi yeni Maçın önünü kapatmasın.
         if (this.session.room.match?.phase !== 'matchOver') closeFeedback('match_end');
         soundButton(this, 20, 752);
-        label(this, 512, 752, this.session.isOwner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
+        label(this, 512, 752, this.session.owner ? 'ESC: Odadan ayrıl (Oda kapanır)' : 'ESC: Odadan ayrıl', 20, {
             color: hex(MUTED),
             origin: [0.5, 1]
         });
@@ -857,9 +857,10 @@ export class Match extends Scene {
         this.drawPodium(match);
         this.drawLegKing(match, AREA_MID - 214, 512);
 
-        if (this.session.isOwner) {
+        const owner = this.session.owner;
+        if (owner) {
             this.keep(
-                button(this, AREA_MID, 672, 280, 48, 'Lobiye dön', () => this.session.endMatch(), {
+                button(this, AREA_MID, 672, 280, 48, 'Lobiye dön', () => owner.endMatch(), {
                     fill: GOOD,
                     color: hex(PANEL),
                     size: 24

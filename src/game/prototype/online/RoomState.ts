@@ -11,7 +11,7 @@ import {
     type RandomSources
 } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
-import { canReact } from './reactions.ts';
+import { canReact, isReaction, ReactionGate } from './reactions.ts';
 
 /**
  * teamId null ise Oyuncu hiçbir Takımda değildir, yani İzleyicidir. avatar: Avatar havuzundaki sırası.
@@ -61,6 +61,7 @@ export class RoomState {
     private readonly teams: Team[] = [];
     private targetScore = 5;
     private match: MatchState | null = null;
+    private readonly reactions = new ReactionGate();
 
     constructor(
         { id, name, avatar = 0 }: RoomOwner,
@@ -109,11 +110,12 @@ export class RoomState {
         return this.players.some(p => p.id === playerId);
     }
 
-    /** Yalnızca Lobide; geçersiz Avatar yok sayılır. */
-    setAvatar(playerId: string, avatar: unknown) {
+    /** Yalnızca Lobide; geçersiz Avatar yok sayılır. Oyuncunun Avatarı değiştiyse true döner. */
+    setAvatar(playerId: string, avatar: unknown): boolean {
         const player = this.players.find(p => p.id === playerId);
-        if (!this.inLobby || !player || !isAvatar(avatar)) return;
+        if (!this.inLobby || !player || !isAvatar(avatar) || player.avatar === avatar) return false;
         player.avatar = avatar;
+        return true;
     }
 
     remove(id: string) {
@@ -180,9 +182,18 @@ export class RoomState {
         return this.match?.setProgress(playerId, value) ?? false;
     }
 
-    /** Odadaki Oyuncu Tepki gönderebilir mi (reactions.ts canReact). */
-    canReact(playerId: string): boolean {
-        return this.has(playerId) && canReact(this.match?.snapshot() ?? null, playerId);
+    /**
+     * Oyuncunun gönderdiği Tepki herkese yayılır mı: hazır listede olmalı, Oyuncu Odada olmalı ve o an Tepki
+     * gönderebilmeli (reactions.ts canReact), sıklık sınırını (ReactionGate) aşmamalı. Yayılan Tepki sınıra sayılır,
+     * yayılmayan sayılmaz. now: epoch milisaniye.
+     */
+    admitReaction(playerId: string, reaction: unknown, now: number): reaction is number {
+        return (
+            isReaction(reaction) &&
+            this.has(playerId) &&
+            canReact(this.match?.snapshot() ?? null, playerId) &&
+            this.reactions.allow(playerId, now)
+        );
     }
 
     /** Boştaki ilk renkle yeni bir Takım açar. */

@@ -91,7 +91,8 @@ export type MeasureRecord =
 export type RecordType = MeasureRecord['type'];
 export type RecordOf<T extends RecordType> = Extract<MeasureRecord, { type: T }>;
 
-const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_ID_LENGTH = 64;
+const ID = new RegExp(`^[A-Za-z0-9_-]{1,${MAX_ID_LENGTH}}$`);
 
 /**
  * Geliştirme botlarının (src/bots) cihaz kimliği bu önekle başlar; panel bot cihazlarını buna göre ayırır. Gerçek
