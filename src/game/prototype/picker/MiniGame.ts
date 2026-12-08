@@ -20,12 +20,8 @@ import { StandaloneHost } from './StandaloneHost.ts';
 export type { Card, MatchRun } from './LegHost.ts';
 
 const FONT = 'Arial Black';
-/** Nötr kutu rengi. */
-export const BOX = 0x3a4152;
-/** Doğru / tamamlandı. */
-export const GREEN = 0x2e7d4f;
-/** Vurgu. */
-export const YELLOW = 0xffd166;
+// Geçiş: issue 27 bütün import'ları colors.ts'e çevirince silinir.
+export { BOX, GREEN, YELLOW } from './colors.ts';
 
 /**
  * Yanlıştan sonra oyunun kilitli kaldığı süreler (ms). Hızla tekrarlanan hamlelerde (ok tuşu, zamanlama) kısa,
