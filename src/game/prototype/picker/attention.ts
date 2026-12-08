@@ -11,14 +11,6 @@ export const ODD_ONE_ROUNDS = 6;
 export class OddOne extends RoundGame {
     protected readonly rounds = ODD_ONE_ROUNDS;
 
-    constructor() {
-        super(
-            'OddOne',
-            'FARKLI OLANI BUL',
-            `Izgaradaki karakterlerden biri farklı.\nOnu tıkla. ${ODD_ONE_ROUNDS} kez.`
-        );
-    }
-
     protected showRound() {
         const { same, odd, oddIndex } = oddOneRound();
         for (let i = 0; i < ODD_ONE_CELLS; i++) {
@@ -37,10 +29,6 @@ export const TARGET_HITS = 12;
 export class Target extends RoundGame {
     protected readonly rounds = TARGET_HITS;
 
-    constructor() {
-        super('Target', 'HEDEF VUR', `Çıkan hedefi tıkla.\n${TARGET_HITS} hedef.`);
-    }
-
     protected showRound() {
         const target = this.circle(100 + randomBelow(824), 180 + randomBelow(480), 26, 0xff6b6b);
         this.click(target, () => this.roundWon());
@@ -53,14 +41,6 @@ export const SAME_SHAPE_ROUNDS = 6;
 export class SameShape extends RoundGame {
     protected readonly rounds = SAME_SHAPE_ROUNDS;
     private answer = 0;
-
-    constructor() {
-        super(
-            'SameShape',
-            'AYNISINI SEÇ',
-            `Üstteki şeklin döndürülmüş hâlini seç.\nDiğerleri ayna görüntüsü. ${SAME_SHAPE_ROUNDS} kez.`
-        );
-    }
 
     protected showRound() {
         const { shape, options, answer } = sameShapeRound();

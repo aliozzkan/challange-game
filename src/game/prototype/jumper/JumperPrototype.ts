@@ -32,14 +32,6 @@ export class JumperPrototype extends MiniGame {
     private camera = 0; // ekranın üst kenarının dünyadaki y konumu
     private best = 0; // ulaşılan en yüksek platform
 
-    constructor() {
-        super(
-            'JumperPrototype',
-            'YUKARI ZIPLA',
-            '← → ile yönlendir, platformlara basarak yeşile çık.\nKenardan çıkınca öbür kenardan girersin. Düşersen son platformuna dönersin.'
-        );
-    }
-
     protected begin() {
         this.best = 0;
         this.progress(0, GOAL);

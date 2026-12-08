@@ -37,6 +37,16 @@ const SLIP_SHAKE = { ms: 80, intensity: 0.004 };
 
 type Phase = 'ready' | 'playing' | 'locked' | 'finished';
 
+/** Mini Oyunun oyun kaydındaki (games.ts) kimliği; sahne kurulurken verilir. */
+export type MiniGameInfo = {
+    /** Sahne anahtarı. Eşler arasında gider ve D1'de saklanır (ADR 0002): değiştirilmez. */
+    key: string;
+    /** Görünen ad; oyunun başlığında büyük harfle yazılır. */
+    name: string;
+    /** Kurallar (kurallar kartı; Maçta Tur Açılışında da gösterilir). */
+    help: string;
+};
+
 /** Bir koşunun durumu: başlangıçtan (BOŞLUK ya da geri sayım) bitişe. Her koşu yeni bir Run ile başlar. */
 class Run {
     private objects: GameObjects.GameObject[] = [];
@@ -77,13 +87,13 @@ export abstract class MiniGame extends Scene {
     private progressText!: GameObjects.Text;
     private titleText!: GameObjects.Text;
 
-    /** @param gameHelp Kurallar. Maç ekranı da okur (Turun ilk Etabını oynayan kuralları Tur Açılışında görür). */
-    constructor(
-        key: string,
-        private gameTitle: string,
-        readonly gameHelp: string
-    ) {
-        super(key);
+    private readonly gameName: string;
+    private readonly gameHelp: string;
+
+    constructor(info: MiniGameInfo) {
+        super(info.key);
+        this.gameName = info.name;
+        this.gameHelp = info.help;
     }
 
     // ---- Her oyunun dolduracağı yerler ----
@@ -107,7 +117,7 @@ export abstract class MiniGame extends Scene {
     /** @param data.match verilirse Mini Oyun bir Maçın Etabıdır; yoksa menüden tek başına açılmıştır. */
     init(data: { match?: MatchRun }) {
         const controls: LegControls = {
-            title: this.gameTitle,
+            title: this.gameName,
             help: this.gameHelp,
             startRun: () => this.startRun(),
             stopRun: () => {
@@ -129,7 +139,7 @@ export abstract class MiniGame extends Scene {
         const cream = hex(PANEL);
         this.timerText = label(this, 40, 24, seconds(0), 34, { head: true, color: cream, origin: [0, 0] });
         this.progressText = label(this, 984, 24, '', 34, { head: true, color: cream, origin: [1, 0] });
-        this.titleText = label(this, 512, 100, this.gameTitle, 34, { head: true, color: cream });
+        this.titleText = label(this, 512, 100, this.gameName, 34, { head: true, color: cream });
         this.listenToKeyboard();
         this.setup();
         this.host.onCreate();
@@ -173,7 +183,7 @@ export abstract class MiniGame extends Scene {
     private startRun() {
         this.clear();
         this.run = new Run(this.time.now);
-        this.titleText.setText(up(this.gameTitle));
+        this.titleText.setText(up(this.gameName));
         this.phase = 'playing';
         this.begin();
     }

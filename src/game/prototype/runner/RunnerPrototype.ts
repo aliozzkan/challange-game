@@ -37,6 +37,7 @@ const COURSE: { kind: Kind; distance: number }[] = [
     { kind: 'high', distance: 430 },
     { kind: 'low', distance: 450 }
 ];
+export const OBSTACLES_TO_PASS = COURSE.length;
 
 export class RunnerPrototype extends MiniGame {
     private standing!: GameObjects.Rectangle;
@@ -48,21 +49,13 @@ export class RunnerPrototype extends MiniGame {
     private isDucking = false;
     private passed = 0;
 
-    constructor() {
-        super(
-            'RunnerPrototype',
-            'ENGELLİ KOŞU',
-            'Kırmızı engelde zıpla (BOŞLUK ya da ↑),\nmavi engelde eğil (↓ basılı tut). 10 engel.'
-        );
-    }
-
     protected begin() {
         this.scroll = 0;
         this.feet = GROUND;
         this.vy = 0;
         this.isDucking = false;
         this.passed = 0;
-        this.progress(0, COURSE.length);
+        this.progress(0, OBSTACLES_TO_PASS);
 
         this.track(this.add.rectangle(512, GROUND + 4, 1024, 8, BOX));
 
@@ -127,8 +120,8 @@ export class RunnerPrototype extends MiniGame {
             this.feet = GROUND;
             this.vy = 0;
         } else if (passedObstacle(obstacleBox, player)) {
-            this.progress(++this.passed, COURSE.length);
-            if (this.passed >= COURSE.length) return this.win();
+            this.progress(++this.passed, OBSTACLES_TO_PASS);
+            if (this.passed >= OBSTACLES_TO_PASS) return this.win();
         }
         this.render();
     }

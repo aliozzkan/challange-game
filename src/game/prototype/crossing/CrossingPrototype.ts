@@ -10,7 +10,7 @@ import { carX, LANES, trafficSlots, type CarSlot } from './CrossingRules.ts';
 const CELL = 70;
 const COLS = 13; // oyuncunun durabileceği sütun sayısı
 const START_ROW = 6; // 0: karşı kaldırım, 1–5: şeritler, 6: başlangıç kaldırımı
-const GOAL = 3;
+export const CROSSINGS_TO_WIN = 3;
 const CAR_H = 44;
 const PLAYER_SIZE = 40;
 // Çarpışmada oyuncu karesinin yarı boyu: çizilen kareden her yanda 2 piksel dar, araca sıyırmak çarpma sayılmaz.
@@ -29,20 +29,12 @@ export class CrossingPrototype extends MiniGame {
     private crossings = 0;
     private elapsed = 0; // oyun içi süre; kilitliyken trafik de durur
 
-    constructor() {
-        super(
-            'CrossingPrototype',
-            'KARŞIYA GEÇ',
-            'Ok tuşlarıyla kare kare ilerle, araçlara çarpmadan\nkarşıya 3 kez geç. Çarparsan yolun başına dönersin.'
-        );
-    }
-
     protected begin() {
         this.row = START_ROW;
         this.col = 6;
         this.crossings = 0;
         this.elapsed = 0;
-        this.progress(0, GOAL);
+        this.progress(0, CROSSINGS_TO_WIN);
 
         this.track(this.add.rectangle(512, rowY(0), 1024, CELL, GREEN));
         this.track(this.add.rectangle(512, rowY(3), 1024, CELL * 5, 0x2a2f3c));
@@ -94,8 +86,8 @@ export class CrossingPrototype extends MiniGame {
         else return;
 
         if (this.row === 0) {
-            this.progress(++this.crossings, GOAL);
-            if (this.crossings >= GOAL) return this.win();
+            this.progress(++this.crossings, CROSSINGS_TO_WIN);
+            if (this.crossings >= CROSSINGS_TO_WIN) return this.win();
             this.row = START_ROW; // bir sonraki geçiş için başa dön, sütun aynı kalır
         }
         this.render();

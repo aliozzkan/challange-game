@@ -15,7 +15,7 @@ const BALL_R = 9;
 const BALL_SPEED = 540;
 const BRICK_W = 140;
 const BRICK_H = 30;
-const GOAL = 8;
+export const BRICKS_TO_BREAK = 8;
 const BALL_LOST_Y = 745;
 const BALL_LOST_LOCK_MS = 600;
 const ROW_COLORS = [0xe57373, 0xffb74d, 0x64b5f6];
@@ -31,18 +31,10 @@ export class BreakoutPrototype extends MiniGame {
     private paddleBody!: GameObjects.Rectangle;
     private ballBody!: GameObjects.Arc;
 
-    constructor() {
-        super(
-            'BreakoutPrototype',
-            'TUĞLA KIRMA',
-            '← → ile raketi kaydır, topu düşürme.\n8 tuğla kır. Top raketin kenarına çarparsa yana doğru gider.'
-        );
-    }
-
     protected begin() {
         this.broken = 0;
         this.paddleX = 512;
-        this.progress(0, GOAL);
+        this.progress(0, BRICKS_TO_BREAK);
 
         this.drawFieldBorder();
 
@@ -128,8 +120,8 @@ export class BreakoutPrototype extends MiniGame {
 
         brick.body.destroy();
         this.bricks = this.bricks.filter(b => b !== brick);
-        this.progress(++this.broken, GOAL);
-        return this.broken >= GOAL;
+        this.progress(++this.broken, BRICKS_TO_BREAK);
+        return this.broken >= BRICKS_TO_BREAK;
     }
 
     private bounceOffWalls() {

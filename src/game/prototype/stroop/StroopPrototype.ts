@@ -20,14 +20,6 @@ export class StroopPrototype extends MiniGame {
     private rules!: StroopRules;
     private wordText!: GameObjects.Text;
 
-    constructor() {
-        super(
-            'StroopPrototype',
-            'STROOP',
-            'Üstte yazan talimata göre\nYAZININ anlamını ya da RENGİNİ seç.\nTıkla ya da 1–4 tuşlarına bas. 6 soru.'
-        );
-    }
-
     protected begin() {
         this.rules = new StroopRules();
         this.wordText = this.text(512, 330, '', 120);

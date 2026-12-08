@@ -17,14 +17,6 @@ export class SokobanPrototype extends MiniGame {
     private level = 0;
     private board!: SokobanBoard;
 
-    constructor() {
-        super(
-            'SokobanPrototype',
-            'KUTU İTME',
-            'Ok tuşlarıyla yürü, kutuları iterek sarı noktalara koy.\nKutu yalnızca itilir, çekilmez. Sıkışırsan R: bölümü baştan al.'
-        );
-    }
-
     protected begin() {
         this.loadLevel(0);
     }

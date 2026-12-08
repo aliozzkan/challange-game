@@ -4,8 +4,7 @@
 
 import type { GameObjects } from 'phaser';
 import { firstLegOf, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState.ts';
-import { gameName } from '../picker/games.ts';
-import type { MiniGame } from '../picker/MiniGame.ts';
+import { gameHelp, gameName } from '../picker/games.ts';
 import { followsRoundEnd, viewKeyOf, type ViewKey } from './MatchScreenMemory.ts';
 import type { BreakSpec } from './BreakBar.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
@@ -70,8 +69,7 @@ export class RoundIntroView implements StageView {
     }
 
     private rules(gameKey: string | undefined) {
-        if (!gameKey) return '';
-        return (this.canvas.scene.scene.get(gameKey) as MiniGame | null)?.gameHelp.replace(/\n/g, ' ') ?? '';
+        return gameHelp(gameKey).replace(/\n/g, ' ');
     }
 
     private legX(grid: Grid, leg: number) {

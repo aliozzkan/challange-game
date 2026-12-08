@@ -15,7 +15,7 @@ const BULLET_H = 22;
 const BULLET_SPEED = 780;
 const TARGET_W = 56;
 const TARGET_H = 36;
-const TARGET_COUNT = 10;
+export const TARGETS_TO_HIT = 10;
 const SWING = 150; // hedeflerin sağa sola salınım genişliği
 
 // home: salınımın ortası. row: 0 ya da 1; iki sıra birbirine zıt yönde salınır.
@@ -30,23 +30,15 @@ export class ShooterPrototype extends MiniGame {
     private elapsed = 0; // oyun içi süre; kilitliyken durur
     private shipBody!: GameObjects.Rectangle;
 
-    constructor() {
-        super(
-            'ShooterPrototype',
-            'UZAY NİŞANCISI',
-            '← → ile gemiyi kaydır, BOŞLUK ile ateş et.\n10 hedefi vur. Iskalarsan mermin dönene kadar beklersin.'
-        );
-    }
-
     protected begin() {
         this.shipX = 512;
         this.hits = 0;
         this.elapsed = 0;
         this.bullet = null;
-        this.progress(0, TARGET_COUNT);
+        this.progress(0, TARGETS_TO_HIT);
 
         // 2 sıra × 5 hedef. Dizilim sabit: aynı Etapta bütün Takımlar aynı şeyi görür.
-        this.targets = Array.from({ length: TARGET_COUNT }, (_, i) => {
+        this.targets = Array.from({ length: TARGETS_TO_HIT }, (_, i) => {
             const row = Math.floor(i / 5);
             const box = { x: 0, y: 220 + row * 90, halfW: TARGET_W / 2, halfH: TARGET_H / 2 };
             const body = this.rect(box.x, box.y, TARGET_W, TARGET_H, 0xe57373);
@@ -99,8 +91,8 @@ export class ShooterPrototype extends MiniGame {
             hit.body.destroy();
             this.removeBullet();
             this.targets = this.targets.filter(target => target !== hit);
-            this.progress(++this.hits, TARGET_COUNT);
-            return this.hits >= TARGET_COUNT;
+            this.progress(++this.hits, TARGETS_TO_HIT);
+            return this.hits >= TARGETS_TO_HIT;
         }
 
         if (bullet.box.y < FIELD.top) {

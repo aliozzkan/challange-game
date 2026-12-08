@@ -19,6 +19,7 @@ const FIRST_GATE = 720;
 const SPACING = 380;
 const RETRY_DISTANCE = 300; // çarpınca kapının ne kadar gerisine dönülür
 const GAP_CENTERS = [430, 320, 520, 360, 540];
+export const GATES_TO_PASS = GAP_CENTERS.length;
 
 // x: kapının parkurdaki konumu; ekrandaki konumu x - scroll.
 type Gate = { x: number; gapCenter: number; top: GameObjects.Rectangle; bottom: GameObjects.Rectangle };
@@ -42,20 +43,12 @@ export class FlappyPrototype extends MiniGame {
     private vy = 0;
     private passed = 0;
 
-    constructor() {
-        super(
-            'FlappyPrototype',
-            'KANAT ÇIRP',
-            'BOŞLUK ile kanat çırp, kapıların boşluğundan geç.\n5 kapı. Çarparsan o kapının biraz gerisine dönersin.'
-        );
-    }
-
     protected begin() {
         this.scroll = 0;
         this.y = 435;
         this.vy = FLAP;
         this.passed = 0;
-        this.progress(0, GAP_CENTERS.length);
+        this.progress(0, GATES_TO_PASS);
 
         this.track(this.add.rectangle(512, FIELD.top - 3, 1024, 6, BOX));
         this.track(this.add.rectangle(512, BOTTOM + 3, 1024, 6, BOX));
@@ -103,8 +96,8 @@ export class FlappyPrototype extends MiniGame {
             this.y = 435;
             this.vy = FLAP; // kilit bitince hemen düşmesin diye küçük bir sıçrama
         } else if (passedObstacle(top, bird)) {
-            this.progress(++this.passed, GAP_CENTERS.length);
-            if (this.passed >= GAP_CENTERS.length) return this.win();
+            this.progress(++this.passed, GATES_TO_PASS);
+            if (this.passed >= GATES_TO_PASS) return this.win();
         }
         this.render();
     }

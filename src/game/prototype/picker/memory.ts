@@ -15,14 +15,6 @@ export class NumberMemory extends RoundGame {
     private hidden = false;
     private typed!: GameObjects.Text;
 
-    constructor() {
-        super(
-            'NumberMemory',
-            'SAYIYI AKLINDA TUT',
-            `6 haneli sayı 2 saniye görünür.\nKaybolunca yaz. Yanlışsa yeni sayı gelir.\n${NUMBER_MEMORY_ROUNDS} kez.`
-        );
-    }
-
     protected showRound() {
         this.hidden = false;
         this.answer = String(100000 + randomBelow(900000));

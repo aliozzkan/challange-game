@@ -46,14 +46,6 @@ export class Anagram extends RoundGame {
     private lastAdvance = 0;
     private slots: GameObjects.Text[] = [];
 
-    constructor() {
-        super(
-            'Anagram',
-            'KARIŞIK HARFLER',
-            `Harfleri karışık kelimeyi doğru sırayla yaz.\n${HINT_AFTER_MS / 1000} saniye takılırsan bir harf açılır.\n${ANAGRAM_WORDS} kelime.`
-        );
-    }
-
     protected prepareRounds() {
         this.words = shuffle(WORDS.filter(w => w.length >= 5)).slice(0, ANAGRAM_WORDS);
     }
@@ -96,10 +88,6 @@ export class MissingLetter extends RoundGame {
     private words: string[] = [];
     private missing = '';
 
-    constructor() {
-        super('MissingLetter', 'EKSİK HARF', `Kelimedeki eksik harfe bas.\n${MISSING_LETTER_WORDS} kelime.`);
-    }
-
     protected prepareRounds() {
         this.words = shuffle(WORDS.filter(w => w.length >= 4)).slice(0, MISSING_LETTER_WORDS);
     }
@@ -128,10 +116,6 @@ export class Reverse extends RoundGame {
     private target = '';
     private position = 0;
     private typed!: GameObjects.Text;
-
-    constructor() {
-        super('Reverse', 'TERSTEN YAZ', `Kelimeyi son harfinden başlayarak yaz.\n${REVERSE_WORDS} kelime.`);
-    }
 
     protected prepareRounds() {
         this.words = shuffle(WORDS).slice(0, REVERSE_WORDS);

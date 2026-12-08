@@ -18,12 +18,15 @@ export interface StroopQuestion {
     askFor: AskFor;
 }
 
+/** Stroop'u bitirmek için gereken doğru cevap sayısı. */
+export const STROOP_TARGET_CORRECT = 6;
+
 export class StroopRules {
     private correct = 0;
     private question: StroopQuestion;
 
     constructor(
-        readonly targetCorrect = 6,
+        readonly targetCorrect = STROOP_TARGET_CORRECT,
         private readonly random: Random = Math.random
     ) {
         this.question = this.nextQuestion();

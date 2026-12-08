@@ -34,7 +34,8 @@ const config: Types.Core.GameConfig = {
         Lobby,
         Match,
         Menu,
-        ...GAMES.map(game => game.scene),
+        // Mini Oyunlar kimliklerini (anahtar, ad, kurallar) kurucularında kayıttan alır: Phaser'a sınıf değil nesne.
+        ...GAMES.map(game => new game.scene(game)),
         RaceStrip // listede en sonda: diğer sahnelerin üstüne çizilir
     ]
 };

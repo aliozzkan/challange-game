@@ -24,7 +24,7 @@ import {
 } from './OneTapRules.ts';
 
 // 25. İğne Sapla: dönen daireye, diğer iğnelere çarpmadan iğne sapla.
-const PIN_TOTAL = 8;
+export const PIN_TOTAL = 8;
 const DISK = { x: 512, y: 350, r: 60 };
 const PIN_LENGTH = 100;
 
@@ -35,14 +35,6 @@ export class Pins extends MiniGame {
     private spin = 1.5; // dönüş hızı (radyan/saniye); eksi ise ters yön
     private art!: GameObjects.Graphics;
     private left!: GameObjects.Text;
-
-    constructor() {
-        super(
-            'Pins',
-            'İĞNE SAPLA',
-            'BOŞLUK ile dönen daireye iğne sapla.\nBaşka bir iğneye çarpan iğne sayılmaz. 8 iğne.'
-        );
-    }
 
     protected begin() {
         this.placed = 0;
@@ -95,7 +87,7 @@ export class Pins extends MiniGame {
 
 // 26. Kilit Noktası: dönen çizgi noktanın üstündeyken bas; her isabette yön değişir.
 const LOCK = { x: 512, y: 410, r: 170 };
-const LOCK_HITS = 6;
+export const LOCK_HITS = 6;
 
 export class LockDot extends MiniGame {
     private hits = 0;
@@ -105,14 +97,6 @@ export class LockDot extends MiniGame {
     private marker!: GameObjects.Rectangle;
     private dot!: GameObjects.Arc;
     private left!: GameObjects.Text;
-
-    constructor() {
-        super(
-            'LockDot',
-            'KİLİT NOKTASI',
-            "Dönen çizgi sarı noktanın üstündeyken BOŞLUK'a bas.\nHer isabette yön değişir. 6 isabet."
-        );
-    }
 
     protected begin() {
         this.hits = 0;
@@ -149,7 +133,7 @@ export class LockDot extends MiniGame {
 }
 
 // 27. Kule: kayan bloğu alttakinin üstüne bırak; taşan kısım kesilir.
-const TOWER_BLOCKS = 8;
+export const TOWER_BLOCKS = 8;
 const BLOCK_HEIGHT = 44;
 const TOWER_BASE_Y = 690;
 
@@ -158,10 +142,6 @@ export class Tower extends MiniGame {
     private count = 0;
     private direction = 1;
     private mover!: GameObjects.Rectangle;
-
-    constructor() {
-        super('Tower', 'KULE', "Kayan blok alttakinin üstündeyken BOŞLUK'a bas.\nTaşan kısım kesilir. 8 blok.");
-    }
 
     protected begin() {
         this.count = 0;
@@ -198,7 +178,7 @@ export class Tower extends MiniGame {
 }
 
 // 28. Köprü Kur: BOŞLUK'u basılı tutarak çubuğu uzat, bırakınca köprü olur.
-const BRIDGE_PLATFORMS = 5;
+export const BRIDGE_PLATFORMS = 5;
 const GROUND = 540; // platformların üst kenarı
 const EDGE = 260; // üstünde durulan platformun sağ kenarı; çubuk buradan çıkar
 const GROW_SPEED = 430; // çubuğun uzama hızı (piksel/saniye)
@@ -212,14 +192,6 @@ export class Bridge extends RoundGame {
     private stickLaid = false;
     private busy = false; // sonuç gösterilirken tuş dinlenmez
     private stick!: GameObjects.Graphics;
-
-    constructor() {
-        super(
-            'Bridge',
-            'KÖPRÜ KUR',
-            `BOŞLUK'u basılı tut: çubuk uzar. Bırak: köprü olur.\nUcu karşı platforma denk gelmeli. ${BRIDGE_PLATFORMS} platform.`
-        );
-    }
 
     protected showRound(round: number) {
         this.growing = this.stickLaid = this.busy = false;
@@ -278,7 +250,7 @@ export class Bridge extends RoundGame {
 }
 
 // 29. Oduncu: ağacı soldan ya da sağdan kes; dalın altında kalma.
-const CHOPS = 30;
+export const CHOPS = 30;
 const TREE_X = 512;
 const TREE_BOTTOM = 630; // en alttaki katın ortası; oduncu bu hizada durur
 const ROW_HEIGHT = 60;
@@ -288,14 +260,6 @@ export class Lumberjack extends MiniGame {
     private side: Side = 'L';
     private chops = 0;
     private art!: GameObjects.Graphics;
-
-    constructor() {
-        super(
-            'Lumberjack',
-            'ODUNCU',
-            'SOL ve SAĞ ok tuşlarıyla o tarafa geçip ağacı kes.\nHer kesimde ağaç bir kat iner: dalın altında kalma. 30 kesim.'
-        );
-    }
 
     protected begin() {
         this.chops = 0;
@@ -332,7 +296,7 @@ export class Lumberjack extends MiniGame {
 
 // 30. Renk Kapısı: topu zıplat, dönen halkanın yalnızca kendi rengindeki diliminden geç.
 const GATE_COLORS = [0xe53935, 0x1e88e5, 0x43a047, 0xfdd835];
-const GATES = 4;
+export const COLOR_GATE_RINGS = 4;
 const GATE = { x: 512, y: 410, r: 95, thick: 22 };
 const FLOOR = 690; // topun durduğu zemin
 const EXIT = 230; // top bu çizginin üstüne çıkınca halka geçilmiş sayılır
@@ -341,7 +305,7 @@ const JUMP = 380; // her basışta topa verilen yukarı hız (piksel/saniye)
 const BALL = 12;
 
 export class ColorGate extends RoundGame {
-    protected readonly rounds = GATES;
+    protected readonly rounds = COLOR_GATE_RINGS;
     private order: number[] = []; // halkadaki dört dilimin renkleri, sırayla
     private ballColor = 0;
     private rotation = 0;
@@ -350,14 +314,6 @@ export class ColorGate extends RoundGame {
     private speed = 0; // topun dikey hızı; eksi ise yukarı
     private ring!: GameObjects.Graphics;
     private ball!: GameObjects.Arc;
-
-    constructor() {
-        super(
-            'ColorGate',
-            'RENK KAPISI',
-            `BOŞLUK ile topu zıplat.\nHalkanın yalnızca topla aynı renkteki yerinden geç. ${GATES} halka.`
-        );
-    }
 
     protected showRound(round: number) {
         this.order = shuffle(GATE_COLORS);

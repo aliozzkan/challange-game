@@ -11,14 +11,6 @@ export class Bigger extends RoundGame {
     protected readonly rounds = BIGGER_ROUNDS;
     private biggerIndex = 0;
 
-    constructor() {
-        super(
-            'Bigger',
-            'HANGİSİ BÜYÜK?',
-            `Sonucu büyük olan işlemi seç.\nTıkla ya da ← → tuşlarına bas. ${BIGGER_ROUNDS} kez.`
-        );
-    }
-
     protected showRound() {
         const { questions, biggerIndex } = biggerRound();
         this.biggerIndex = biggerIndex;
@@ -49,10 +41,6 @@ export const SORT_BARS_ROUNDS = 4;
 export class SortBars extends RoundGame {
     protected readonly rounds = SORT_BARS_ROUNDS;
     private sorting!: SortBarsRound;
-
-    constructor() {
-        super('SortBars', 'SIRALA', `Çubukları en kısadan en uzuna doğru tıkla.\n${SORT_BARS_ROUNDS} kez.`);
-    }
 
     protected showRound() {
         this.sorting = new SortBarsRound();

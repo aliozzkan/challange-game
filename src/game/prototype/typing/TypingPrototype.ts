@@ -22,10 +22,6 @@ export class TypingPrototype extends MiniGame {
     private chars: GameObjects.Text[] = [];
     private cursor!: GameObjects.Rectangle;
 
-    constructor() {
-        super('TypingPrototype', 'HIZLI YAZMA', 'Ekrandaki kelimeleri aynen yaz.\nYanlış harf seni ilerletmez.');
-    }
-
     protected begin() {
         this.rules = new TypingRules();
         this.cursor = this.track(this.add.rectangle(0, 0, 0, 5, 0xffd166).setOrigin(0, 0));
