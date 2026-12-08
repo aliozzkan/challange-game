@@ -12,21 +12,19 @@ npx wrangler login
 
 ## Kayıt türleri
 
-Kayıtlar `POST /` ile gönderilir. Gövde, `type` alanı olan bir JSON nesnesi ya da en fazla 50 nesnelik bir dizidir. Zamanlar epoch milisaniye olarak verilir, Takımlar ise 0–3 arası sayılardır.
+Kayıtlar `POST /` ile gönderilir. Gövde, `type` alanı olan bir JSON nesnesi ya da en fazla `MAX_BATCH` nesnelik bir dizidir. Kayıt türleri, alanları ve sınırları tek yerde, oyunla Worker'ın ortak kullandığı sözleşmededir: [`src/shared/measure.ts`](../src/shared/measure.ts) (`MeasureRecord` tipi ve `parseRecord` denetimi). Oyun kayıtları bu tiplerle üretir; Worker gelen her kaydı `parseRecord`'dan geçirir.
 
-| `type` | Alanlar (`?` isteğe bağlı) |
+Tanımsız alan içeren, eksik alanla gelen ya da sınır dışı değerli kayıt reddedilir. Reddedilen yalnızca o kayıttır, paketteki geçerli kayıtlar yazılır:
+
+| Cevap | Anlamı |
 |---|---|
-| `room_opened` | `room`, `owner`, `at`, `version` |
-| `room_closed` | `room`, `at`, `maxPlayers` |
-| `player_joined` / `player_left` | `room`, `player`, `at` |
-| `match_started` | `match`, `room`, `at`, `teams` (`[{ team, players: [anonim id…] }]`), `targetScore`, `hasBots` (0/1), `version` |
-| `match_ended` | `match`, `at`, `reason` (`target_reached` · `time_up` · `final_round` · `last_team` · `no_team`), `winner?` |
-| `round_ended` | `match`, `round`, `startedAt`, `roundMs`, `winner`, `points` |
-| `leg_ended` | `match`, `round`, `leg`, `team`, `player`, `miniGame`, `startedAt`, `legMs`, `result` (`completed` · `round_over` · `disconnected`), `progress` (0–1) |
-| `feedback` | `kind` (`match_end` · `free`), `player`, `room?`, `match?`, `rating?` (1–5), `text?`, `userAgent?`, `screen?`, `version` |
-| `minigame_vote` | `match`, `player`, `miniGame`, `vote` (1 / −1) |
+| `204` | Bütün kayıtlar yazıldı. |
+| `200` | Bir kısmı reddedildi; gövde `{ "rejected": [{ "index", "problem" }] }`. |
+| `400` | Hiçbir kayıt geçerli değil (gövde aynı biçimde), JSON bozuk ya da paket boş veya çok büyük. |
+| `413` | Gövde 64 KB'tan büyük. |
+| `500` | D1'e yazılamadı; hata Worker logunda. |
 
-Bir istekteki kayıtlardan biri bile tanımsız alan içerir, eksik alanla gelir ya da bozuksa istek bütünüyle reddedilir (`400`). Yalnızca `ALLOWED_ORIGINS` (`wrangler.jsonc`) içindeki adreslerden gelen istekler kabul edilir. Diğerleri `403` alır. Serbest yazılar 1.000 karakterde kesilir.
+Reddedilen kayıtlar Worker logunda da görünür. Yalnızca `ALLOWED_ORIGINS` (`wrangler.jsonc`) içindeki adreslerden gelen istekler kabul edilir. Diğerleri `403` alır. Serbest yazılar `MAX_TEXT` karakterde kesilir.
 
 Tarayıcı ön kontrolü (CORS preflight) gerekmesin diye gövde `text/plain` olarak gönderilebilir. `navigator.sendBeacon` ile gönderim de böyle çalışır.
 
@@ -46,7 +44,19 @@ Repo kökündeki `npm run typecheck` oyunu, testleri ve Worker'ı birlikte denet
 npx wrangler d1 execute challenge-race-olcum --local --file=schema.sql
 ```
 ```bash
-npx wrangler dev --local
+npx wrangler dev --local --var ALLOWED_ORIGINS:http://localhost:8080
+```
+
+Oyunun geliştirme sunucusu (`npm run dev`) kayıtları yalnızca konsola yazar. Yerel Worker'a göndermesi için repo kökünde `.env.development.local` dosyasına Worker'ın adresi yazılır (dosya repoya girmez):
+
+```bash
+VITE_OLCUM_URL=http://localhost:8787
+```
+
+Geliştirmede her kayıt önce sözleşmeden geçirilir; uymayan kayıt ve Worker'ın 204 dışındaki cevabı tarayıcı konsoluna uyarı olarak yazılır. Yazılanlara bakmak için:
+
+```bash
+npx wrangler d1 execute challenge-race-olcum --local --command "SELECT * FROM legs"
 ```
 
 Origin denetimi `curl` ile de sınanabilir: `-H 'Origin: https://aliozzkan.github.io'` eklemek yeter.

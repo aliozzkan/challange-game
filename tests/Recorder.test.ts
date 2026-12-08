@@ -4,8 +4,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MatchState } from '../src/game/prototype/online/MatchState.ts';
-import { Recorder, type MeasureRecord } from '../src/game/prototype/online/Recorder.ts';
+import { Recorder } from '../src/game/prototype/online/Recorder.ts';
 import { RoomState } from '../src/game/prototype/online/RoomState.ts';
+import { parseRecord, type MeasureRecord } from '../src/shared/measure.ts';
+
+// Sözleşme testi: Recorder'ın ürettiği her kayıt Worker'ın kabul ettiği biçimdedir. Her senaryonun bütün
+// çıktıları buradan geçer. Testler kayıtların alanlarına türüne bakmadan erişir.
+type AnyRecord = MeasureRecord & Record<string, unknown>;
+function accepted (records: MeasureRecord[]): AnyRecord[] {
+    records.forEach(record => assert.deepEqual(parseRecord(JSON.parse(JSON.stringify(record))), { record }));
+    return records;
+}
 
 // İki Takım (Kırmızı 0, Mavi 1), Takım başına iki Oyuncu. Peer kimlikleri p1..p4, cihaz kimlikleri d1..d4.
 function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as string[] } = {}) {
@@ -25,9 +34,9 @@ function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as
     // Maç RoomState.startMatch ile değil start() içinde kurulur; yoksa random dışarıdan verilemez.
     const snapshot = () => ({ ...room.snapshot(), match: match?.snapshot() ?? null });
     // Oda yalnızca Oda Sahibiyle açılır; diğerleri hemen ardından katılır.
-    const opened = recorder.opened('owner', snapshot(), now);
+    const opened = accepted(recorder.opened('owner', snapshot(), now));
     teams.flat().forEach(id => room.add(id, id));
-    const joined = recorder.observe(snapshot(), now);
+    const joined = accepted(recorder.observe(snapshot(), now));
     return {
         opened,
         joined,
@@ -39,7 +48,7 @@ function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as
             // Etap sırası karıştırılmasın diye random hep 0,999 döner: sıra olduğu gibi kalır.
             match = new MatchState(teams.map((members, id) => ({ id, members })), ['Stroop', 'Typing', 'Mash'], target,
                 id => room.players.some(p => p.id === id), () => 0.999);
-            const records = recorder.observe(snapshot(), now);
+            const records = accepted(recorder.observe(snapshot(), now));
             if (race) {
                 match.beginRace();
                 assert.deepEqual(recorder.observe(snapshot(), now), []);
@@ -47,13 +56,14 @@ function setup ({ teams = [['p1', 'p2'], ['p3', 'p4']], target = 2, bots = [] as
             return records;
         },
         get match () { return match!; },
-        observe: () => recorder.observe(snapshot(), now),
+        observe: () => accepted(recorder.observe(snapshot(), now)),
+        closed: () => accepted(recorder.closed(now)),
         recorder
     };
 }
 
 // Oyuncunun Odaya katılma/ayrılma kayıtları dışındakiler.
-const raceOnly = (records: MeasureRecord[]) => records.filter(r => !r.type.startsWith('player_'));
+const raceOnly = (records: AnyRecord[]) => records.filter(r => !r.type.startsWith('player_'));
 
 test('Maç başlayınca Takımlar cihaz kimlikleriyle kaydedilir', () => {
     const s = setup();
@@ -141,7 +151,7 @@ test('Etabı oynayan Oyuncu kopunca Etap "koptu" olarak kaydedilir, devralanın 
     assert.equal(record.startedAt, takeover + 3000);   // devralan Mini Oyunu geri sayımla açar
 });
 
-const ended = (records: MeasureRecord[]) => records.find(r => r.type === 'match_ended');
+const ended = (records: AnyRecord[]) => records.find(r => r.type === 'match_ended');
 
 test('Hedef Sayıya ulaşan Takımla biten Maç, bitiş nedeni ve kazananla kaydedilir', () => {
     const s = setup({ teams: [['p1'], ['p3']], target: 1 });
@@ -232,7 +242,7 @@ test('Odaya katılan ve ayrılan Oyuncular, kapanışta da en kalabalık hâl ka
         { type: 'player_left', room: 'room1', player: 'd-p9', at: s.now }
     ]);
     s.tick(1000);
-    assert.deepEqual(s.recorder.closed(s.now), [{ type: 'room_closed', room: 'room1', at: s.now, maxPlayers: 4 }]);
+    assert.deepEqual(s.closed(), [{ type: 'room_closed', room: 'room1', at: s.now, maxPlayers: 4 }]);
 });
 
 test('Bot Oyuncu içeren Maç işaretlenir', () => {

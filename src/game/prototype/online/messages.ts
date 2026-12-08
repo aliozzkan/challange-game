@@ -1,10 +1,8 @@
 // PROTOTİP: Oda Sahibi ile Oyuncular arasında ağdan giden mesajlar ve gelen mesajın doğrulanması.
 // Ağ kodu yok (ADR 0001); Room.ts gelen her veriyi önce buradan geçirir.
 
+import { isMeasureId } from '../../../shared/measure.ts';
 import type { RoomSnapshot } from './RoomState.ts';
-
-// Cihaz kimliği ölçüm kayıtlarına yazılır; ağdan geldiği için biçimi sınırlı.
-const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * Oyuncudan Oda Sahibine giden mesajlar.
@@ -35,7 +33,7 @@ export function parseToOwner (raw: unknown): ToOwner | null {
                 type: 'join',
                 name: typeof raw.name === 'string' ? raw.name : '',
                 avatar: typeof raw.avatar === 'number' ? raw.avatar : undefined,
-                device: typeof raw.device === 'string' && DEVICE_ID.test(raw.device) ? raw.device : undefined,
+                device: isMeasureId(raw.device) ? raw.device : undefined,
                 bot: raw.bot === true
             };
         case 'legDone':

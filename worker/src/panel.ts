@@ -2,6 +2,7 @@
 // Veri şifreyle korunur (PANEL_KEY, Cloudflare secret; `npx wrangler secret put PANEL_KEY`).
 // Panel yalnızca toplu sayılar ve Geri Bildirim yazılarını gösterir; anonim cihaz kimliklerini göstermez.
 
+import { RATINGS } from '../../src/shared/measure.ts';
 import PANEL_HTML from './panel.html';
 
 export interface PanelEnv {
@@ -122,7 +123,7 @@ async function stats (db: D1Database, days: number, withBots: boolean, now: numb
         rounds: roundStats(rounds),
         layouts: layouts.map(l => ({ teams: l.teams, size: l.size, count: l.n })),
         endReasons: reasons.map(r => ({ reason: r.reason, count: r.n })),
-        ratings: [1, 2, 3, 4, 5].map(rating => ({ rating, count: (ratings.find(r => r.rating === rating)?.n as number) ?? 0 })),
+        ratings: RATINGS.map(rating => ({ rating, count: (ratings.find(r => r.rating === rating)?.n as number) ?? 0 })),
         recent
     };
 }

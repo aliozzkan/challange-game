@@ -7,17 +7,16 @@
 // mobil klavye kendiliğinden çalışsın diye. Açıkken basılan tuşlar oyuna gitmez.
 
 import { GameObjects, Scene } from 'phaser';
+import {
+    MAX_TEXT, RATINGS, type FeedbackKind, type MeasureRecord, type Rating, type Vote
+} from '../../../shared/measure.ts';
+import { feedbackRecord, type FeedbackPlace, type FeedbackSender } from './feedbackRecords.ts';
 import { deviceId, sendNow, VERSION } from './Measure';
-import type { MeasureRecord } from './Recorder';
 import { button as uiButton } from './ui';
 
-/** Geri Bildirimin verildiği Oda ve Maç (varsa) */
-export type FeedbackPlace = { room?: string; match?: string };
 type PlayedGame = { key: string; name: string };
 
-const MAX_TEXT = 1000;
-type Kind = 'match_end' | 'free';
-let open: { overlay: HTMLElement; kind: Kind } | null = null;
+let open: { overlay: HTMLElement; kind: FeedbackKind } | null = null;
 
 // Görsel dil oyunla aynı (ui.ts): krem kutu, kalın siyah çerçeve, sert gölge, piksel fontlar.
 const STYLE = `
@@ -56,8 +55,8 @@ function element<K extends keyof HTMLElementTagNameMap> (tag: K, props: Record<s
     return node;
 }
 
-function openDialog (kind: Kind, title: string, intro: string, body: HTMLElement[], sendLabel: string, skipLabel: string,
-    collect: () => MeasureRecord[] | string | null) {
+function openDialog (kind: FeedbackKind, title: string, intro: string, body: HTMLElement[], sendLabel: string,
+    skipLabel: string, collect: () => MeasureRecord[] | string | null) {
     close();
     if (!document.getElementById('fb-style')) document.head.append(element('style', { id: 'fb-style', textContent: STYLE }));
 
@@ -108,7 +107,7 @@ function openDialog (kind: Kind, title: string, intro: string, body: HTMLElement
  * Açık pencereyi kapatır.
  * @param kind verilirse yalnızca o türdeyse kapatır.
  */
-export function close (kind?: Kind) {
+export function close (kind?: FeedbackKind) {
     if (!open || (kind && open.kind !== kind)) return;
     open.overlay.remove();
     open = null;
@@ -118,26 +117,24 @@ function textArea (placeholder: string) {
     return element('textarea', { maxLength: MAX_TEXT, placeholder });
 }
 
-// Her Geri Bildirimle otomatik giden bağlam: anonim cihaz kimliği, Oda ve Maç, tarayıcı bilgisi, sürüm.
-function feedbackRecord (kind: 'match_end' | 'free', place: FeedbackPlace, extra: { rating?: number; text?: string }): MeasureRecord {
+function sender (): FeedbackSender {
     return {
-        type: 'feedback', kind, player: deviceId(), room: place.room || undefined, match: place.match || undefined, ...extra,
-        userAgent: navigator.userAgent, screen: `${screen.width}x${screen.height}`, version: VERSION
+        player: deviceId(), userAgent: navigator.userAgent, screen: `${screen.width}x${screen.height}`, version: VERSION
     };
 }
 
 /** Maç sonu: puan, yazı ve oynanan Mini Oyunlar. Hepsi isteğe bağlı. */
 export function openMatchFeedback (place: { room: string; match: string }, games: PlayedGame[]) {
-    let rating = 0;
-    const votes = new Map<string, 1 | -1>();
+    let rating: Rating | null = null;
+    const votes = new Map<string, Vote>();
 
     const stars = element('div', { className: 'fb-stars' });
-    const starButtons = [1, 2, 3, 4, 5].map(value => {
+    const starButtons = RATINGS.map(value => {
         const button = element('button', { type: 'button', textContent: '★' });
         button.setAttribute('aria-label', `${value} puan`);
         button.addEventListener('click', () => {
-            rating = rating === value ? 0 : value;   // aynı yıldıza tekrar basmak puanı kaldırır
-            starButtons.forEach((b, i) => b.classList.toggle('on', i < rating));
+            rating = rating === value ? null : value;   // aynı yıldıza tekrar basmak puanı kaldırır
+            starButtons.forEach((b, i) => b.classList.toggle('on', i < (rating ?? 0)));
         });
         return button;
     });
@@ -151,7 +148,7 @@ export function openMatchFeedback (place: { room: string; match: string }, games
             const down = element('button', { type: 'button', textContent: '👎' });
             up.setAttribute('aria-label', `${game.name}: beğendim`);
             down.setAttribute('aria-label', `${game.name}: beğenmedim`);
-            const set = (vote: 1 | -1) => {
+            const set = (vote: Vote) => {
                 if (votes.get(game.key) === vote) votes.delete(game.key); else votes.set(game.key, vote);
                 up.classList.toggle('on', votes.get(game.key) === 1);
                 down.classList.toggle('on', votes.get(game.key) === -1);
@@ -168,8 +165,14 @@ export function openMatchFeedback (place: { room: string; match: string }, games
     openDialog('match_end', 'Maç bitti!', 'Oyunu geliştirmemize yardım et. Hepsi isteğe bağlı; isim sorulmaz.', body, 'Gönder', 'Geç', () => {
         const comment = text.value.trim();
         const records: MeasureRecord[] = [];
-        if (rating || comment) records.push(feedbackRecord('match_end', place, { rating: rating || undefined, text: comment || undefined }));
-        votes.forEach((vote, miniGame) => records.push({ type: 'minigame_vote', match: place.match, player: deviceId(), miniGame, vote }));
+        if (rating || comment) {
+            records.push(feedbackRecord(sender(), place, {
+                kind: 'match_end', rating: rating ?? undefined, text: comment || undefined
+            }));
+        }
+        votes.forEach((vote, miniGame) => records.push({
+            type: 'minigame_vote', match: place.match, player: deviceId(), miniGame, vote
+        } satisfies MeasureRecord));
         return records.length > 0 ? records : null;
     });
 }
@@ -180,7 +183,7 @@ export function openFreeFeedback (place: FeedbackPlace) {
     openDialog('free', 'Geri Bildirim', 'Yazdıkların oyunu geliştirmek için okunur. İsim ya da e-posta sorulmaz.', [text], 'Gönder', 'Vazgeç', () => {
         const comment = text.value.trim();
         if (!comment) return 'Önce bir şey yaz.';
-        return [feedbackRecord('free', place, { text: comment })];
+        return [feedbackRecord(sender(), place, { kind: 'free', text: comment })];
     });
 }
 

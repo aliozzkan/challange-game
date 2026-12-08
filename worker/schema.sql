@@ -1,4 +1,5 @@
 -- Ölçüm ve Geri Bildirim tabloları (bkz. ADR 0002, .scratch/olcumleme/spec.md).
+-- Sütunlara giden kayıtların alanları, izinli değerleri ve sınırları sözleşmededir: src/shared/measure.ts.
 -- Zamanlar epoch milisaniyedir ve Oda Sahibinin (Geri Bildirimde Oyuncunun) saatine göredir;
 -- received_at ise Worker'ın kendi saatidir.
 -- Oyuncular yalnızca anonim cihaz kimliğiyle (player_id) tutulur; isim tutulmaz.
@@ -29,7 +30,7 @@ CREATE TABLE IF NOT EXISTS matches (
     room_id          TEXT NOT NULL,
     started_at       INTEGER NOT NULL,
     ended_at         INTEGER,
-    -- target_reached | time_up | final_round | last_team | no_team
+    -- MATCH_END_REASONS
     end_reason       TEXT,
     winner_team      INTEGER,
     team_count       INTEGER NOT NULL,
@@ -70,9 +71,9 @@ CREATE TABLE IF NOT EXISTS legs (
     mini_game    TEXT NOT NULL,
     started_at   INTEGER NOT NULL,
     leg_ms       INTEGER NOT NULL,   -- Etap Süresi (geri sayım hariç)
-    -- completed | round_over | disconnected
+    -- LEG_RESULTS
     result       TEXT NOT NULL,
-    progress     REAL NOT NULL,      -- 0–1
+    progress     REAL NOT NULL,      -- Etabın biten kısmı, 0–1
     received_at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS legs_match ON legs (match_id, round_no);
@@ -80,11 +81,11 @@ CREATE INDEX IF NOT EXISTS legs_mini_game ON legs (mini_game, result);
 
 CREATE TABLE IF NOT EXISTS feedback (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind         TEXT NOT NULL,      -- match_end | free
+    kind         TEXT NOT NULL,      -- FEEDBACK_KINDS
     player_id    TEXT NOT NULL,
     room_id      TEXT,
     match_id     TEXT,
-    rating       INTEGER,            -- 1–5
+    rating       INTEGER,            -- RATINGS
     body         TEXT,
     user_agent   TEXT,
     screen       TEXT,
@@ -99,7 +100,7 @@ CREATE TABLE IF NOT EXISTS minigame_votes (
     match_id     TEXT NOT NULL,
     player_id    TEXT NOT NULL,
     mini_game    TEXT NOT NULL,
-    vote         INTEGER NOT NULL,   -- +1 | -1
+    vote         INTEGER NOT NULL,   -- VOTES
     received_at  INTEGER NOT NULL,
     PRIMARY KEY (match_id, player_id, mini_game)
 );

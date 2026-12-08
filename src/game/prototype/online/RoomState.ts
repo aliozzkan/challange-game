@@ -1,6 +1,7 @@
 // PROTOTİP: Odanın "beyni". İçinde ağ ya da ekran kodu yok; Odada kimlerin olduğunu ve Takımları bilir.
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
+import { MAX_PLAYERS, MAX_TARGET_SCORE, MAX_TEAMS, MIN_TARGET_SCORE, MIN_TEAMS } from '../../../shared/limits.ts';
 import { MatchState, randomId, type MatchSnapshot } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
 
@@ -25,10 +26,8 @@ export type RoomSnapshot = {
     match: MatchSnapshot | null;
 };
 
-export const MAX_PLAYERS = 12;
+export { MAX_PLAYERS, MAX_TEAMS, MIN_TEAMS };
 export const MAX_NAME_LENGTH = 12;
-export const MIN_TEAMS = 2;
-export const MAX_TEAMS = 4;
 /** Takımın id'si bu listedeki sırasıdır. */
 export const TEAM_NAMES = ['Kırmızı', 'Mavi', 'Yeşil', 'Sarı'];
 
@@ -88,7 +87,7 @@ export class RoomState {
 
     setTargetScore (value: number) {
         if (this.match) return;
-        this.targetScore = Math.max(1, Math.min(20, value));
+        this.targetScore = Math.max(MIN_TARGET_SCORE, Math.min(MAX_TARGET_SCORE, value));
     }
 
     /** Takımlar hazır değilse başlatmaz ve false döner. */

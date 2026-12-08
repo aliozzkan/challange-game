@@ -1,15 +1,18 @@
 // PROTOTİP: Ölçüm ve Geri Bildirim kayıtlarını Worker'a yollar (ADR 0002, worker/README.md).
 //
-// Yalnızca yayın derlemesinde ve Worker adresi tanımlıysa (.env.production) gerçekten gönderir.
-// Geliştirmede (npm run dev) hiçbir şey gitmez; kayıtlar yalnızca tarayıcı konsoluna yazılır.
-// Gönderim Oyunu asla bozmaz: hata olursa kayıt sessizce düşer.
+// Yalnızca Worker adresi tanımlıysa gerçekten gönderir: yayında .env.production'dan gelir. Geliştirmede
+// (npm run dev) adres yoktur ve kayıtlar yalnızca tarayıcı konsoluna yazılır; yerel Worker'la denemek için
+// .env.development.local'a VITE_OLCUM_URL yazılır (worker/README.md).
+// Geliştirmede her kayıt sözleşmeden (src/shared/measure.ts) geçirilir ve sorunu konsola uyarı olarak yazılır.
+// Gönderim Oyunu asla bozmaz: hata olursa kayıt düşer, yalnızca geliştirmede konsola yazılır.
 
+import { MAX_BATCH, parseRecord, type MeasureRecord } from '../../../shared/measure.ts';
 import { randomId } from './MatchState';
-import type { MeasureRecord } from './Recorder';
 
 const ENDPOINT = import.meta.env.VITE_OLCUM_URL;
-const ENABLED = import.meta.env.PROD && !!ENDPOINT;
-const MAX_BATCH = 50;   // Worker'ın bir istekte kabul ettiği en fazla kayıt
+const ENABLED = !!ENDPOINT;
+// Worker bütün kayıtları yazınca gövdesiz 204 döner; başka her cevap bir sorunu anlatır.
+const ALL_SAVED = 204;
 
 export const VERSION = __APP_VERSION__;
 
@@ -33,26 +36,50 @@ export function deviceId (): string {
 /** Kayıtları arka planda yollar, sonucunu beklemez. */
 export function send (records: MeasureRecord[], { closing = false } = {}) {
     if (records.length === 0) return;
+    warnInvalid(records);
     if (!ENABLED) return void console.debug('[ölçüm]', ...records);
     for (let i = 0; i < records.length; i += MAX_BATCH) {
         const body = JSON.stringify(records.slice(i, i + MAX_BATCH));
         // Sekme kapanırken fetch yarıda kalabilir; sendBeacon tarayıcı kapansa da isteği tamamlar.
         if (closing && navigator.sendBeacon?.(ENDPOINT!, new Blob([body], { type: 'text/plain' }))) continue;
-        // text/plain: tarayıcı ön kontrol (CORS preflight) isteği yapmasın.
-        fetch(ENDPOINT!, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+        post(body).catch(warnUnsent);
     }
 }
 
 /** Kayıtları yollar ve Worker'ın kabul edip etmediğini söyler (Geri Bildirim ekranı "gönderildi" diyebilsin diye). */
 export async function sendNow (records: MeasureRecord[]): Promise<boolean> {
+    warnInvalid(records);
     if (!ENABLED) {
         console.debug('[ölçüm]', ...records);
         return true;
     }
     try {
-        const response = await fetch(ENDPOINT!, { method: 'POST', body: JSON.stringify(records), headers: { 'Content-Type': 'text/plain' } });
-        return response.ok;
-    } catch {
+        return (await post(JSON.stringify(records))).ok;
+    } catch (error) {
+        warnUnsent(error);
         return false;
     }
+}
+
+// text/plain: tarayıcı ön kontrol (CORS preflight) isteği yapmasın.
+async function post (body: string): Promise<Response> {
+    const response = await fetch(ENDPOINT!, {
+        method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' }
+    });
+    if (import.meta.env.DEV && response.status !== ALL_SAVED) {
+        console.warn('[ölçüm] Worker kayıtların hepsini yazmadı:', response.status, await response.clone().text());
+    }
+    return response;
+}
+
+function warnInvalid (records: MeasureRecord[]) {
+    if (!import.meta.env.DEV) return;
+    records.forEach(record => {
+        const parsed = parseRecord(record);
+        if ('problem' in parsed) console.warn('[ölçüm] kayıt sözleşmeye uymuyor:', parsed.problem, record);
+    });
+}
+
+function warnUnsent (error: unknown) {
+    if (import.meta.env.DEV) console.warn('[ölçüm] gönderilemedi:', error);
 }

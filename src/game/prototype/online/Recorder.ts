@@ -1,10 +1,9 @@
 // PROTOTİP: Ölçüm. Odanın art arda gelen hâllerine bakıp Oda, Maç, Tur ve Etap kayıtlarını çıkarır
 // (bkz. ADR 0002, .scratch/olcumleme/spec.md). Yalnızca Oda Sahibinin cihazında çalışır (ADR 0001).
-// İçinde ağ yok: kayıtları döndürür, göndermek çağıranın işidir. Kayıt biçimi Worker'ınkiyle aynıdır (worker/README.md).
+// İçinde ağ yok: kayıtları döndürür, göndermek çağıranın işidir. Kayıt biçimi: src/shared/measure.ts.
 
+import type { LegResult, MeasureRecord, RecordOf } from '../../../shared/measure.ts';
 import type { RoomSnapshot } from './RoomState.ts';
-
-export type MeasureRecord = { type: string } & Record<string, unknown>;
 
 export type RecorderContext = {
     roomId: string;
@@ -49,7 +48,8 @@ export class Recorder {
     /** Odanın yeni hâli: bir öncekine göre ne değiştiyse onun kayıtları. */
     observe (room: RoomSnapshot, now: number): MeasureRecord[] {
         const records: MeasureRecord[] = [];
-        const playerRecord = (type: string, id: string) => ({ type, room: this.ctx.roomId, player: this.ctx.deviceOf(id), at: now });
+        const playerRecord = (type: 'player_joined' | 'player_left', id: string) =>
+            ({ type, room: this.ctx.roomId, player: this.ctx.deviceOf(id), at: now }) satisfies MeasureRecord;
         const was = new Set(this.last?.players.map(p => p.id));
         const is = new Set(room.players.map(p => p.id));
         room.players.forEach(p => { if (!was.has(p.id)) records.push(playerRecord('player_joined', p.id)); });
@@ -124,7 +124,10 @@ export class Recorder {
         match.races.forEach(race => { if (!race.out) this.running.set(race.teamId, { runner: race.runner, leg: race.leg, since: now, countdown: false }); });
     }
 
-    private legEnded (match: string, round: number, team: number, miniGame: string, leg: Running, result: string, progress: number, now: number): MeasureRecord {
+    private legEnded (
+        match: string, round: number, team: number, miniGame: string, leg: Running, result: LegResult, progress: number,
+        now: number
+    ): RecordOf<'leg_ended'> {
         const startedAt = leg.since + (leg.countdown ? this.ctx.countdownMs : 0);
         const reported = this.reported.get(leg.runner);
         this.reported.delete(leg.runner);
