@@ -6,6 +6,7 @@
 import { GameObjects, Scene } from 'phaser';
 import { WIDTH } from '../screen.ts';
 import { frameStepMs } from './frameStep.ts';
+import { randomBelow, SEED_RANGE, seededRandom, seedFrom, type Random, type Seed } from '../random.ts';
 import { MS_PER_SECOND } from '../time.ts';
 import { seconds, up } from '../ui/format.ts';
 import { hex, PANEL } from '../ui/palette.ts';
@@ -77,6 +78,16 @@ export abstract class MiniGame extends Scene {
     private lastFrameAt = 0;
     private frameMs = 0;
     private host!: LegHost;
+    /** Maçta Etabın tohumu; tek başına açılan Mini Oyunda null (her koşu yeni bir tohumla başlar). */
+    private legSeed: Seed | null = null;
+    private runSeed: Seed = 0;
+
+    /**
+     * Koşunun soru ve engel dizisinin kaynağı; Mini Oyun bütün rastgeleliğini buradan alır. Maçta Etabın tohumundan
+     * gelir: aynı Etabı oynayan Takımlar aynı diziyi görür. Kaç kez çağrıldığı yalnızca ilerlemeye bağlı olmalı
+     * (yanlış cevaplara değil); yoksa dizi Takımlar arasında kayar.
+     */
+    protected random: Random = Math.random;
 
     private timerText!: GameObjects.Text;
     private progressText!: GameObjects.Text;
@@ -120,6 +131,7 @@ export abstract class MiniGame extends Scene {
             },
             clearRun: () => this.clear()
         };
+        this.legSeed = data.match?.seed ?? null;
         this.host = data.match ? new MatchLegHost(this, controls, data.match) : new StandaloneHost(this, controls);
     }
 
@@ -181,6 +193,8 @@ export abstract class MiniGame extends Scene {
     private startRun() {
         this.clear();
         this.run = new Run(this.time.now);
+        this.runSeed = this.legSeed ?? randomBelow(SEED_RANGE);
+        this.random = this.randomFor('run');
         this.titleText.setText(up(this.gameName));
         this.phase = 'playing';
         this.begin();
@@ -191,6 +205,11 @@ export abstract class MiniGame extends Scene {
     }
 
     // ---- Oyunların kullandığı yardımcılar ----
+
+    /** Koşunun tohumundan türetilen ayrı bir dizi; aynı part her Takımda aynı diziyi verir. */
+    protected randomFor(part: string): Random {
+        return seededRandom(seedFrom(`${this.runSeed}:${part}`));
+    }
 
     protected get playing() {
         return this.phase === 'playing';

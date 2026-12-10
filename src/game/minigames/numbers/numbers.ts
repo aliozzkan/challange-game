@@ -15,7 +15,7 @@ export class Bigger extends RoundGame {
     private biggerIndex = 0;
 
     protected showRound() {
-        const { questions, biggerIndex } = biggerRound();
+        const { questions, biggerIndex } = biggerRound(this.random);
         this.biggerIndex = biggerIndex;
 
         const left = WIDTH / 2 - ((questions.length - 1) / 2) * QUESTION.pitch;
@@ -48,7 +48,7 @@ export class SortBars extends RoundGame {
     private sorting!: SortBarsRound;
 
     protected showRound() {
-        this.sorting = new SortBarsRound();
+        this.sorting = new SortBarsRound(this.random);
 
         const levels = this.sorting.levels;
         const left = WIDTH / 2 - ((levels.length - 1) / 2) * BAR.pitch;

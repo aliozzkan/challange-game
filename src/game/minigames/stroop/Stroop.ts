@@ -27,7 +27,7 @@ export class Stroop extends MiniGame {
     private wordText!: GameObjects.Text;
 
     protected begin() {
-        this.rules = new StroopRules();
+        this.rules = new StroopRules(this.random);
         this.wordText = this.text(WIDTH / 2, WORD.y, '', WORD.size);
 
         // Butonlar bilerek renksiz; renkli olsalar cevabı ele verirlerdi.

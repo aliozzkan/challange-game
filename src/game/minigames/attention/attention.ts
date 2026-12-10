@@ -15,7 +15,7 @@ export class OddOne extends RoundGame {
     protected readonly rounds = ODD_ONE_ROUNDS;
 
     protected showRound() {
-        const { same, odd, oddIndex } = oddOneRound();
+        const { same, odd, oddIndex } = oddOneRound(this.random);
         for (let i = 0; i < ODD_ONE_CELLS; i++) {
             const { columns, pitchX, pitchY, top, size } = ODD_ONE_GRID;
             const x = ODD_ONE_LEFT + (i % columns) * pitchX;
@@ -39,8 +39,8 @@ export class Target extends RoundGame {
 
     protected showRound() {
         const { margin, top, bottom } = TARGET_AREA;
-        const x = margin + randomBelow(WIDTH - 2 * margin);
-        const y = top + randomBelow(bottom - top);
+        const x = margin + randomBelow(WIDTH - 2 * margin, this.random);
+        const y = top + randomBelow(bottom - top, this.random);
         const target = this.circle(x, y, TARGET.radius, TARGET.color);
         this.click(target, () => this.roundWon());
     }
@@ -57,7 +57,7 @@ export class SameShape extends RoundGame {
     private answer = 0;
 
     protected showRound() {
-        const { shape, options, answer } = sameShapeRound();
+        const { shape, options, answer } = sameShapeRound(this.random);
         this.answer = answer;
         this.draw(shape, WIDTH / 2, SHAPE_Y, YELLOW);
 

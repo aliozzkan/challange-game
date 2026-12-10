@@ -35,6 +35,7 @@ export class LegLauncher {
         const start = memory.startLeg(match, leg);
         const run: MatchRun = {
             topInset: STRIP_HEIGHT,
+            seed: leg.seed,
             countdownMs: start.countdownMs,
             notice: start.notice,
             progress: fraction => session.reportProgress(fraction),

@@ -1,6 +1,8 @@
 // Mini Oyunu açan taraf (tek başına menü ya da Maç) ile Mini Oyun arasındaki sözleşme.
 // Mini Oyun yalnızca oyundur: kartlar, geri sayım, yeniden başlatma ve sahneden çıkış host'un işidir.
 
+import type { Seed } from '../random.ts';
+
 /**
  * Oyunun üstünde gösterilen kısa kart (ör. Etap Sonucu, "Tur bitti").
  * ms kadar gösterildikten sonra sonraki sahneye geçilir.
@@ -18,6 +20,8 @@ export type NextScene = { key: string; data: object; card?: Card };
 export type MatchRun = {
     /** Ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi). */
     topInset: number;
+    /** Etabın tohumu (legSeed): aynı Etapta bütün Takımlar aynı soru ve engel dizisini görür. */
+    seed: Seed;
     /**
      * Oyun başlamadan önceki geri sayım (ms).
      * 0: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar.

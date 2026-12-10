@@ -26,7 +26,7 @@ export class NumberMemory extends RoundGame {
 
     protected showRound() {
         this.hidden = false;
-        this.answer = String(ANSWER_RANGE.min + randomBelow(ANSWER_RANGE.max - ANSWER_RANGE.min + 1));
+        this.answer = String(ANSWER_RANGE.min + randomBelow(ANSWER_RANGE.max - ANSWER_RANGE.min + 1, this.random));
         this.digits = new DigitInput(this.answer);
         const shown = this.text(WIDTH / 2, SHOWN.y, this.answer, SHOWN.size, YELLOW);
         this.typed = this.text(WIDTH / 2, TYPED.y, '', TYPED.size);

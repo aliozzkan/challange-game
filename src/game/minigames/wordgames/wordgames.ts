@@ -56,7 +56,10 @@ export class Anagram extends RoundGame {
     private slots: GameObjects.Text[] = [];
 
     protected prepareRounds() {
-        this.words = shuffle(WORDS.filter(w => w.length >= ANAGRAM_MIN_LETTERS)).slice(0, ANAGRAM_WORDS);
+        this.words = shuffle(
+            WORDS.filter(w => w.length >= ANAGRAM_MIN_LETTERS),
+            this.random
+        ).slice(0, ANAGRAM_WORDS);
     }
 
     protected showRound(round: number) {
@@ -65,7 +68,7 @@ export class Anagram extends RoundGame {
         this.lastAdvance = this.time.now;
 
         let mixed = this.word;
-        while (mixed === this.word) mixed = shuffle([...this.word]).join('');
+        while (mixed === this.word) mixed = shuffle([...this.word], this.random).join('');
         this.text(MID_X, MIXED.y, [...upper(mixed)].join(' '), MIXED.size, YELLOW);
         const letters = [...this.word];
         this.slots = letters.map((_, i) =>
@@ -102,12 +105,15 @@ export class MissingLetter extends RoundGame {
     private missing = '';
 
     protected prepareRounds() {
-        this.words = shuffle(WORDS.filter(w => w.length >= MISSING_LETTER_MIN_LETTERS)).slice(0, MISSING_LETTER_WORDS);
+        this.words = shuffle(
+            WORDS.filter(w => w.length >= MISSING_LETTER_MIN_LETTERS),
+            this.random
+        ).slice(0, MISSING_LETTER_WORDS);
     }
 
     protected showRound(round: number) {
         const letters = [...this.words[round]];
-        const gap = randomBelow(letters.length);
+        const gap = randomBelow(letters.length, this.random);
         this.missing = letters[gap];
         letters[gap] = '_';
         this.text(MID_X, MISSING_LETTER_Y, upper(letters.join(' ')), WORD_SIZE);
@@ -132,7 +138,7 @@ export class Reverse extends RoundGame {
     private typed!: GameObjects.Text;
 
     protected prepareRounds() {
-        this.words = shuffle(WORDS).slice(0, REVERSE_WORDS);
+        this.words = shuffle(WORDS, this.random).slice(0, REVERSE_WORDS);
     }
 
     protected showRound(round: number) {

@@ -29,7 +29,7 @@ export class Typing extends MiniGame {
     private cursor!: GameObjects.Rectangle;
 
     protected begin() {
-        this.rules = new TypingRules();
+        this.rules = new TypingRules(this.random);
         this.cursor = this.track(this.add.rectangle(0, 0, 0, CURSOR_H, YELLOW).setOrigin(0, 0));
         this.layoutText();
         this.renderProgress();

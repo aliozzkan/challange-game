@@ -48,7 +48,7 @@ export class Pins extends MiniGame {
         this.placed = 0;
         this.rotation = 0;
         this.spin = PIN_SPIN.start;
-        this.pins = startingPins();
+        this.pins = startingPins(this.random);
         this.art = this.track(this.add.graphics());
         this.left = this.text(DISK.x, DISK.y, String(PIN_TOTAL), DISK.countSize).setDepth(1);
         this.progress(0, PIN_TOTAL);
@@ -123,7 +123,7 @@ export class LockDot extends MiniGame {
     }
 
     private placeTarget() {
-        this.target = this.angle + Math.sign(this.spin) * (TARGET_AHEAD.min + Math.random() * TARGET_AHEAD.range);
+        this.target = this.angle + Math.sign(this.spin) * (TARGET_AHEAD.min + this.random() * TARGET_AHEAD.range);
         this.dot.setPosition(LOCK.x + Math.cos(this.target) * LOCK.r, LOCK.y + Math.sin(this.target) * LOCK.r);
         this.progress(this.hits, LOCK_HITS);
         this.left.setText(String(LOCK_HITS - this.hits));
@@ -170,7 +170,7 @@ export class Tower extends MiniGame {
 
     private spawn() {
         this.progress(this.count, TOWER_BLOCKS);
-        this.direction = randomBelow(2) === 0 ? 1 : -1;
+        this.direction = randomBelow(2, this.random) === 0 ? 1 : -1;
         // Gideceği yönün tersindeki kenardan başlar.
         const x = this.direction === 1 ? MOVER_MARGIN : WIDTH - MOVER_MARGIN;
         const y = TOWER_BASE_Y - (this.count + 1) * BLOCK_HEIGHT;
@@ -222,7 +222,7 @@ export class Bridge extends RoundGame {
     protected showRound(round: number) {
         this.growing = this.stickLaid = this.busy = false;
         this.stickLength = 0;
-        this.span = nextSpan(round);
+        this.span = nextSpan(round, this.random);
 
         const platform = (left: number, w: number) =>
             this.track(this.add.rectangle(left, GROUND, w, PLATFORM_HEIGHT, BOX).setOrigin(0, 0));
@@ -298,7 +298,7 @@ export class Lumberjack extends MiniGame {
     protected begin() {
         this.chops = 0;
         this.side = 'L';
-        this.tree = new Tree();
+        this.tree = new Tree(this.random);
         this.art = this.track(this.add.graphics());
         this.progress(0, CHOPS);
         this.draw();
@@ -357,9 +357,9 @@ export class ColorGate extends RoundGame {
     private ball!: GameObjects.Arc;
 
     protected showRound(round: number) {
-        this.order = shuffle(GATE_COLORS);
-        this.ballColor = pick(GATE_COLORS);
-        this.rotation = Math.random() * TAU;
+        this.order = shuffle(GATE_COLORS, this.random);
+        this.ballColor = pick(GATE_COLORS, this.random);
+        this.rotation = this.random() * TAU;
         // Her halka daha hızlı, bir öncekinin ters yönüne döner.
         this.spin = (GATE_SPIN.start + round * GATE_SPIN.perRound) * (round % 2 === 0 ? 1 : -1);
         this.y = FLOOR;

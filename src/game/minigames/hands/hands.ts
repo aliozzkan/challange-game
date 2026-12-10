@@ -58,7 +58,7 @@ export class Arrows extends MiniGame {
     protected begin() {
         this.position = 0;
         this.progress(0, ARROW_COUNT);
-        this.sequence = Array.from({ length: ARROW_COUNT }, () => pick(Object.keys(ARROWS)));
+        this.sequence = Array.from({ length: ARROW_COUNT }, () => pick(Object.keys(ARROWS), this.random));
         const { columns, pitchX, pitchY, top, size } = ARROW_GRID;
         this.glyphs = this.sequence.map((key, i) => {
             const x = ARROW_LEFT + (i % columns) * pitchX;
@@ -109,7 +109,7 @@ export class Timing extends MiniGame {
 
     private placeZone() {
         const zoneRange = TIMING_TRACK.w - 2 * ZONE.endMargin;
-        this.zone.x = TIMING_LEFT + ZONE.endMargin + randomBelow(zoneRange);
+        this.zone.x = TIMING_LEFT + ZONE.endMargin + randomBelow(zoneRange, this.random);
         this.progress(this.hits, TIMING_HITS);
     }
 
@@ -156,7 +156,7 @@ export class NarrowPath extends MiniGame {
     }
 
     protected begin() {
-        const flip = randomBelow(2) === 1; // yolu yarı ihtimalle dikey çevir, ezberlenmesin
+        const flip = randomBelow(2, this.random) === 1; // yolu yarı ihtimalle dikey çevir, ezberlenmesin
         this.points = CORNERS.map(({ x, y }) => [x, flip ? 2 * FLIP_AXIS_Y - y : y]);
         this.reached = 0;
         this.onPath = false;
@@ -229,7 +229,7 @@ export class Pipes extends RoundGame {
     protected readonly rounds = PIPES_ROUNDS;
 
     protected showRound() {
-        const puzzle = new PipesPuzzle();
+        const puzzle = new PipesPuzzle(this.random);
         for (let i = 0; i < GRID * GRID; i++) {
             const x = PIPES_LEFT + (i % GRID) * TILE;
             const y = PIPES_TOP + Math.floor(i / GRID) * TILE;

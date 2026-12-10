@@ -3,9 +3,17 @@
 
 import type { MatchSnapshot, TeamRace } from './MatchState.ts';
 import type { PlayerId } from './domain.ts';
+import { seedFrom, type Seed } from '../random.ts';
 
-/** token: o Etabın anahtarı (legToken); gameKey: Etabın Mini Oyununun sahne anahtarı. */
-export type LegToPlay = { token: string; race: TeamRace; gameKey: string };
+export type LegToPlay = {
+    /** O Etabın anahtarı (legToken). */
+    token: string;
+    race: TeamRace;
+    /** Etabın Mini Oyununun sahne anahtarı. */
+    gameKey: string;
+    /** Mini Oyunun soru ve engel dizisinin tohumu (legSeed). */
+    seed: Seed;
+};
 
 /**
  * Bir Etabın bütün Maçlar arasında tek anahtarı. Maç kimliğini içerir: art arda iki Maçta aynı Tur, Takım ve Etap
@@ -13,6 +21,12 @@ export type LegToPlay = { token: string; race: TeamRace; gameKey: string };
  */
 export const legToken = (match: MatchSnapshot, race: Pick<TeamRace, 'teamId' | 'leg'>) =>
     `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
+
+/**
+ * Etabın Mini Oyununun tohumu. Takımı içermez: aynı Etapta bütün Takımlar aynı soru ve engel dizisini görür
+ * (GLOSSARY: Etap). Maç kimliğini Oda Sahibi verdiği için tohum da onun kararıdır (ADR 0001).
+ */
+export const legSeed = (match: MatchSnapshot, leg: number) => seedFrom(`${match.id}:${match.round}:${leg}`);
 
 /** Yarış sürüyor ve elenmemiş bir Takımın sırası bu Oyuncuda mı (o an bir Etabın Mini Oyununu oynuyor mu)? */
 export function isRunning(match: MatchSnapshot | null, playerId: PlayerId): boolean {
@@ -24,7 +38,7 @@ export function currentLeg(match: MatchSnapshot | null, playerId: PlayerId): Leg
     if (match?.phase !== 'racing') return null;
     const race = match.races.find(r => r.runner === playerId && !r.out);
     if (!race) return null;
-    return { token: legToken(match, race), race, gameKey: match.games[race.leg] };
+    return { token: legToken(match, race), race, gameKey: match.games[race.leg], seed: legSeed(match, race.leg) };
 }
 
 /**

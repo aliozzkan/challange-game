@@ -111,3 +111,14 @@ test('Süren Etabı sırası gelen Oyuncu, gelecek Etabı Etap sırasındaki Oyu
     const red = state.snapshot().races[0];
     assert.equal(playerOfLeg(state.snapshot(), red, 1), 'r2');
 });
+
+test('Aynı Etabı oynayan bütün Takımlar aynı tohumu alır; sonraki Etabın tohumu farklıdır', () => {
+    const state = racing();
+    const red = currentLeg(state.snapshot(), 'r1')!.seed;
+    const blue = currentLeg(state.snapshot(), 'b1')!.seed;
+    state.completeLeg('r1', 3000);
+    const redNext = currentLeg(state.snapshot(), 'r2')!.seed;
+
+    assert.equal(red, blue);
+    assert.notEqual(red, redNext);
+});

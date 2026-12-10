@@ -33,10 +33,17 @@ export abstract class RoundGame extends MiniGame {
 
     /** Aynı turu baştan kurar (ör. yanlış cevaptan sonra yeni soru); tur sayılmaz. */
     protected retryRound() {
-        this.startRound();
+        this.startAttempt();
     }
 
+    // Her tur kendi dizisini alır: bir turda yanlıştan sonra yeni soru çekilse de (retryRound) sonraki turlar
+    // bütün Takımlarda aynı kalır.
     private startRound() {
+        this.random = this.randomFor(`round:${this.round}`);
+        this.startAttempt();
+    }
+
+    private startAttempt() {
         this.clear();
         this.progress(this.round, this.rounds);
         this.showRound(this.round);
