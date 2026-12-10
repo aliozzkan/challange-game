@@ -41,3 +41,9 @@ Prototip kodu: `src/game/prototype/picker/onetap.ts`. Adaylar `games.ts` içinde
   - **Kilit Noktası / Tam Zamanında** ve **Oduncu / Ok Dizisi** çakışmaları çözülmedi, dördü de havuzda. Yan yana oynayıp birini elemek ya da hepsini tutmak insan kararı.
   - Aynı Etapta bütün Takımlara aynı dizi/hız gelmesi sorusu: ortak `rnd` yardımcısı `Math.random` kullanıyor, yani şu an her Oyuncuya farklı geliyor.
   - Renk Kapısı'nın zıplama/yer çekimi hissi ve diğer hızlar oynanarak denenmedi.
+
+- 2026-12-10 — Kararlar (bkz. `../spec.md`):
+  - **Kilit Noktası / Tam Zamanında** ve **Oduncu / Ok Dizisi** çakışmaları eleme sebebi değil; "El becerisi"
+    grubunun ağırlığı da değil. Bu dört oyun da diğerleri gibi yalnızca beğeniye göre kalır ya da elenir.
+  - Aynı Etapta bütün Takımlara aynı dizi ve hız gelir (GLOSSARY: Etap); iş `05-etap-tohumu.md`.
+  - Renk Kapısı ve diğer hızların oyun hissi, her Mini Oyunun kendi issue'sunda ayarlanır.

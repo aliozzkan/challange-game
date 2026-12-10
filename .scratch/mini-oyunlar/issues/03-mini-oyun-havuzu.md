@@ -33,3 +33,10 @@ Prototip kodu: `prototype/mini-oyun-secimi` dalı, `src/game/prototype/picker/`.
   - Menüdeki her oyun Maça da girer (`MATCH_GAMES = GAMES`); aday işareti kaldırıldı (`5fec04d`).
 - Hâlâ açık: soru sayıları ve süreler oynanarak ayarlanmadı (insan denemesi gerekiyor). Kural ile ekranın ayrılması yalnızca Stroop ve Hızlı Yazma'da yapıldı; diğer oyunlar hâlâ kural ve ekran bir arada (`MiniGame.ts` başlık notu). Karışık Harfler ipucu da denenmedi.
 - Durum `ready-for-human`: kalan iş oynayıp ayarlamak ve hangi oyunların kalacağına karar vermek.
+
+- 2026-12-10 — Eleme ölçütü kararlaştırıldı (bkz. `../spec.md`): Mini Oyunlar yalnızca beğeniye göre elenir.
+  Oyuncu, Ölçüm Panelindeki Geri Bildirim yorumlarını ve Mini Oyun oylarını okuyup bir eleme planı çıkarır; bu
+  issue o plan için `ready-for-human` kalır. Soru sayıları ve süreler artık bu issue'da değil, her Mini Oyunun
+  kendi issue'sunda ayarlanır (hedef: ortalama Oyuncu için 30 sn). Kural ile ekranın ayrılması kod kalitesi
+  geçişinde bütün oyunlar için yapıldı (`.scratch/kod-kalitesi/issues/24`). Karışık Harfler ipucu, o Mini Oyunun
+  kendi issue'sunda denenecek.
