@@ -41,7 +41,7 @@ export class Bot {
     private stopped = false;
     // Ölçümde bot olarak ayrılsın; bütün botlar aynı tarayıcıda olduğu için her birinin kendi kimliği var.
     private readonly device = `${BOT_DEVICE_PREFIX}${randomId()}`;
-    private readonly avatar = randomBelow(AVATAR_COUNT);
+    private readonly avatar = randomBelow(AVATAR_COUNT, Math.random);
     private lastCheeredRoundOver = '';
 
     // Şu an "oynadığı" Etabın anahtarı ve zamanlayıcıları. Etap bitince ya da elinden alınınca temizlenir.
@@ -132,7 +132,7 @@ export class Bot {
         if (match.phase !== 'roundOver' || this.lastCheeredRoundOver === roundKey(match)) return;
         this.lastCheeredRoundOver = roundKey(match);
         if (Math.random() < REACT_CHANCE) {
-            const reaction = randomBelow(REACTIONS.length);
+            const reaction = randomBelow(REACTIONS.length, Math.random);
             setTimeout(() => this.session?.react(reaction), randomBetween(REACT_DELAY_MS));
         }
     }

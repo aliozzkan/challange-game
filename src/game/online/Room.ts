@@ -94,7 +94,7 @@ export interface OwnerControls {
 // Karıştırılması kolay harfler (0/o, 1/l/i) bilerek yok.
 function randomCode() {
     const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
-    return Array.from({ length: CODE_LENGTH }, () => letters[randomBelow(letters.length)]).join('');
+    return Array.from({ length: CODE_LENGTH }, () => letters[randomBelow(letters.length, Math.random)]).join('');
 }
 
 // Oda Sahibinin saydığı kalan süreyi bu cihazın saatine çevirir; mesajın yoldaki süresi kadar geç biter.

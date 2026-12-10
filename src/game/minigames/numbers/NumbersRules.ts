@@ -25,7 +25,7 @@ export interface BiggerRound {
     biggerIndex: 0 | 1;
 }
 
-export function biggerRound(random: Random = Math.random): BiggerRound {
+export function biggerRound(random: Random): BiggerRound {
     const left = randomQuestion(random);
     let right = randomQuestion(random);
     while (right.answer === left.answer) right = randomQuestion(random);
@@ -42,7 +42,7 @@ export class SortBarsRound {
     private readonly ascending: number[];
     private sortedCount = 0;
 
-    constructor(random: Random = Math.random) {
+    constructor(random: Random) {
         this.shuffledLevels = shuffle(BAR_LEVELS, random).slice(0, BARS_PER_ROUND);
         this.ascending = [...this.shuffledLevels].sort((a, b) => a - b);
     }

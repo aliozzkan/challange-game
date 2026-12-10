@@ -4,17 +4,17 @@
 export type Random = () => number;
 
 /** 0 ile n - 1 arasında (ikisi dahil) rastgele bir tam sayı. */
-export function randomBelow(n: number, random: Random = Math.random): number {
+export function randomBelow(n: number, random: Random): number {
     return Math.floor(random() * n);
 }
 
 /** Listeden rastgele bir eleman. Liste boş olmamalı. */
-export function pick<T>(list: readonly T[], random: Random = Math.random): T {
+export function pick<T>(list: readonly T[], random: Random): T {
     return list[randomBelow(list.length, random)];
 }
 
 /** Listenin karıştırılmış bir kopyası (Fisher–Yates); verilen liste değişmez. */
-export function shuffle<T>(list: readonly T[], random: Random = Math.random): T[] {
+export function shuffle<T>(list: readonly T[], random: Random): T[] {
     const out = [...list];
     for (let i = out.length - 1; i > 0; i--) {
         const j = randomBelow(i + 1, random);
@@ -26,10 +26,7 @@ export function shuffle<T>(list: readonly T[], random: Random = Math.random): T[
 /** Rastgele dizinin tohumu: 32 bitlik işaretsiz bir tam sayı. */
 export type Seed = number;
 
-/** 32 bitlik işaretsiz tam sayıların sayısı. */
-const UINT32_RANGE = 0x1_0000_0000;
-/** Bir Seed'in alabileceği değer sayısı; rastgele tohum randomBelow(SEED_RANGE) ile seçilir. */
-export const SEED_RANGE = UINT32_RANGE;
+export const UINT32_RANGE = 0x1_0000_0000;
 
 // mulberry32 ve FNV-1a'nın yayımlanmış sabitleri; değiştirilirse aynı tohum başka bir dizi verir.
 const MULBERRY_INCREMENT = 0x6d2b79f5;
@@ -40,10 +37,7 @@ const MULBERRY_ODD = 61;
 const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
 
-/**
- * Tohumdan üretilen rastgelelik kaynağı (mulberry32): aynı tohum her cihazda aynı diziyi verir. Aynı Etabı oynayan
- * Takımlar aynı soru ve engel dizisini bununla görür (GLOSSARY: Etap).
- */
+/** Tohumdan üretilen rastgelelik kaynağı (mulberry32): aynı tohum her cihazda aynı diziyi verir. */
 export function seededRandom(seed: Seed): Random {
     let state = seed >>> 0;
     return () => {

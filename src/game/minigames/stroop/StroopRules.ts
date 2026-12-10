@@ -28,7 +28,7 @@ export class StroopRules {
 
     readonly targetCorrect = STROOP_TARGET_CORRECT;
 
-    constructor(private readonly random: Random = Math.random) {
+    constructor(private readonly random: Random) {
         this.question = this.nextQuestion();
     }
 

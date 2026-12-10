@@ -45,8 +45,8 @@ export class TypingRules {
     readonly text: string;
     private cursor = 0;
 
-    constructor(random: Random = Math.random) {
-        // Havuzu karıştırıp baştan WORD_COUNT kelime alıyoruz; böylece bir oyunda hiçbir kelime tekrar etmez.
+    constructor(random: Random) {
+        // Karıştırılmış havuzun başından alınır: bir oyunda hiçbir kelime tekrar etmez.
         this.text = shuffle(WORDS, random).slice(0, WORD_COUNT).join(' ');
     }
 

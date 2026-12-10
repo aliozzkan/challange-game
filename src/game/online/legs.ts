@@ -11,7 +11,6 @@ export type LegToPlay = {
     race: TeamRace;
     /** Etabın Mini Oyununun sahne anahtarı. */
     gameKey: string;
-    /** Mini Oyunun soru ve engel dizisinin tohumu (legSeed). */
     seed: Seed;
 };
 
@@ -23,7 +22,7 @@ export const legToken = (match: MatchSnapshot, race: Pick<TeamRace, 'teamId' | '
     `${match.id}:${match.round}:${race.teamId}:${race.leg}`;
 
 /**
- * Etabın Mini Oyununun tohumu. Takımı içermez: aynı Etapta bütün Takımlar aynı soru ve engel dizisini görür
+ * Takımı içermez: aynı Etapta bütün Takımlar aynı soru ve engel dizisini görür
  * (GLOSSARY: Etap). Maç kimliğini Oda Sahibi verdiği için tohum da onun kararıdır (ADR 0001).
  */
 export const legSeed = (match: MatchSnapshot, leg: number) => seedFrom(`${match.id}:${match.round}:${leg}`);

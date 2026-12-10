@@ -6,7 +6,7 @@
 import { GameObjects, Scene } from 'phaser';
 import { WIDTH } from '../screen.ts';
 import { frameStepMs } from './frameStep.ts';
-import { randomBelow, SEED_RANGE, seededRandom, seedFrom, type Random, type Seed } from '../random.ts';
+import { randomBelow, seededRandom, seedFrom, type Random, type Seed, UINT32_RANGE } from '../random.ts';
 import { MS_PER_SECOND } from '../time.ts';
 import { seconds, up } from '../ui/format.ts';
 import { hex, PANEL } from '../ui/palette.ts';
@@ -83,9 +83,8 @@ export abstract class MiniGame extends Scene {
     private runSeed: Seed = 0;
 
     /**
-     * Koşunun soru ve engel dizisinin kaynağı; Mini Oyun bütün rastgeleliğini buradan alır. Maçta Etabın tohumundan
-     * gelir: aynı Etabı oynayan Takımlar aynı diziyi görür. Kaç kez çağrıldığı yalnızca ilerlemeye bağlı olmalı
-     * (yanlış cevaplara değil); yoksa dizi Takımlar arasında kayar.
+     * Koşunun soru ve engel dizisinin kaynağı; Mini Oyun bütün rastgeleliğini buradan alır. Kaç kez çağrıldığı
+     * yalnızca ilerlemeye bağlı olmalı (yanlış cevaplara değil); yoksa dizi Takımlar arasında kayar.
      */
     protected random: Random = Math.random;
 
@@ -193,7 +192,7 @@ export abstract class MiniGame extends Scene {
     private startRun() {
         this.clear();
         this.run = new Run(this.time.now);
-        this.runSeed = this.legSeed ?? randomBelow(SEED_RANGE);
+        this.runSeed = this.legSeed ?? randomBelow(UINT32_RANGE, Math.random);
         this.random = this.randomFor('run');
         this.titleText.setText(up(this.gameName));
         this.phase = 'playing';

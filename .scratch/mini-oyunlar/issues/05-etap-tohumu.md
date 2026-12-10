@@ -43,6 +43,8 @@ Boyut: M
   eklenmedi. `currentLeg` Etabın tohumunu `LegToPlay.seed` ile veriyor, `LegLauncher` bunu `MatchRun.seed` ile
   Mini Oyuna geçiriyor.
 - `MiniGame.random`: koşunun kaynağı; Maçta Etap tohumundan, menüde her koşuda yeni bir tohumdan gelir.
+  **Sapma:** Issue "menüden açılan Mini Oyun `Math.random` kullanmaya devam eder" diyordu; menü de tohumlu kaynağı
+  kullanıyor ama tohumu her koşuda `Math.random`'la seçiliyor. Oyuncu için sonuç aynı, tek bir yol kalıyor.
   `RoundGame` her tura ayrı bir dizi verir (`randomFor`): Sayıyı Aklında Tut'ta yanlıştan sonra yeni sayı
   çekilse de sonraki turlar Takımlar arasında kaymaz. Tur içermeyen Mini Oyunlar yalnızca ilerledikçe çeker.
 - Bütün sahneler kural modüllerine ve `randomBelow`/`pick`/`shuffle` çağrılarına `this.random` veriyor;
@@ -56,3 +58,9 @@ Boyut: M
   `npm run lint` temiz.
 - Tarayıcıda menüden Hızlı Yazma, Karşıya Geç ve Sırala açılıp başlatıldı; konsolda hata yok. İki Takımın aynı
   diziyi gördüğü tarayıcıda ayrıca denenmedi; `legs.ts` testi ve tip denetimi kapsıyor.
+
+### İkinci inceleme (yorumlar ve standartlar)
+
+- `randomBelow`, `pick`, `shuffle` ve kural modüllerinde `random` artık zorunlu: unutulan bir kaynak hata vermeden
+  eşitliği bozmasın, tip denetimi yakalasın. Bot, Oda kodu ve cihaz Avatarı bilerek `Math.random` veriyor.
+- Tek sabit: `UINT32_RANGE`. Etap kuralını tekrar eden yorumlar yalnızca `legSeed`'de bırakıldı.

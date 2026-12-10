@@ -20,7 +20,7 @@ export type NextScene = { key: string; data: object; card?: Card };
 export type MatchRun = {
     /** Ekranın üstünde oyuna bırakılmayan yükseklik (yarış şeridi). */
     topInset: number;
-    /** Etabın tohumu (legSeed): aynı Etapta bütün Takımlar aynı soru ve engel dizisini görür. */
+    /** Etabın tohumu (legSeed). */
     seed: Seed;
     /**
      * Oyun başlamadan önceki geri sayım (ms).

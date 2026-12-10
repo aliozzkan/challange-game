@@ -74,7 +74,7 @@ export class PipesPuzzle {
     private readonly solution: Map<number, number>;
     private readonly masks: number[] = [];
 
-    constructor(random: Random = Math.random) {
+    constructor(random: Random) {
         this.solution = solutionMasks(pick(ROUTES, random));
         for (let i = 0; i < GRID * GRID; i++) {
             const solved = this.solution.get(i);

@@ -19,7 +19,7 @@ const STARTING_PINS = 3;
 const STARTING_PIN_JITTER = 0.6; // hazır iğnelerin eşit aralıktan en çok ne kadar saptığı (radyan)
 
 /** Oyun boş daireyle başlamasın: aralıklı birkaç iğne hazır gelir. Açılar daireye göre. */
-export function startingPins(random: Random = Math.random): number[] {
+export function startingPins(random: Random): number[] {
     const start = random() * TAU;
     return Array.from({ length: STARTING_PINS }, (_, i) =>
         normalizeAngle(start + i * (TAU / STARTING_PINS) + random() * STARTING_PIN_JITTER)
@@ -78,7 +78,7 @@ const PLATFORM_WIDTH = 110;
 const PLATFORM_SHRINK = 12; // geçilen her platformda karşı platform bu kadar daralır
 const PLATFORM_WIDTH_CHOICES = 20;
 
-export function nextSpan(crossed: number, random: Random = Math.random): BridgeSpan {
+export function nextSpan(crossed: number, random: Random): BridgeSpan {
     const gap = MIN_GAP + randomBelow(GAP_CHOICES, random);
     const platformWidth = PLATFORM_WIDTH - crossed * PLATFORM_SHRINK + randomBelow(PLATFORM_WIDTH_CHOICES, random);
     return { gap, platformWidth };
@@ -101,7 +101,7 @@ const RIGHT_BRANCH_CHANCE = 0.8;
 export class Tree {
     private readonly rows: (Side | null)[] = [null];
 
-    constructor(private readonly random: Random = Math.random) {
+    constructor(private readonly random: Random) {
         while (this.rows.length <= ROWS_SHOWN) this.grow();
     }
 

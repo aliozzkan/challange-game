@@ -13,7 +13,7 @@ export function loadOrCreateAvatar(): number {
     } catch {
         /* localStorage yoksa her seferinde rastgele */
     }
-    const picked = randomBelow(AVATAR_COUNT);
+    const picked = randomBelow(AVATAR_COUNT, Math.random);
     saveAvatar(picked);
     return picked;
 }

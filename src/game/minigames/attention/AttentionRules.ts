@@ -22,7 +22,7 @@ export interface OddOneRound {
     oddIndex: number;
 }
 
-export function oddOneRound(random: Random = Math.random): OddOneRound {
+export function oddOneRound(random: Random): OddOneRound {
     const [same, odd] = shuffle(pick(LOOKALIKE_PAIRS, random), random);
     return { same, odd, oddIndex: randomBelow(ODD_ONE_CELLS, random) };
 }
@@ -76,7 +76,7 @@ export interface SameShapeRound {
     answer: number;
 }
 
-export function sameShapeRound(random: Random = Math.random): SameShapeRound {
+export function sameShapeRound(random: Random): SameShapeRound {
     const shape = pick(SHAPES, random);
     const answer = randomBelow(QUARTER_TURNS.length, random);
     const wrongTurns = shuffle(QUARTER_TURNS, random);
