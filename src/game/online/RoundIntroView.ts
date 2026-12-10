@@ -5,6 +5,8 @@
 import type { GameObjects } from 'phaser';
 import { firstLegOf, ROUND_END_MS, ROUND_INTRO_MS, type MatchSnapshot, type TeamRace } from './MatchState.ts';
 import { gameHelp, gameName } from '../minigames/games.ts';
+import { guideOf, type Guide } from '../minigames/guides.ts';
+import { GUIDE_ON_BAND, guideLine } from '../minigames/GuideView.ts';
 import { followsRoundEnd, viewKeyOf, type ViewKey } from './MatchScreenMemory.ts';
 import type { BreakSpec } from './BreakBar.ts';
 import { roundTitle, type StageCanvas, type StageView } from './StageView.ts';
@@ -20,7 +22,7 @@ import { MS_PER_SECOND } from '../time.ts';
 const NAME_WIDTH = 150;
 const TOP = 96;
 const LEG_HEAD = { h: 24, y: 8, size: 18 } as const; // satırların üstündeki "N. Etap" şeridi
-const ROWS_BOTTOM = { withRules: 540, withoutRules: 628 } as const;
+const ROWS_BOTTOM = { withHelp: 540, withoutHelp: 628 } as const;
 const ROW = {
     maxH: 118,
     boxTop: 4,
@@ -46,7 +48,7 @@ const LEG_CELL = {
     gameGap: 30,
     gameSize: 17
 } as const;
-const RULES = { top: 556, h: 76, padding: 20, size: 22 } as const;
+const RULES = { top: 556, h: 76, padding: 20, size: 22, shadow: 4 } as const;
 const COUNTDOWN_FROM = 3;
 // 3-2-1'in her sayısı büyükten küçülerek gelir ve söner.
 const COUNT_TEXT = { y: 340, size: 200, popFromScale: 1.4, ms: 900 } as const;
@@ -73,11 +75,14 @@ export class RoundIntroView implements StageView {
     draw(match: MatchSnapshot) {
         const myLeg = firstLegOf(match.races, this.canvas.session.myId);
         this.drawMyLegBand(match, myLeg);
-        const rules = myLeg === 0 ? this.rules(match.games[0]) : '';
+        // İlk Etabı oynayan, Mini Oyunu geri sayımsız açacağı için Kılavuzunu (yoksa kurallarını) burada görür.
+        const firstGame = myLeg === 0 ? match.games[0] : undefined;
+        const guide = guideOf(firstGame);
+        const rules = guide ? '' : this.rules(firstGame);
 
         const legs = match.games.length;
         const cellWidth = (AREA_W - NAME_WIDTH) / legs;
-        const bottom = rules ? ROWS_BOTTOM.withRules : ROWS_BOTTOM.withoutRules;
+        const bottom = guide || rules ? ROWS_BOTTOM.withHelp : ROWS_BOTTOM.withoutHelp;
         const grid = { cellWidth, rowHeight: Math.min(ROW.maxH, (bottom - TOP - LEG_HEAD.h) / match.races.length) };
         match.games.forEach((_, leg) => {
             this.canvas.keep(
@@ -89,7 +94,8 @@ export class RoundIntroView implements StageView {
         });
         match.races.forEach((race, row) => this.drawRace(match, race, TOP + LEG_HEAD.h + row * grid.rowHeight, grid));
 
-        if (rules) this.drawRules(rules);
+        if (guide) this.drawGuide(guide);
+        else if (rules) this.drawRules(rules);
         this.scheduleCountdown();
     }
 
@@ -186,11 +192,24 @@ export class RoundIntroView implements StageView {
             canvas.container.list.slice(rowStart).forEach(obj => (obj as GameObjects.Image).setAlpha(FADED_ALPHA));
     }
 
+    private drawGuide(guide: Guide) {
+        const { scene } = this.canvas;
+        this.drawHelpBand();
+        const line = guideLine(scene, guide, GUIDE_ON_BAND);
+        this.canvas.keep(line.setPosition(AREA_MID - line.width / 2, RULES.top + RULES.h / 2));
+    }
+
     private drawRules(rules: string) {
         const { scene } = this.canvas;
-        this.canvas.keep(box(scene, AREA_X, RULES.top, AREA_W, RULES.h, { fill: HOVER, shadow: 4 }));
+        this.drawHelpBand();
         this.canvas.keep(
             label(scene, AREA_MID, RULES.top + RULES.h / 2, rules, RULES.size, { wrap: AREA_W - 2 * RULES.padding })
+        );
+    }
+
+    private drawHelpBand() {
+        this.canvas.keep(
+            box(this.canvas.scene, AREA_X, RULES.top, AREA_W, RULES.h, { fill: HOVER, shadow: RULES.shadow })
         );
     }
 

@@ -2,6 +2,7 @@
 // Mini Oyun yalnızca oyundur: kartlar, geri sayım, yeniden başlatma ve sahneden çıkış host'un işidir.
 
 import type { Seed } from '../random.ts';
+import type { Guide } from './guides.ts';
 
 /**
  * Oyunun üstünde gösterilen kısa kart (ör. Etap Sonucu, "Tur bitti").
@@ -44,6 +45,8 @@ export type RunResult = { ms: number; mistakes: number };
 export type LegControls = {
     readonly title: string;
     readonly help: string;
+    /** Mini Oyunun Kılavuzu; henüz yazılmadıysa null ve yerine help gösterilir. */
+    readonly guide: Guide | null;
     /** Yeni koşu başlatır: önceki koşunun nesneleri silinir, oyun kendi ekranını kurar. */
     startRun(): void;
     /** Koşuyu durdurur (Etap elden gitti); oyunun nesneleri ekranda kalır. */

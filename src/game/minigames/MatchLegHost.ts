@@ -25,7 +25,7 @@ export class MatchLegHost implements LegHost {
 
     onCreate() {
         this.fitBelow(this.run.topInset);
-        this.cards = new LegCards(this.scene, this.controls.title, this.controls.help);
+        this.cards = new LegCards(this.scene, this.controls);
         // Geri sayım duvar saatiyle: sahnenin saati create sırasında bir önceki koşudan kalma değeri gösterir.
         this.countdown = new LegCountdown(this.run.countdownMs, FADE_MS, Date.now());
         if (this.run.notice) this.cards.showNotice(this.run.notice);

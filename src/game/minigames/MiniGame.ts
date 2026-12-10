@@ -13,6 +13,8 @@ import { hex, PANEL } from '../ui/palette.ts';
 import { enterScene } from '../ui/transitions.ts';
 import { label, MIDDLE } from '../ui/widgets.ts';
 import type { LegControls, LegHost, MatchRun } from './LegHost.ts';
+import { guideOf, type Guide } from './guides.ts';
+import { GUIDE_ON_GAME, guideLine } from './GuideView.ts';
 import { MatchLegHost } from './MatchLegHost.ts';
 import { StandaloneHost } from './StandaloneHost.ts';
 import { SCREEN_BG, WHITE } from './colors.ts';
@@ -20,6 +22,8 @@ import { SCREEN_BG, WHITE } from './colors.ts';
 const FONT = 'Arial Black';
 const OUTLINE = { width: 2, alpha: 0.5 } as const;
 const HEADER = { margin: 40, y: 24, titleY: 100, size: 34 } as const;
+const REMAINING = { y: 12, size: 64, pulseScale: 1.35, pulseMs: 180 } as const;
+const GUIDE_CORNER_Y = HEADER.y + GUIDE_ON_GAME.keyH / 2;
 
 /**
  * Yanlıştan sonra oyunun kilitli kaldığı süreler (ms). Hızla tekrarlanan hamlelerde (ok tuşu, zamanlama) kısa,
@@ -39,8 +43,8 @@ export type MiniGameInfo = {
     key: string;
     /** Görünen ad; oyunun başlığında büyük harfle yazılır. */
     name: string;
-    /** Kurallar (kurallar kartı; Maçta Tur Açılışında da gösterilir). */
-    help: string;
+    /** Kılavuzu (guides.ts) henüz yazılmamış Mini Oyunun kural cümlesi; Kılavuzu olanda yok. */
+    help?: string;
 };
 
 /** Bir koşunun durumu: başlangıçtan (BOŞLUK ya da geri sayım) bitişe. Her koşu yeni bir Run ile başlar. */
@@ -89,16 +93,18 @@ export abstract class MiniGame extends Scene {
     protected random: Random = Math.random;
 
     private timerText!: GameObjects.Text;
-    private progressText!: GameObjects.Text;
+    private remainingText!: GameObjects.Text;
     private titleText!: GameObjects.Text;
 
     private readonly gameName: string;
     private readonly gameHelp: string;
+    private readonly guide: Guide | null;
 
     constructor(info: MiniGameInfo) {
         super(info.key);
         this.gameName = info.name;
-        this.gameHelp = info.help;
+        this.gameHelp = info.help ?? '';
+        this.guide = guideOf(info.key);
     }
 
     // ---- Her oyunun dolduracağı yerler ----
@@ -124,6 +130,7 @@ export abstract class MiniGame extends Scene {
         const controls: LegControls = {
             title: this.gameName,
             help: this.gameHelp,
+            guide: this.guide,
             startRun: () => this.startRun(),
             stopRun: () => {
                 this.phase = 'finished';
@@ -144,11 +151,15 @@ export abstract class MiniGame extends Scene {
         this.cameras.main.setBackgroundColor(hex(SCREEN_BG));
         const header = { head: true, color: hex(PANEL) };
         this.timerText = label(this, HEADER.margin, HEADER.y, seconds(0), HEADER.size, { ...header, origin: [0, 0] });
-        this.progressText = label(this, WIDTH - HEADER.margin, HEADER.y, '', HEADER.size, {
+        this.remainingText = label(this, WIDTH / 2, REMAINING.y, '', REMAINING.size, {
             ...header,
-            origin: [1, 0]
+            origin: [MIDDLE, 0]
         });
-        this.titleText = label(this, WIDTH / 2, HEADER.titleY, this.gameName, HEADER.size, header);
+        this.titleText = label(this, WIDTH / 2, HEADER.titleY, '', HEADER.size, header);
+        if (this.guide) {
+            const corner = guideLine(this, this.guide, GUIDE_ON_GAME);
+            corner.setPosition(WIDTH - HEADER.margin - corner.width, GUIDE_CORNER_Y);
+        }
         this.listenToKeyboard();
         this.setup();
         this.host.onCreate();
@@ -194,7 +205,8 @@ export abstract class MiniGame extends Scene {
         this.run = new Run(this.time.now);
         this.runSeed = this.legSeed ?? randomBelow(UINT32_RANGE, Math.random);
         this.random = this.randomFor('run');
-        this.titleText.setText(up(this.gameName));
+        this.titleText.setText('');
+        this.remainingText.setText('');
         this.phase = 'playing';
         this.begin();
     }
@@ -268,9 +280,24 @@ export abstract class MiniGame extends Scene {
         });
     }
 
+    /** Kalanı (GLOSSARY: Kalan) yazar ve Etabın ne kadarının bittiğini yarış şeridine bildirir. */
     protected progress(done: number, total: number) {
-        this.progressText.setText(`${done}/${total}`);
+        this.showRemaining(total - done);
         if (total > 0) this.host.onProgress(done / total);
+    }
+
+    private showRemaining(remaining: number) {
+        const shown = this.remainingText.text;
+        const decreased = shown !== '' && remaining < Number(shown);
+        this.remainingText.setText(String(remaining));
+        if (decreased) {
+            this.tweens.killTweensOf(this.remainingText);
+            this.tweens.add({
+                targets: this.remainingText,
+                scale: { from: REMAINING.pulseScale, to: 1 },
+                duration: REMAINING.pulseMs
+            });
+        }
     }
 
     protected hint(value: string) {

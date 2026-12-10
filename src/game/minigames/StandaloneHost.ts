@@ -22,7 +22,7 @@ export class StandaloneHost implements LegHost {
     ) {}
 
     onCreate() {
-        this.cards = new LegCards(this.scene, this.controls.title, this.controls.help);
+        this.cards = new LegCards(this.scene, this.controls);
         label(this.scene, WIDTH / 2, HEIGHT - MARGIN_BOTTOM, 'ESC: menü', MENU_HINT_SIZE, {
             color: hex(MUTED),
             origin: ORIGIN.bottomCenter

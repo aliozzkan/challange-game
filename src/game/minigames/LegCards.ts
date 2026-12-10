@@ -1,11 +1,12 @@
-// Mini Oyunun üstündeki kartlar: kurallar, geri sayım, sonuç ve geri sayımın altındaki not.
+// Mini Oyunun üstündeki kartlar: Kılavuz (ya da kurallar), geri sayım, sonuç ve geri sayımın altındaki not.
 
 import { GameObjects, Scene } from 'phaser';
 import { WIDTH } from '../screen.ts';
 import { up } from '../ui/format.ts';
 import { ACCENT, ALERT, hex, HOVER, INK, PANEL } from '../ui/palette.ts';
 import { box, label, timeBar } from '../ui/widgets.ts';
-import type { Card } from './LegHost.ts';
+import type { Card, LegControls } from './LegHost.ts';
+import { GUIDE_ON_CARD, guideLine } from './GuideView.ts';
 
 const MID_X = WIDTH / 2;
 const CARD = { w: 640, h: 330, top: 220, shadow: 8, padding: 30 } as const;
@@ -22,6 +23,7 @@ const CARD_DEPTH = 10;
 const PROMPT_SIZE = 36;
 const COUNTDOWN_SIZE = 64;
 const RULES_BODY = { size: 28, y: 350 };
+const GUIDE_Y = 360;
 // Kısa sonuç satırları (Etap Sonucu, "Tur bitti") kurallardan büyük yazılır.
 const RESULT_BODY = { size: 40, y: 384 };
 const TITLE_SIZE = 30;
@@ -35,12 +37,18 @@ export class LegCards {
     private big: GameObjects.Text;
     private notice: GameObjects.Container | null = null;
     private timeBar: GameObjects.GameObject[] = [];
+    private readonly guide: GameObjects.Container | null;
+    private readonly gameTitle: string;
+    private readonly gameHelp: string;
 
     constructor(
         private scene: Scene,
-        private gameTitle: string,
-        private gameHelp: string
+        game: Pick<LegControls, 'title' | 'help' | 'guide'>
     ) {
+        this.gameTitle = game.title;
+        this.gameHelp = game.help;
+        this.guide = game.guide ? guideLine(scene, game.guide, GUIDE_ON_CARD) : null;
+        this.guide?.setPosition(MID_X - this.guide.width / 2, GUIDE_Y);
         this.title = label(scene, MID_X, TITLE_Y, '', TITLE_SIZE, { head: true });
         this.body = label(scene, MID_X, RULES_BODY.y, '', RULES_BODY.size, { wrap: TEXT_W });
         this.big = label(scene, MID_X, COUNTDOWN_Y, '', COUNTDOWN_SIZE, { head: true, color: hex(ALERT) });
@@ -54,24 +62,31 @@ export class LegCards {
                 this.stripe,
                 this.title,
                 this.body,
-                this.big
+                this.big,
+                ...(this.guide ? [this.guide] : [])
             ])
             .setDepth(CARD_DEPTH)
             .setVisible(false);
     }
 
-    /** Mini Oyunun adı ve kuralları; altında büyük yazıyla prompt (ör. "BOŞLUK ile başla"). */
+    /** Mini Oyunun adı ve Kılavuzu (yoksa kuralları); altında büyük yazıyla prompt (ör. "BOŞLUK ile başla"). */
     showRulesCard(prompt: string) {
-        this.showPrompt(this.gameTitle, this.gameHelp, prompt);
+        this.showGuideCard(prompt, PROMPT_SIZE);
     }
 
-    /** Kurallar ekranda dururken başlamaya kalan saniye. */
+    /** Kılavuz ekranda dururken başlamaya kalan saniye. */
     showCountdown(secondsLeft: number) {
-        this.showPrompt(this.gameTitle, this.gameHelp, String(secondsLeft), COUNTDOWN_SIZE);
+        this.showGuideCard(String(secondsLeft), COUNTDOWN_SIZE);
+    }
+
+    private showGuideCard(prompt: string, promptSize: number) {
+        this.showPrompt(this.gameTitle, this.guide ? '' : this.gameHelp, prompt, promptSize);
+        this.guide?.setVisible(true);
     }
 
     /** Kurallar düzeninde başka bir kart (ör. tek başına oynarken "Bitti!"). */
     showPrompt(title: string, body: string, prompt: string, promptSize = PROMPT_SIZE) {
+        this.guide?.setVisible(false);
         this.setTitle(title);
         this.body.setText(up(body)).setFontSize(RULES_BODY.size).setY(RULES_BODY.y);
         this.big.setText(up(prompt)).setFontSize(promptSize);
@@ -81,6 +96,7 @@ export class LegCards {
     /** Sahneden çıkmadan önceki kart; altında kalan süreyi gösteren çubukla. Not varsa kalkar. */
     showResultCard(card: Card) {
         this.hideNotice();
+        this.guide?.setVisible(false);
         this.setTitle(card.title, card.color);
         this.body
             .setText(up(card.lines.join('\n')))

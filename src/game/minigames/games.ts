@@ -17,19 +17,9 @@ import {
     Reverse,
     REVERSE_WORDS
 } from './wordgames/wordgames.ts';
-import {
-    ARROW_COUNT,
-    Arrows,
-    Mash,
-    MASH_PRESSES,
-    NarrowPath,
-    Pipes,
-    PIPES_ROUNDS,
-    Timing,
-    TIMING_HITS
-} from './hands/hands.ts';
+import { ARROW_COUNT, Arrows, Mash, MASH_PRESSES, NarrowPath, Pipes, Timing, TIMING_HITS } from './hands/hands.ts';
 // Klasik arcade mekaniklerinden uyarlananlar.
-import { Shooter, TARGETS_TO_HIT } from './shooter/Shooter.ts';
+import { Shooter } from './shooter/Shooter.ts';
 import { Breakout, BRICKS_TO_BREAK } from './breakout/Breakout.ts';
 import { CROSSINGS_TO_WIN, Crossing } from './crossing/Crossing.ts';
 import { Sokoban } from './sokoban/Sokoban.ts';
@@ -39,7 +29,6 @@ import { Jumper } from './jumper/Jumper.ts';
 import {
     Bridge,
     BRIDGE_PLATFORMS,
-    CHOPS,
     COLOR_GATE_RINGS,
     ColorGate,
     LOCK_HITS,
@@ -154,7 +143,6 @@ export const GAMES: GameEntry[] = [
         no: '24',
         key: 'Pipes',
         name: 'Boruları Çevir',
-        help: `Parçaları tıklayarak döndür.\nSol üstteki giriş ile sağ alttaki çıkış birleşsin.\n${PIPES_ROUNDS} kez.`,
         scene: Pipes
     },
     {
@@ -191,9 +179,6 @@ export const GAMES: GameEntry[] = [
         no: '29',
         key: 'Lumberjack',
         name: 'Oduncu',
-        help:
-            'SOL ve SAĞ ok tuşlarıyla o tarafa geçip ağacı kes.\n' +
-            `Her kesimde ağaç bir kat iner: dalın altında kalma. ${CHOPS} kesim.`,
         scene: Lumberjack
     },
     {
@@ -207,9 +192,6 @@ export const GAMES: GameEntry[] = [
         no: '31',
         key: 'ShooterPrototype',
         name: 'Uzay Nişancısı',
-        help:
-            '← → ile gemiyi kaydır, BOŞLUK ile ateş et.\n' +
-            `${TARGETS_TO_HIT} hedefi vur. Iskalarsan mermin dönene kadar beklersin.`,
         scene: Shooter
     },
     {

@@ -1,6 +1,6 @@
 # Kılavuz ve Kalan iskeleti
 
-Status: ready-for-agent
+Status: resolved
 
 Arkadaşlarını izleyen Oyuncunun gözlemi: bütün Mini Oyunlarda tanıtım çok uzun ve hızlıca anlaşılmıyor. Çözüm iki
 yeni öğe (GLOSSARY: Kılavuz, Kalan; kararlar `../spec.md`).
@@ -30,3 +30,38 @@ yeni öğe (GLOSSARY: Kılavuz, Kalan; kararlar `../spec.md`).
 - Oyuncunun arkadaşları bu üç Mini Oyunu ilk kez oynar; tanıtımın hızlı anlaşılıp anlaşılmadığı issue'ya not edilir.
 
 Boyut: M
+
+## Çözüm
+
+- `guides.ts` (Phaser'sız): `Control` simge kümesi, `GUIDES` verisi ve `guideOf`. Üç Mini Oyun dolduruldu: Uzay
+  Nişancısı (← → BOŞLUK, "Hepsini vur"), Oduncu (← →, "Ağacı kes"), Boruları Çevir (fare, "Boruları bağla").
+- `GuideView.ts`: Kılavuz tek bir düzende çizilir (amaç solda, simgeler sağda). Yalnızca boyu ve rengi değişir:
+  `GUIDE_ON_CARD`, `GUIDE_ON_GAME` ve `GUIDE_ON_BAND`. Geri sayım kartında, oyunun sağ üst köşesinde ve Tur
+  Açılışının kural bandında aynı satır görünür.
+- Kalan, üst ortada ve başlık satırında büyük yazılır. Yalnızca azalınca kısa bir büyüme ile vurgulanır ve vurgular
+  üst üste binmez. Sağ üstteki `done/total` ile oyun sırasındaki ad kalktı. Yarış şeridine giden kesir aynı kaldı.
+- Uzay Nişancısı, Oduncu ve Boruları Çevir'in `help` cümleleri silindi; `help` artık isteğe bağlı.
+
+## Spec'ten sapmalar (kullanıcı kararıyla)
+
+- **`help` cümleleri yedek olarak kalıyor.** Kılavuzu yazılmamış 26 Mini Oyun eski cümlesini göstermeye devam eder.
+  Bir Mini Oyunun Kılavuzu yazılınca o oyunun cümlesi silinir.
+- **Simge kümesinin yalnızca üç simgesi var:** ← →, BOŞLUK ve fare tıklama. Bu üç oyunun ihtiyacı bu kadar. ↑ ↓,
+  basılı tut, fare sürükleme, harf tuşları ve rakam tuşları, onları kullanan Mini Oyunun kendi issue'sunda `Control`
+  türüne eklenir.
+- **Kalan, başlık satırında üst ortada duruyor** (y≈12), adın eski yerinde (y=100) değil. O satırı Stroop'un "RENGİ
+  SEÇ / YAZIYI SEÇ" ipucu kullanıyor. Kalan bu ipucunun hemen üstünde.
+
+## Doğrulama
+
+- Birim testi: `tests/guides.test.ts` (her amaç en fazla üç kelime). `npm test` 298/298 geçti. Typecheck ve lint
+  temiz.
+- **Tarayıcıda, menüden:**
+  - Uzay Nişancısı, Oduncu ve Boruları Çevir'de Kılavuz geri sayım kartında ve köşede aynı satır olarak göründü.
+  - Kalan azaldı: Oduncu'da 30'dan 29'a.
+  - Kılavuzu olmayan Stroop eski cümlesini ve ipucunu gösterdi.
+- **Tarayıcıda, botlu bir Maçta:** `bots.html` ile kuruldu ve ilk Mini Oyun geçici olarak Uzay Nişancısı'na
+  sabitlendi (geri alındı). Tur Açılışının bandında aynı Kılavuz satırı göründü. Konsolda hata yok.
+- **Denenmedi:**
+  - Kalanın 0'a inince Etabı bitirmesi. Bitiş mantığına dokunulmadı.
+  - Arkadaşlarla ilk oynayış gözlemi; kullanıcı yapacak.
