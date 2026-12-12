@@ -4,7 +4,8 @@
 //   node --experimental-transform-types tools/guise-sheet.ts <Mini Oyun anahtarı>
 //       12 Avatarın o Mini Oyundaki Kılığı; Kılığı çizilmemiş Avatar ortak şekille görünür.
 //   node --experimental-transform-types tools/guise-sheet.ts <Mini Oyun anahtarı> <fikirler.ts>
-//       fikirler.ts'in IDEAS dizisindeki (GuiseRows[]) Kılık fikirleri Ayının renkleriyle, seçmek için.
+//       fikirler.ts'in IDEAS dizisindeki (GuiseRows[]) Kılık fikirleri Ayının renkleriyle, seçmek için; Mini Oyun
+//       guises.ts'te henüz yoksa da çalışır.
 //
 // Sayfa .scratch/mini-oyunlar/kilik-<anahtar>.html olarak yazılır.
 
@@ -34,10 +35,9 @@ async function ideaCards(key: string, file: string): Promise<Card[]> {
     if (!Array.isArray(IDEAS)) throw new Error(`${file} bir IDEAS dizisi (GuiseRows[]) dışa aktarmalı.`);
     const bear = AVATARS.findIndex(avatar => avatar.name === IDEA_AVATAR);
     const onBear = (shape: GuiseRows) => guiseOf(key, bear, { [key]: { shape, drawn: {} } })!;
-    return [
-        { title: 'Ortak şekil', images: [AVATARS[bear], onBear(GUISES[key].shape)] },
-        ...IDEAS.map((shape, i) => ({ title: `Fikir ${i + 1}`, images: [AVATARS[bear], onBear(shape)] }))
-    ];
+    const ideas = IDEAS.map((shape, i) => ({ title: `Fikir ${i + 1}`, images: [AVATARS[bear], onBear(shape)] }));
+    const existing = GUISES[key];
+    return existing ? [{ title: 'Ortak şekil', images: [AVATARS[bear], onBear(existing.shape)] }, ...ideas] : ideas;
 }
 
 function page(title: string, list: Card[]) {
@@ -113,7 +113,7 @@ function chunk(type: string, data: Buffer) {
 }
 
 const [gameKey, ideasFile] = process.argv.slice(2);
-if (!gameKey || !GUISES[gameKey]) {
+if (!gameKey || (!ideasFile && !GUISES[gameKey])) {
     console.error(`Kılığı olan Mini Oyunlar: ${Object.keys(GUISES).join(', ')}`);
     process.exit(1);
 }

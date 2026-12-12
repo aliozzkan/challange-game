@@ -8,9 +8,11 @@ import { WIDTH } from '../../screen.ts';
 import { clamp, FIELD, overlaps, type Box } from '../arcade/geometry.ts';
 import { RED, WHITE } from '../colors.ts';
 import { MiniGame } from '../MiniGame.ts';
+import { GUISES } from '../guises.ts';
 
 const SHIP_Y = 680;
-const SHIP_W = 70;
+const SHIP_PIXEL = 5;
+const SHIP_W = GUISES.ShooterPrototype.shape[0].length * SHIP_PIXEL;
 const SHIP_SPEED = 460; // piksel/saniye
 const BULLET_W = 6;
 const BULLET_H = 22;

@@ -286,20 +286,23 @@ const TREE_BOTTOM = 630; // en alttaki katın ortası; oduncu bu hizada durur
 const ROW_HEIGHT = 60;
 const TRUNK = { w: 90, rowGap: 4, color: 0x8d6e63 } as const;
 const BRANCH = { w: 140, h: 24 } as const;
-// Oduncu ağacın ortasından offsetX kadar yanda durur; üst kenarı en alttaki katın ortasından top kadar yukarıda.
-const JACK = { offsetX: 115, w: 40, h: 56, top: 26 } as const;
+// Oduncu ağacın ortasından offsetX kadar yanda durur; ayakları en alttaki katın ortasından feet kadar aşağıda.
+const JACK = { offsetX: 115, w: 56, feet: 30 } as const;
 
 export class Lumberjack extends MiniGame {
     private tree!: Tree;
     private side: Side = 'L';
     private chops = 0;
     private art!: GameObjects.Graphics;
+    private jack!: GameObjects.Image;
 
     protected begin() {
         this.chops = 0;
         this.side = 'L';
         this.tree = new Tree(this.random);
         this.art = this.track(this.add.graphics());
+        this.jack = this.guise(0, 0, JACK.w);
+        this.jack.y = TREE_BOTTOM + JACK.feet - this.jack.displayHeight / 2;
         this.progress(0, CHOPS);
         this.draw();
     }
@@ -315,8 +318,9 @@ export class Lumberjack extends MiniGame {
             const branchLeft = branch === 'L' ? TREE_X - TRUNK.w / 2 - BRANCH.w : TREE_X + TRUNK.w / 2;
             g.fillStyle(GREEN).fillRect(branchLeft, y - BRANCH.h / 2, BRANCH.w, BRANCH.h);
         }
-        const jackX = this.side === 'L' ? TREE_X - JACK.offsetX : TREE_X + JACK.offsetX;
-        g.fillStyle(YELLOW).fillRect(jackX - JACK.w / 2, TREE_BOTTOM - JACK.top, JACK.w, JACK.h);
+        // Kılık sağa, ağaca bakar; ağacın sağındayken aynalanır.
+        const left = this.side === 'L';
+        this.jack.setX(left ? TREE_X - JACK.offsetX : TREE_X + JACK.offsetX).setFlipX(!left);
     }
 
     protected onKey(key: string, event: KeyboardEvent) {

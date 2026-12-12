@@ -119,7 +119,7 @@ Bir Mini Oyunun nasıl oynandığını cümle kullanmadan gösteren küçük kut
 _Avoid_: Tanıtım, talimat, açıklama, kurallar, info
 
 **Kalan** (`Remaining`):
-Mini Oyunun bitmesi için daha ne kadar iş yapılması gerektiği; oyun boyunca büyük yazılır ve her başarıda bir azalır (ör. 5 hedef vurulacaksa 5, 4, 3, 2, 1).
+Mini Oyunun bitmesi için daha ne kadar iş yapılması gerektiği; oyun boyunca büyük yazılır ve her başarıda bir azalır (ör. 5 hedef vurulacaksa 5, 4, 3, 2, 1). İşin geri alınabildiği Mini Oyunda yanlış hamleyle artabilir (ör. Boruları Çevir'de yerinden çevrilen parça).
 _Avoid_: Hedef, geri sayım, ilerleme, skor
 
 ### Geri Bildirim

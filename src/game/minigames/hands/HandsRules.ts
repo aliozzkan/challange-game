@@ -98,8 +98,12 @@ export class PipesPuzzle {
         this.masks[index] = rotateClockwise(this.masks[index]);
     }
 
-    /** Yol dışındaki dolgu parçaları sonuca bakmaz. */
+    /** Yolda yerine oturmamış parça sayısı (Kalan); yol dışındaki dolgu parçaları sayılmaz. */
+    get misplaced(): number {
+        return [...this.solution].filter(([index, mask]) => this.masks[index] !== mask).length;
+    }
+
     get isSolved(): boolean {
-        return [...this.solution].every(([index, mask]) => this.masks[index] === mask);
+        return this.misplaced === 0;
     }
 }

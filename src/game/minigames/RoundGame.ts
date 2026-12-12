@@ -2,6 +2,9 @@
 
 import { MiniGame } from './MiniGame.ts';
 
+/** Turun rastgelelik dizisinin adı (randomFor); aynı tur her Takımda aynı diziyi alır. */
+export const roundPart = (round: number) => `round:${round}`;
+
 /**
  * Turlardan oluşan Mini Oyun. Her tur önceki turun nesnelerini silip ekranı baştan kurar (showRound); oyun bir turu
  * kazanınca roundWon() çağırır. Son tur kazanılınca Mini Oyun biter.
@@ -39,7 +42,7 @@ export abstract class RoundGame extends MiniGame {
     // Her tur kendi dizisini alır: bir turda yanlıştan sonra yeni soru çekilse de (retryRound) sonraki turlar
     // bütün Takımlarda aynı kalır.
     private startRound() {
-        this.random = this.randomFor(`round:${this.round}`);
+        this.random = this.randomFor(roundPart(this.round));
         this.startAttempt();
     }
 

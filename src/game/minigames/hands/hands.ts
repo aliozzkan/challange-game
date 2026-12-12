@@ -7,7 +7,7 @@ import { pick, randomBelow } from '../../random.ts';
 import { BOX, DONE, GREEN, PENDING, WHITE, YELLOW } from '../colors.ts';
 import { GRID, PIPE_SIDES, PipesPuzzle } from './HandsRules.ts';
 import { LOCK_MS, MiniGame, SLIP_SHAKE } from '../MiniGame.ts';
-import { RoundGame } from '../RoundGame.ts';
+import { roundPart } from '../RoundGame.ts';
 import { ORIGIN } from '../../ui/widgets.ts';
 
 const MID_X = WIDTH / 2;
@@ -223,13 +223,33 @@ const PIPES_LEFT = MID_X - ((GRID - 1) / 2) * TILE;
 const PIPES_TOP = 290;
 const LAST_TILE_OFFSET = (GRID - 1) * TILE;
 const END_MARK = { gap: 30, size: 36 } as const;
-export const PIPES_ROUNDS = 2;
+const PIPES_ROUNDS = 2;
 
-export class Pipes extends RoundGame {
-    protected readonly rounds = PIPES_ROUNDS;
+/** Kalan, bütün bulmacalarda yolda yerine oturmamış parçaların toplamı; yanlış çevirmek Kalanı artırır ve yanlış sayılır. */
+export class Pipes extends MiniGame {
+    private puzzles: PipesPuzzle[] = [];
+    private round = 0;
+    private startMisplaced = 0;
 
-    protected showRound() {
-        const puzzle = new PipesPuzzle(this.random);
+    protected begin() {
+        this.puzzles = Array.from({ length: PIPES_ROUNDS }, (_, r) => new PipesPuzzle(this.randomFor(roundPart(r))));
+        this.round = 0;
+        this.startMisplaced = this.misplaced();
+        this.showProgress();
+        this.showPuzzle();
+    }
+
+    private misplaced() {
+        return this.puzzles.reduce((sum, puzzle) => sum + puzzle.misplaced, 0);
+    }
+
+    private showProgress() {
+        this.progress(this.startMisplaced - this.misplaced(), this.startMisplaced);
+    }
+
+    private showPuzzle() {
+        this.clear();
+        const puzzle = this.puzzles[this.round];
         for (let i = 0; i < GRID * GRID; i++) {
             const x = PIPES_LEFT + (i % GRID) * TILE;
             const y = PIPES_TOP + Math.floor(i / GRID) * TILE;
@@ -244,14 +264,23 @@ export class Pipes extends RoundGame {
             };
             draw();
             this.click(tile, () => {
+                const before = puzzle.misplaced;
                 puzzle.rotate(i);
                 draw();
-                if (puzzle.isSolved) this.roundWon();
+                if (puzzle.misplaced > before) this.slip();
+                this.showProgress();
+                if (puzzle.isSolved) this.puzzleSolved();
             });
         }
         const markOffset = TILE / 2 + END_MARK.gap;
         this.text(PIPES_LEFT - markOffset, PIPES_TOP, '▶', END_MARK.size, DONE);
         const exitX = PIPES_LEFT + LAST_TILE_OFFSET + markOffset;
         this.text(exitX, PIPES_TOP + LAST_TILE_OFFSET, '▶', END_MARK.size, DONE);
+    }
+
+    private puzzleSolved() {
+        this.round++;
+        if (this.round >= PIPES_ROUNDS) this.win();
+        else this.showPuzzle();
     }
 }
