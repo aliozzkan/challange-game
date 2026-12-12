@@ -17,6 +17,7 @@ import { guideOf, type Guide } from './guides.ts';
 import { GUIDE_ON_GAME, guideLine } from './GuideView.ts';
 import { MatchLegHost } from './MatchLegHost.ts';
 import { StandaloneHost } from './StandaloneHost.ts';
+import { PlayerAvatar } from './PlayerAvatar.ts';
 import { SCREEN_BG, WHITE } from './colors.ts';
 
 const FONT = 'Arial Black';
@@ -24,6 +25,9 @@ const OUTLINE = { width: 2, alpha: 0.5 } as const;
 const HEADER = { margin: 40, y: 24, titleY: 100, size: 34 } as const;
 const REMAINING = { y: 12, size: 64, pulseScale: 1.35, pulseMs: 180 } as const;
 const GUIDE_CORNER_Y = HEADER.y + GUIDE_ON_GAME.keyH / 2;
+/** Aradaki boşluğa Kalanın iki basamağı sığar. */
+const AVATAR_GAP_FROM_CENTER = 90;
+const AVATAR_HOME = { x: WIDTH / 2 - AVATAR_GAP_FROM_CENTER, y: REMAINING.y + REMAINING.size / 2 };
 
 /**
  * Yanlıştan sonra oyunun kilitli kaldığı süreler (ms). Hızla tekrarlanan hamlelerde (ok tuşu, zamanlama) kısa,
@@ -45,6 +49,8 @@ export type MiniGameInfo = {
     name: string;
     /** Kılavuzu (guides.ts) henüz yazılmamış Mini Oyunun kural cümlesi; Kılavuzu olanda yok. */
     help?: string;
+    /** Oyuncu bir şekil yönetir; Avatar o şeklin Kılığıdır (ADR 0004), Kalanın yanında ayrıca durmaz. */
+    hasGuise?: boolean;
 };
 
 /** Bir koşunun durumu: başlangıçtan (BOŞLUK ya da geri sayım) bitişe. Her koşu yeni bir Run ile başlar. */
@@ -99,12 +105,15 @@ export abstract class MiniGame extends Scene {
     private readonly gameName: string;
     private readonly gameHelp: string;
     private readonly guide: Guide | null;
+    private readonly hasGuise: boolean;
+    private avatar: PlayerAvatar | null = null;
 
     constructor(info: MiniGameInfo) {
         super(info.key);
         this.gameName = info.name;
         this.gameHelp = info.help ?? '';
         this.guide = guideOf(info.key);
+        this.hasGuise = info.hasGuise ?? false;
     }
 
     // ---- Her oyunun dolduracağı yerler ----
@@ -156,6 +165,7 @@ export abstract class MiniGame extends Scene {
             origin: [MIDDLE, 0]
         });
         this.titleText = label(this, WIDTH / 2, HEADER.titleY, '', HEADER.size, header);
+        this.avatar = this.hasGuise ? null : new PlayerAvatar(this, AVATAR_HOME, this.host.avatar);
         if (this.guide) {
             const corner = guideLine(this, this.guide, GUIDE_ON_GAME);
             corner.setPosition(WIDTH - HEADER.margin - corner.width, GUIDE_CORNER_Y);
@@ -291,6 +301,7 @@ export abstract class MiniGame extends Scene {
         const decreased = shown !== '' && remaining < Number(shown);
         this.remainingText.setText(String(remaining));
         if (decreased) {
+            this.avatar?.jump();
             this.tweens.killTweensOf(this.remainingText);
             this.tweens.add({
                 targets: this.remainingText,
@@ -314,6 +325,7 @@ export abstract class MiniGame extends Scene {
         const run = this.playingRun;
         if (!run) return;
         run.countMistake();
+        this.avatar?.shake();
         this.cameras.main.shake(MISS_SHAKE.ms, MISS_SHAKE.intensity);
         this.phase = 'locked';
         this.time.delayedCall(lockMs, () => {
@@ -331,6 +343,7 @@ export abstract class MiniGame extends Scene {
         const run = this.playingRun;
         if (!run) return;
         run.countMistake();
+        this.avatar?.shake();
         if (shake) this.cameras.main.shake(shake.ms, shake.intensity);
     }
 
@@ -344,6 +357,7 @@ export abstract class MiniGame extends Scene {
         this.phase = 'finished';
         const ms = this.elapsedMs(run);
         this.timerText.setText(seconds(ms));
+        if (this.remainingText.text !== '') this.showRemaining(0); // son başarıyı progress'e bildirmeden bitiren oyunlar
         this.host.onFinish({ ms, mistakes: run.mistakes });
     }
 

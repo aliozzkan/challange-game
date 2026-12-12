@@ -23,6 +23,10 @@ export class MatchLegHost implements LegHost {
         private run: MatchRun
     ) {}
 
+    get avatar() {
+        return this.run.avatar;
+    }
+
     onCreate() {
         this.fitBelow(this.run.topInset);
         this.cards = new LegCards(this.scene, this.controls);

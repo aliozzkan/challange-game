@@ -2,6 +2,7 @@
 
 import { Scene } from 'phaser';
 import { HEIGHT, MARGIN_BOTTOM, WIDTH } from '../screen.ts';
+import { loadOrCreateAvatar } from '../online/deviceAvatar.ts';
 import { seconds } from '../ui/format.ts';
 import { hex, MUTED } from '../ui/palette.ts';
 import { label, ORIGIN } from '../ui/widgets.ts';
@@ -12,6 +13,7 @@ import { startsRun } from './legStart.ts';
 const MENU_HINT_SIZE = 20;
 
 export class StandaloneHost implements LegHost {
+    readonly avatar = loadOrCreateAvatar();
     private cards!: LegCards;
     private waiting = true; // hazır kartında ya da bitişten sonra: BOŞLUK bekleniyor
     private finishedAt = -Infinity;

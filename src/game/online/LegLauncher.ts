@@ -6,6 +6,7 @@ import type { RoomSession } from './Room.ts';
 import type { MatchSnapshot } from './MatchState.ts';
 import type { MatchRun } from '../minigames/LegHost.ts';
 import { STRIP_HEIGHT } from './RaceStrip.ts';
+import { playerById } from './roomLookup.ts';
 import { currentLeg, type LegToPlay } from './legs.ts';
 import { legResultCard, roundEndCard } from './matchCards.ts';
 import type { MatchScreenMemory } from './MatchScreenMemory.ts';
@@ -36,6 +37,7 @@ export class LegLauncher {
         const run: MatchRun = {
             topInset: STRIP_HEIGHT,
             seed: leg.seed,
+            avatar: playerById(session.room, session.myId)?.avatar ?? 0,
             countdownMs: start.countdownMs,
             notice: start.notice,
             progress: fraction => session.reportProgress(fraction),

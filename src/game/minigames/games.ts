@@ -169,6 +169,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '28',
         key: 'Bridge',
+        hasGuise: true,
         name: 'Köprü Kur',
         help:
             "BOŞLUK'u basılı tut: çubuk uzar. Bırak: köprü olur.\n" +
@@ -178,6 +179,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '29',
         key: 'Lumberjack',
+        hasGuise: true,
         name: 'Oduncu',
         scene: Lumberjack
     },
@@ -191,12 +193,14 @@ export const GAMES: GameEntry[] = [
     {
         no: '31',
         key: 'ShooterPrototype',
+        hasGuise: true,
         name: 'Uzay Nişancısı',
         scene: Shooter
     },
     {
         no: '32',
         key: 'BreakoutPrototype',
+        hasGuise: true,
         name: 'Tuğla Kırma',
         help:
             '← → ile raketi kaydır, topu düşürme.\n' +
@@ -206,6 +210,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '33',
         key: 'CrossingPrototype',
+        hasGuise: true,
         name: 'Karşıya Geç',
         help:
             'Ok tuşlarıyla kare kare ilerle, araçlara çarpmadan\n' +
@@ -215,6 +220,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '34',
         key: 'SokobanPrototype',
+        hasGuise: true,
         name: 'Kutu İtme',
         help:
             'Ok tuşlarıyla yürü, kutuları iterek sarı noktalara koy.\n' +
@@ -224,6 +230,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '35',
         key: 'FlappyPrototype',
+        hasGuise: true,
         name: 'Kanat Çırp',
         help:
             'BOŞLUK ile kanat çırp, kapıların boşluğundan geç.\n' +
@@ -233,6 +240,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '36',
         key: 'RunnerPrototype',
+        hasGuise: true,
         name: 'Engelli Koşu',
         help: `Kırmızı engelde zıpla (BOŞLUK ya da ↑),\nmavi engelde eğil (↓ basılı tut). ${OBSTACLES_TO_PASS} engel.`,
         scene: Runner
@@ -240,6 +248,7 @@ export const GAMES: GameEntry[] = [
     {
         no: '37',
         key: 'JumperPrototype',
+        hasGuise: true,
         name: 'Yukarı Zıpla',
         help:
             '← → ile yönlendir, platformlara basarak yeşile çık.\n' +

@@ -1,6 +1,7 @@
 // Mini Oyunu açan taraf (tek başına menü ya da Maç) ile Mini Oyun arasındaki sözleşme.
 // Mini Oyun yalnızca oyundur: kartlar, geri sayım, yeniden başlatma ve sahneden çıkış host'un işidir.
 
+import type { AvatarIndex } from '../online/domain.ts';
 import type { Seed } from '../random.ts';
 import type { Guide } from './guides.ts';
 
@@ -23,6 +24,7 @@ export type MatchRun = {
     topInset: number;
     /** Etabın tohumu (legSeed). */
     seed: Seed;
+    avatar: AvatarIndex;
     /**
      * Oyun başlamadan önceki geri sayım (ms).
      * 0: Turun ilk Etabı; geri sayımı Tur Açılışında yapıldı, oyun hemen başlar.
@@ -57,6 +59,8 @@ export type LegControls = {
 
 /** Mini Oyunun kim için açıldığı: tek başına (StandaloneHost) ya da Maç Etabı (MatchLegHost). */
 export interface LegHost {
+    /** Oyuncunun Avatarı: Maçta Odadaki, tek başına oynarken cihazda seçili olan. */
+    readonly avatar: AvatarIndex;
     /** Sahne açılırken bir kez, oyunun kendi arayüzü kurulduktan sonra. */
     onCreate(): void;
     /** Her kare, oyunun tick'inden önce. */
