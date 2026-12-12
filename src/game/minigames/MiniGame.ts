@@ -9,6 +9,8 @@ import { frameStepMs } from './frameStep.ts';
 import { randomBelow, seededRandom, seedFrom, type Random, type Seed, UINT32_RANGE } from '../random.ts';
 import { MS_PER_SECOND } from '../time.ts';
 import { seconds, up } from '../ui/format.ts';
+import { avatarArtTexture } from '../ui/art.ts';
+import { GUISES, guiseOf } from './guises.ts';
 import { hex, PANEL } from '../ui/palette.ts';
 import { enterScene } from '../ui/transitions.ts';
 import { label, MIDDLE } from '../ui/widgets.ts';
@@ -49,8 +51,6 @@ export type MiniGameInfo = {
     name: string;
     /** Kılavuzu (guides.ts) henüz yazılmamış Mini Oyunun kural cümlesi; Kılavuzu olanda yok. */
     help?: string;
-    /** Oyuncu bir şekil yönetir; Avatar o şeklin Kılığıdır (ADR 0004), Kalanın yanında ayrıca durmaz. */
-    hasGuise?: boolean;
 };
 
 /** Bir koşunun durumu: başlangıçtan (BOŞLUK ya da geri sayım) bitişe. Her koşu yeni bir Run ile başlar. */
@@ -102,18 +102,18 @@ export abstract class MiniGame extends Scene {
     private remainingText!: GameObjects.Text;
     private titleText!: GameObjects.Text;
 
+    private readonly gameKey: string;
     private readonly gameName: string;
     private readonly gameHelp: string;
     private readonly guide: Guide | null;
-    private readonly hasGuise: boolean;
     private avatar: PlayerAvatar | null = null;
 
     constructor(info: MiniGameInfo) {
         super(info.key);
+        this.gameKey = info.key;
         this.gameName = info.name;
         this.gameHelp = info.help ?? '';
         this.guide = guideOf(info.key);
-        this.hasGuise = info.hasGuise ?? false;
     }
 
     // ---- Her oyunun dolduracağı yerler ----
@@ -165,7 +165,7 @@ export abstract class MiniGame extends Scene {
             origin: [MIDDLE, 0]
         });
         this.titleText = label(this, WIDTH / 2, HEADER.titleY, '', HEADER.size, header);
-        this.avatar = this.hasGuise ? null : new PlayerAvatar(this, AVATAR_HOME, this.host.avatar);
+        this.avatar = this.gameKey in GUISES ? null : new PlayerAvatar(this, AVATAR_HOME, this.host.avatar);
         if (this.guide) {
             const corner = guideLine(this, this.guide, GUIDE_ON_GAME);
             corner.setPosition(WIDTH - HEADER.margin - corner.width, GUIDE_CORNER_Y);
@@ -272,6 +272,17 @@ export abstract class MiniGame extends Scene {
         return this.track(
             this.add.text(x, y, value, { fontFamily: FONT, fontSize: size, color: hex(color) }).setOrigin(MIDDLE)
         );
+    }
+
+    /** Oyuncunun Kılığı, width genişliğinde ve çizimin oranında; Mini Oyun guises.ts'te yoksa hata. */
+    protected guise(x: number, y: number, width: number) {
+        const { gameKey, host } = this;
+        const art = guiseOf(gameKey, host.avatar);
+        if (!art) throw new Error(`${gameKey} için guises.ts'te Kılık yok.`);
+        const key = `guise-${gameKey}-${host.avatar}`;
+        avatarArtTexture(this, key, art);
+        const image = this.add.image(x, y, key);
+        return this.track(image.setDisplaySize(width, (width * image.height) / image.width));
     }
 
     protected rect(x: number, y: number, w: number, h: number, color: number) {

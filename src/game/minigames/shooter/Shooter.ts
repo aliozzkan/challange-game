@@ -6,12 +6,11 @@
 import { GameObjects } from 'phaser';
 import { WIDTH } from '../../screen.ts';
 import { clamp, FIELD, overlaps, type Box } from '../arcade/geometry.ts';
-import { RED, WHITE, YELLOW } from '../colors.ts';
+import { RED, WHITE } from '../colors.ts';
 import { MiniGame } from '../MiniGame.ts';
 
 const SHIP_Y = 680;
 const SHIP_W = 70;
-const SHIP_H = 26;
 const SHIP_SPEED = 460; // piksel/saniye
 const BULLET_W = 6;
 const BULLET_H = 22;
@@ -34,7 +33,7 @@ export class Shooter extends MiniGame {
     private targets: Target[] = [];
     private hits = 0;
     private elapsed = 0; // oyun içi süre; kilitliyken durur
-    private shipBody!: GameObjects.Rectangle;
+    private shipBody!: GameObjects.Image;
 
     protected begin() {
         this.shipX = WIDTH / 2;
@@ -51,7 +50,7 @@ export class Shooter extends MiniGame {
             const body = this.rect(box.x, box.y, TARGET_W, TARGET_H, RED);
             return { home: WIDTH / 2 + (col - (perRow - 1) / 2) * colStep, row, box, body };
         });
-        this.shipBody = this.rect(this.shipX, SHIP_Y, SHIP_W, SHIP_H, YELLOW);
+        this.shipBody = this.guise(this.shipX, SHIP_Y, SHIP_W);
         this.swingTargets();
         this.render();
     }
@@ -85,7 +84,7 @@ export class Shooter extends MiniGame {
     }
 
     private fire() {
-        const y = SHIP_Y - SHIP_H / 2 - BULLET_H / 2; // geminin üstüne oturur
+        const y = SHIP_Y - this.shipBody.displayHeight / 2 - BULLET_H / 2; // geminin üstüne oturur
         const box = { x: this.shipX, y, halfW: BULLET_W / 2, halfH: BULLET_H / 2 };
         this.bullet = { box, body: this.rect(box.x, box.y, BULLET_W, BULLET_H, WHITE) };
     }

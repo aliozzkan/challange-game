@@ -1,4 +1,5 @@
-// Avatar ve Tepki ikonları dosya değil, avatars.ts ve reactions.ts'teki piksel verisinden üretilen dokulardır.
+// Avatar, Kılık ve Tepki ikonları dosya değil, avatars.ts, guises.ts ve reactions.ts'teki piksel verisinden üretilen
+// dokulardır.
 
 import { Scene, Textures } from 'phaser';
 import { AVATARS, PIXEL_BASE, type PixelArt } from '../online/avatars.ts';
@@ -28,6 +29,11 @@ export function prepareArt(scene: Scene) {
     REACTIONS.forEach((art, i) => pixelTexture(scene, `reaction-${i}`, art));
     pixelTexture(scene, 'crown', CROWN);
     pixelTexture(scene, 'eye', EYE);
+}
+
+/** Avatar harfleriyle çizilmiş bir resmin (ör. Kılık) dokusu; key ile bir kez üretilir. */
+export function avatarArtTexture(scene: Scene, key: string, art: PixelArt) {
+    pixelTexture(scene, key, art, PIXEL_BASE);
 }
 
 // Canlı Yayının izlenme sayacındaki göz.
