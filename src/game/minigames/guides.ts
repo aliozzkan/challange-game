@@ -14,7 +14,8 @@ export const GOAL_MAX_WORDS = 3;
 export const GUIDES: Readonly<Record<string, Guide>> = {
     ShooterPrototype: { controls: ['leftRight', 'space'], goal: 'Hepsini vur' },
     Lumberjack: { controls: ['leftRight'], goal: 'Ağacı kes' },
-    Pipes: { controls: ['click'], goal: 'Boruları bağla' }
+    Pipes: { controls: ['click'], goal: 'Boruları bağla' },
+    BreakoutPrototype: { controls: ['leftRight'], goal: 'Tuğlaları kır' }
 };
 
 export const guideOf = (key: string | undefined): Guide | null => (key === undefined ? null : (GUIDES[key] ?? null));

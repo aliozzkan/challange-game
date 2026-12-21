@@ -20,7 +20,7 @@ import {
 import { ARROW_COUNT, Arrows, Mash, MASH_PRESSES, NarrowPath, Pipes, Timing, TIMING_HITS } from './hands/hands.ts';
 // Klasik arcade mekaniklerinden uyarlananlar.
 import { Shooter } from './shooter/Shooter.ts';
-import { Breakout, BRICKS_TO_BREAK } from './breakout/Breakout.ts';
+import { Breakout } from './breakout/Breakout.ts';
 import { CROSSINGS_TO_WIN, Crossing } from './crossing/Crossing.ts';
 import { Sokoban } from './sokoban/Sokoban.ts';
 import { Flappy, GATES_TO_PASS } from './flappy/Flappy.ts';
@@ -198,9 +198,6 @@ export const GAMES: GameEntry[] = [
         no: '32',
         key: 'BreakoutPrototype',
         name: 'Tuğla Kırma',
-        help:
-            '← → ile raketi kaydır, topu düşürme.\n' +
-            `${BRICKS_TO_BREAK} tuğla kır. Top raketin kenarına çarparsa yana doğru gider.`,
         scene: Breakout
     },
     {
