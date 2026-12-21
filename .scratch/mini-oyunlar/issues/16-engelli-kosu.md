@@ -1,3 +1,5 @@
+> Taşındı: SMY-19 (Multica)
+
 # Engelli Koşu
 
 Status: ready-for-human

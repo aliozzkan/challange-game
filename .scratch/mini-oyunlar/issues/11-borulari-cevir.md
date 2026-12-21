@@ -1,3 +1,5 @@
+> Taşındı: SMY-14 (Multica)
+
 # Boruları Çevir
 
 Status: ready-for-human

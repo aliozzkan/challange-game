@@ -1,3 +1,5 @@
+> Taşındı: SMY-23 (Multica)
+
 # Oda Şifresi, Oda Adı ve Herkese Açık Oda Listesi
 
 Status: needs-triage

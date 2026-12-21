@@ -1,3 +1,5 @@
+> Taşındı: SMY-24 (Multica)
+
 # Hıza Göre Sayı, Maç Süresi ve Final Turu
 
 Status: ready-for-human

@@ -1,3 +1,5 @@
+> Taşındı: SMY-16 (Multica)
+
 # Karşıya Geç
 
 Status: ready-for-human

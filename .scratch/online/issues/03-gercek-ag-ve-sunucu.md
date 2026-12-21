@@ -1,3 +1,5 @@
+> Taşındı: SMY-22 (Multica)
+
 # Gerçek Ağda Deneme ve Sunucu Kararı
 
 Status: ready-for-human

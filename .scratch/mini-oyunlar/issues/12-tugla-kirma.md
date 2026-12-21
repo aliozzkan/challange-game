@@ -1,3 +1,5 @@
+> Taşındı: SMY-15 (Multica)
+
 # Tuğla Kırma
 
 Status: ready-for-human
