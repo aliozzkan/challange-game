@@ -1,30 +1,55 @@
-# Issue tracker: Local Markdown
+# Issue tracker: Multica
 
-Issues and specs for this repo live as markdown files in `.scratch/`.
+Issues and specs for this repo live in Multica, in the **ChallangeRace** project. Use the `multica` CLI; prefer `--output json`.
 
-## Conventions
-
-- One feature per directory: `.scratch/<feature-slug>/`
-- The spec is `.scratch/<feature-slug>/spec.md`
-- Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
-- Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
-- Comments and conversation history append to the bottom of the file under a `## Comments` heading
+`.scratch/` is a read-only archive. Never write new issues or specs there.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).
+- **Publish a spec**: open an issue in the ChallangeRace project and write the spec into its description.
+
+  ```
+  multica issue create --title "<spec title>" --project <project-id> --description-file ./spec.md
+  ```
+
+- **Publish a ticket**: open a sub-issue of the spec issue, unassigned. Order is given with `--stage`; the description has a `## Blocked by` section.
+
+  ```
+  multica issue create --title "<ticket title>" --parent <spec-issue-id> --project <project-id> --stage <N> --description-file ./ticket.md
+  ```
 
 ## When a skill says "fetch the relevant ticket"
 
-Read the file at the referenced path. The user will normally pass the path or the issue number directly.
+```
+multica issue get <id> --output json
+multica issue comment list <id> --compact --output json
+```
+
+## When a skill says "comment"
+
+Write the body to a file in the working directory, then:
+
+```
+multica issue comment add <id> --content-file ./comment.md
+```
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
+Used by `/wayfinder`.
 
-- **Map**: `.scratch/<effort>/map.md` (the Notes / Decisions-so-far / Fog body).
-- **Child ticket**: `.scratch/<effort>/issues/NN-<slug>.md`, numbered from `01`, with the question in the body. A `Type:` line records the ticket type (`research`/`prototype`/`grilling`/`task`); a `Status:` line records `claimed`/`resolved`.
-- **Blocking**: a `Blocked by: NN, NN` line near the top. A ticket is unblocked when every file it lists is `resolved`.
-- **Frontier**: scan `.scratch/<effort>/issues/` for files that are open, unblocked, and unclaimed; first by number wins.
-- **Claim**: set `Status: claimed` and save before any work.
-- **Resolve**: append the answer under an `## Answer` heading, set `Status: resolved`, then append a context pointer (gist + link) to the map's Decisions-so-far in `map.md`.
+- **Map**: the parent issue. **Child ticket**: a sub-issue of the map (`--parent <map-id>`).
+- **Blocking**: a `## Blocked by` section in the child's description. A child is unblocked when every issue it lists is `done`.
+- **Frontier**: children of the map (`multica issue children <map-id> --output json`) that are unassigned, not `done`, and whose blockers are all `done`.
+- **Claim**: assign the child, then set it `in_progress`, before any work.
+
+  ```
+  multica issue assign <id> --to <agent-or-member>
+  multica issue status <id> in_progress
+  ```
+
+- **Resolve**: post the answer as a comment starting with an `## Answer` heading, then set `done`.
+
+  ```
+  multica issue comment add <id> --content-file ./answer.md
+  multica issue status <id> done
+  ```

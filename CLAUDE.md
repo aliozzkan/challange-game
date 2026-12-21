@@ -9,11 +9,11 @@ or reviewing code. Its comment rules matter most: remove a comment unless deleti
 
 ### Issue tracker
 
-Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Issues and specs live in Multica (project ChallangeRace), managed with the `multica` CLI. `.scratch/` is a read-only archive. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Labels `needs-triage`, `ready-for-agent`, `ready-for-human`; `needs-info` is status `blocked`, `wontfix` is status `cancelled`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
