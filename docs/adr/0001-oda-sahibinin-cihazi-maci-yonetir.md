@@ -12,5 +12,5 @@ Maçın otoritesi ayrı bir oyun sunucusu değil, Oda Sahibinin tarayıcısıdı
 
 ## Consequences
 
-- Sayı miktarı Tur süresine bağlı olduğundan, Oda Sahibinin sıfır gecikmesi ona küçük bir hız avantajı verir ve Oda Sahibi isterse sonuçları değiştirebilir. Bu risk bilerek kabul edildi.
+- Oda Sahibinin sıfır gecikmesi ona küçük bir hız avantajı verir; bu avantaj Turu kimin aldığını ve dolayısıyla Etap Sonucunu etkileyebilir. Oda Sahibi isterse sonuçları da değiştirebilir. Bu risk bilerek kabul edildi.
 - Oyuncuların Oda Sahibine doğrudan bağlanabilmesi, açık Odaların listelenmesi ve Oda linklerinin çalışması için yine de küçük bir eşleştirme sunucusu gerekir. Bu sunucu Maçı yönetmez.

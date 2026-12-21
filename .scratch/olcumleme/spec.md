@@ -2,7 +2,7 @@
 
 Oyunun nasıl oynandığını ölçmek ve Oyunculardan Geri Bildirim toplamak. Amaç iki yönlü:
 
-- **Ürün ve denge kararları:** Hangi Mini Oyun çok zor ya da çok kolay, havuzdan hangisi çıkarılmalı, Sayı formülü ve Hedef Sayı varsayılanı doğru mu? (bkz. `../online/issues/06-sayi-ve-sureler.md`)
+- **Ürün ve denge kararları:** Hangi Mini Oyun çok zor ya da çok kolay, havuzdan hangisi çıkarılmalı, Hedef Sayı varsayılanı doğru mu? (Hıza göre Sayı formülü ertelendi; ölçüm verisi gelince ayrı issue.) (bkz. `../online/issues/06-sayi-ve-sureler.md`)
 - **Kullanım takibi:** Kaç Oda kuruluyor, kaçında Maç başlıyor, kaç Maç bitiyor ya da yarım kalıyor?
 
 Bu yüzden veri Etap düzeyinde ve ilişkisel olarak tutulur (Oda → Maç → Tur → Etap).
