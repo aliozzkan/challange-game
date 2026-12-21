@@ -2,7 +2,15 @@
 // Worker (worker/src) gelen her kaydı parseRecord'dan geçirir. Kayıt biçiminin tek kaynağı burasıdır;
 // worker/README.md ve worker/schema.sql buraya işaret eder. DOM, Phaser ya da ağ kodu içermez.
 
-import { MAX_PLAYERS, MAX_TARGET_SCORE, MAX_TEAM_SIZE, MAX_TEAMS, MIN_TARGET_SCORE, MIN_TEAMS } from './limits.ts';
+import {
+    MATCH_DURATIONS_MIN,
+    MAX_PLAYERS,
+    MAX_TARGET_SCORE,
+    MAX_TEAM_SIZE,
+    MAX_TEAMS,
+    MIN_TARGET_SCORE,
+    MIN_TEAMS
+} from './limits.ts';
 
 /** Worker'ın bir istekte kabul ettiği en fazla kayıt. */
 export const MAX_BATCH = 50;
@@ -49,6 +57,8 @@ export type MeasureRecord =
           at: EpochMs;
           teams: TeamLineup[];
           targetScore: number;
+          /** Maç Süresi (dakika); kapalıysa yok ya da null (D1'de NULL). */
+          matchDurationMin?: number | null;
           hasBots: 0 | 1;
           version: string;
       }
@@ -186,6 +196,7 @@ const FIELD_RULES: { [T in RecordType]: FieldRules<RecordOf<T>> } = {
         at: required(isTime),
         teams: required(isTeams),
         targetScore: required(intIn(MIN_TARGET_SCORE, MAX_TARGET_SCORE)),
+        matchDurationMin: optional(oneOf(MATCH_DURATIONS_MIN)),
         hasBots: required(oneOf([0, 1])),
         version: required(isLabel)
     },

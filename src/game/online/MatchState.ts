@@ -3,7 +3,8 @@
 //
 // Bu ilk sürümde bilerek basit tutulanlar:
 //  - Turu kazanan Takım her zaman 1 Sayı alır (hıza göre artan Sayı henüz yok).
-//  - Tur Süresi, Maç Süresi ve Final Turu yok; Maç yalnızca Hedef Sayıyla biter.
+//  - Tur Süresi ve Final Turu yok; Maç Hedef Sayıyla ya da Maç Süresi dolunca biter (timeUp).
+//    Süre dolunca en çok Sayısı olan Takım kazanır; beraberlikte kazanan yoktur.
 
 import { MIN_TEAMS } from '../../shared/limits.ts';
 import type { MatchEndReason } from '../../shared/measure.ts';
@@ -71,6 +72,8 @@ export type MatchSnapshot = {
     /** Maçın kimliği; ölçüm kayıtları ve Geri Bildirim bu kimlikle bağlanır. */
     id: string;
     targetScore: Score;
+    /** Lobide seçilen Maç Süresi (dakika); kapalıysa null. Süreyi Oda Sahibinin cihazı sayar (MatchClock). */
+    durationMin: number | null;
     round: number;
     /** Her Etabın Mini Oyunu; bütün Takımlar için aynı. */
     games: string[];
@@ -128,6 +131,8 @@ export type MatchSetup = {
     teams: { id: TeamId; members: PlayerId[] }[];
     pool: string[];
     targetScore: Score;
+    /** Maç Süresi (dakika); kapalıysa null ya da verilmez. */
+    durationMin?: number | null;
     isConnected: (playerId: PlayerId) => boolean;
 };
 
@@ -150,10 +155,12 @@ export class MatchState {
     private winner: TeamId | null = null;
     private endReason: MatchEndReason | null = null;
     private king: LegKing | null = null;
+    private timeIsUp = false; // Maç Süresi bir Tur sürerken doldu: Tur bitince Maç biter
 
     private readonly teams: MatchSetup['teams'];
     private readonly pool: string[];
     private readonly targetScore: Score;
+    private readonly durationMin: number | null;
     private readonly isConnected: (playerId: PlayerId) => boolean;
     private readonly legCount: number; // bir Turdaki Etap sayısı = bir Takımdaki Oyuncu sayısı
     private readonly eliminated = new Set<TeamId>(); // elenen Takım Maç boyunca geri gelmez
@@ -162,7 +169,7 @@ export class MatchState {
 
     /** Takımlar teamsProblem'e takılıyorsa ya da havuz her Etaba bir Mini Oyun yetmiyorsa hata fırlatır. */
     constructor(
-        { teams, pool, targetScore, isConnected }: MatchSetup,
+        { teams, pool, targetScore, durationMin = null, isConnected }: MatchSetup,
         { random = Math.random, newId = randomId }: RandomSources = {}
     ) {
         const problem = teamsProblem(teams.map(team => team.members.length));
@@ -175,6 +182,7 @@ export class MatchState {
         this.teams = teams;
         this.pool = pool;
         this.targetScore = targetScore;
+        this.durationMin = durationMin;
         this.isConnected = isConnected;
         this.random = random;
         teams.forEach(team => {
@@ -279,9 +287,31 @@ export class MatchState {
             this.currentPhase = 'matchOver';
             this.winner = race.teamId;
             this.endReason = 'target_reached';
+        } else if (this.timeIsUp) {
+            this.endByTime();
         } else {
             this.currentPhase = 'roundOver';
         }
+    }
+
+    /**
+     * Maç Süresi doldu. Tur sürüyorsa o Tur normal tamamlanır, sonra Maç biter; Tur Açılışında ya da Tur Sonunda
+     * yeni Tur başlamaz, Maç hemen biter. Maç bittiyse ya da süre zaten dolduysa false döner.
+     */
+    timeUp(): boolean {
+        if (this.currentPhase === 'matchOver' || this.timeIsUp) return false;
+        this.timeIsUp = true;
+        if (this.currentPhase !== 'racing') this.endByTime();
+        return true;
+    }
+
+    // En çok Sayısı olan Takım kazanır; en çok Sayıda beraberlik varsa kazanan yoktur (Final Turu henüz yok).
+    private endByTime() {
+        const best = Math.max(...Object.values(this.scores));
+        const leaders = Object.entries(this.scores).filter(([, score]) => score === best);
+        this.currentPhase = 'matchOver';
+        this.winner = leaders.length === 1 ? Number(leaders[0][0]) : null;
+        this.endReason = 'time_up';
     }
 
     /**
@@ -329,6 +359,7 @@ export class MatchState {
         return {
             id: this.id,
             targetScore: this.targetScore,
+            durationMin: this.durationMin,
             round: this.roundNumber,
             games: [...this.games],
             races: this.races.map(race => ({ ...race, order: [...race.order] })),

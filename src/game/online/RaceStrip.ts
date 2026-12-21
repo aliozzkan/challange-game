@@ -9,6 +9,8 @@
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room.ts';
 import { playerById, teamName } from './roomLookup.ts';
+import { matchTimeText } from './matchTime.ts';
+import { up } from '../ui/format.ts';
 import { prepareArt } from '../ui/art.ts';
 import { ACCENT, hex, INK, MUTED, PANEL, teamColor, TRACK } from '../ui/palette.ts';
 import { enterScene } from '../ui/transitions.ts';
@@ -33,6 +35,7 @@ const EYE_SCALE = 2.5;
 const PROGRESS_STEPS = 100; // ilerleme bu kadar adımda değişince şerit yeniden çizilir
 const HEADER = { x: 18, roundY: 28, roundSize: 26, targetY: 60, targetSize: 22 } as const;
 // Kulvarlar şeridin üstünden LANES.top aşağıda başlar; LANES.margin şerit yüksekliğinden kulvarlara kalmayan.
+const TIME_TEXT = { x: 840, y: 66, size: 18 } as const; // izlenme sayacının altı
 const LANES = { top: 3, margin: 10 } as const;
 const TEAM_X = 160;
 const SCORE_X = 268;
@@ -49,6 +52,7 @@ export class RaceStrip extends Scene {
     private drawnStateKey = '';
     private viewers!: GameObjects.Container; // izlenme sayacı (Takım arkadaşları + İzleyiciler); yarış durumu değişince yeniden çizilmez
     private viewerCount!: GameObjects.Text;
+    private timeText!: GameObjects.Text; // kalan Maç Süresi; her karede yenilenir
 
     constructor() {
         super('RaceStrip');
@@ -87,6 +91,10 @@ export class RaceStrip extends Scene {
             this.add.image(0, 0, 'eye').setOrigin(0, MIDDLE).setScale(EYE_SCALE),
             this.viewerCount
         ]);
+        this.timeText = label(this, TIME_TEXT.x, TIME_TEXT.y, '', TIME_TEXT.size, {
+            color: hex(MUTED),
+            origin: ORIGIN.leftMiddle
+        });
         const broadcaster = this.session.feedBroadcaster;
         const showViewers = () => {
             this.viewerCount.setText(String(broadcaster.viewers));
@@ -100,6 +108,7 @@ export class RaceStrip extends Scene {
     update() {
         const match = this.session.room.match;
         if (!match) return;
+        this.timeText.setText(up(matchTimeText(this.session.matchEndsAt, Date.now())));
         const seen = JSON.stringify([
             match.round,
             match.phase,

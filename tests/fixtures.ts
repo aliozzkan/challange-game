@@ -24,7 +24,12 @@ export function unshuffled(): RandomSources {
  */
 export function matchOf(
     teams: string[][],
-    { target = 3, offline = [], id }: { target?: number; offline?: string[]; id?: string } = {}
+    {
+        target = 3,
+        offline = [],
+        id,
+        durationMin = null
+    }: { target?: number; offline?: string[]; id?: string; durationMin?: number | null } = {}
 ) {
     const online = new Set(teams.flat().filter(playerId => !offline.includes(playerId)));
     const match = new MatchState(
@@ -32,6 +37,7 @@ export function matchOf(
             teams: teams.map((members, teamId) => ({ id: teamId, members })),
             pool: GAME_POOL,
             targetScore: target,
+            durationMin,
             isConnected: playerId => online.has(playerId)
         },
         id === undefined ? unshuffled() : { ...unshuffled(), newId: () => id }

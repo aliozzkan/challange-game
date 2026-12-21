@@ -1,7 +1,14 @@
 // Odanın "beyni". İçinde ağ ya da ekran kodu yok; Odada kimlerin olduğunu ve Takımları bilir.
 // Bu sınıf sadece Oda Sahibinin cihazında çalışır (ADR 0001: Maçı Oda Sahibinin cihazı yönetir).
 
-import { MAX_PLAYERS, MAX_TARGET_SCORE, MAX_TEAMS, MIN_TARGET_SCORE, MIN_TEAMS } from '../../shared/limits.ts';
+import {
+    MATCH_DURATIONS_MIN,
+    MAX_PLAYERS,
+    MAX_TARGET_SCORE,
+    MAX_TEAMS,
+    MIN_TARGET_SCORE,
+    MIN_TEAMS
+} from '../../shared/limits.ts';
 import { randomId } from '../ids.ts';
 import { MatchState, teamsProblem, type MatchPhase, type MatchSnapshot, type RandomSources } from './MatchState.ts';
 import { isAvatar } from './avatars.ts';
@@ -32,6 +39,8 @@ export type RoomSnapshot = {
     startProblem: string | null;
     /** Lobide seçilen Hedef Sayı. */
     targetScore: Score;
+    /** Lobide seçilen Maç Süresi (dakika); null ise kapalı. */
+    matchDurationMin: number | null;
     /** null ise Oda Lobi durumundadır. */
     match: MatchSnapshot | null;
 };
@@ -63,6 +72,7 @@ export class RoomState {
     private readonly players: Player[] = [];
     private readonly teams: Team[] = [];
     private targetScore = DEFAULT_TARGET_SCORE;
+    private lobbyDurationMin: number | null = null;
     private match: MatchState | null = null;
     private readonly reactions = new ReactionGate();
 
@@ -131,12 +141,24 @@ export class RoomState {
         this.targetScore = Math.max(MIN_TARGET_SCORE, Math.min(MAX_TARGET_SCORE, value));
     }
 
+    /** Yalnızca Lobide; null Maç Süresini kapatır. Seçilebilir süreler dışındaki değer yok sayılır. */
+    setMatchDuration(value: number | null) {
+        if (!this.inLobby) return;
+        if (value === null || (MATCH_DURATIONS_MIN as readonly number[]).includes(value)) this.lobbyDurationMin = value;
+    }
+
     /** Takımlar hazır değilse başlatmaz ve false döner. */
     startMatch(gamePool: string[]): boolean {
         if (!this.inLobby || this.startProblem) return false;
         const teams = this.teams.map(team => ({ id: team.id, members: this.membersOf(team.id) }));
         this.match = new MatchState(
-            { teams, pool: gamePool, targetScore: this.targetScore, isConnected: id => this.has(id) },
+            {
+                teams,
+                pool: gamePool,
+                targetScore: this.targetScore,
+                durationMin: this.lobbyDurationMin,
+                isConnected: id => this.has(id)
+            },
             this.sources
         );
         return true;
@@ -152,6 +174,11 @@ export class RoomState {
         return this.match ? { match: this.match.id, round: this.match.round } : null;
     }
 
+    /** Lobide seçilen Maç Süresi (dakika); kapalıysa null. Süren Maçın süresi Maç başlarken bu değerden alınır. */
+    get matchDurationMin(): number | null {
+        return this.match ? this.match.snapshot().durationMin : this.lobbyDurationMin;
+    }
+
     /** Lobide null. */
     get matchPhase(): MatchPhase | null {
         return this.match?.phase ?? null;
@@ -160,6 +187,11 @@ export class RoomState {
     /** Tur Açılışı bitti: yarış başlar. round süren Tur değilse ya da Tur Açılışında değilse false döner. */
     beginRace(round: RoundRef): boolean {
         return this.isCurrent(round) && this.match!.beginRace();
+    }
+
+    /** Maç Süresi doldu (MatchState.timeUp). match süren Maç değilse ya da bitmişse false döner. */
+    timeUp(matchId: string): boolean {
+        return this.match?.id === matchId && this.match.timeUp();
     }
 
     /** Tur Sonu bitti: yeni Turun Tur Açılışı başlar. round süren Tur değilse ya da Tur Sonunda değilse false döner. */
@@ -241,6 +273,7 @@ export class RoomState {
             teams: this.teams.map(t => ({ ...t })),
             startProblem: this.startProblem,
             targetScore: this.targetScore,
+            matchDurationMin: this.matchDurationMin,
             match: this.match?.snapshot() ?? null
         };
     }

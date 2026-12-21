@@ -25,6 +25,7 @@ function setup({
         ['p3', 'p4']
     ],
     target = 2,
+    durationMin = null as number | null,
     bots = [] as string[]
 } = {}) {
     const devices: Record<string, string> = { owner: 'd0', p1: 'd1', p2: 'd2', p3: 'd3', p4: 'd4' };
@@ -56,7 +57,7 @@ function setup({
         },
         /** Maç Tur Açılışıyla başlar; race true ise Tur Açılışı hemen biter ve yarış başlar. */
         start({ race = true } = {}) {
-            fixture = matchOf(teams, { target });
+            fixture = matchOf(teams, { target, durationMin });
             const records = accepted(recorder.observe(snapshot(), now));
             if (race) {
                 fixture.match.beginRace();
@@ -351,4 +352,10 @@ test('Tur Açılışının bitip yarışın başlaması kayıt üretmez', () => 
 test('Bot Oyuncu içeren Maç işaretlenir', () => {
     const s = setup({ bots: ['p4'] });
     assert.equal(s.start()[0].hasBots, 1);
+});
+
+test('Maç Süresi seçiliyse match_started kaydında dakika olarak yer alır', () => {
+    const s = setup({ durationMin: 10 });
+    const [started] = s.start();
+    assert.equal(started.type === 'match_started' && started.matchDurationMin, 10);
 });

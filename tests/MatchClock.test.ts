@@ -92,3 +92,35 @@ test('Lobide zamanlayıcı kurulmaz', t => {
     change(room => room.addTeam());
     assert.equal(schedule.mock.callCount(), 0);
 });
+
+test('Maç Süresi dolunca süren Tur bitince Maç time_up ile biter; sayaç Maç boyunca işler', t => {
+    const { room, change, tick } = clockedRoom(t);
+    change(room => room.setMatchDuration(5));
+    change(room => room.startMatch(GAME_POOL));
+    tick(ROUND_INTRO_MS);
+    assert.equal(room.snapshot().matchDurationMin, 5);
+
+    tick(5 * 60_000 - ROUND_INTRO_MS - 1);
+    assert.equal(room.matchPhase, 'racing');
+    tick(1);
+    assert.equal(room.matchPhase, 'racing');
+    change(room => room.completeLeg('owner', 3000));
+    assert.deepEqual([room.matchPhase, room.snapshot().match?.endReason], ['matchOver', 'time_up']);
+});
+
+test('Maç Süresi Tur Sonunda dolarsa yeni Tur başlamaz', t => {
+    const { room, change, tick } = clockedRoom(t);
+    change(room => room.setMatchDuration(5));
+    change(room => room.startMatch(GAME_POOL));
+    tick(5 * 60_000 - 2000);
+    change(room => room.completeLeg('owner', 3000));
+    assert.equal(room.matchPhase, 'roundOver');
+    tick(2000);
+    assert.deepEqual([room.currentRound?.round, room.matchPhase], [1, 'matchOver']);
+});
+
+test('Maç Süresi kapalıyken ek zamanlayıcı kurulmaz', t => {
+    const { change, schedule } = clockedRoom(t);
+    change(room => room.startMatch(GAME_POOL));
+    assert.equal(schedule.mock.callCount(), 1);
+});
