@@ -10,7 +10,7 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 | `ready-for-human`         | label `ready-for-human`   | Requires human implementation            |
 | `wontfix`                 | status `cancelled`        | Will not be actioned                     |
 
-- Add a label: `multica issue label add <id> <label>` (see `multica issue label --help`).
+- Add a label: `multica issue label add <id> <label-id>`. Find the ID by name with `multica label list --output json`.
 - Set a status: `multica issue status <id> blocked` or `multica issue status <id> cancelled`.
 - `ready-for-human` issues are assigned to the Leader for now.
 
