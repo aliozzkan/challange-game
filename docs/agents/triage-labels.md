@@ -1,15 +1,17 @@
 # Triage Labels
 
-The skills speak in terms of five canonical triage roles. This file maps those roles to the actual label strings used in this repo's issue tracker.
+The skills speak in terms of five canonical triage roles. This file maps those roles to Multica labels and statuses.
 
-| Label in mattpocock/skills | Label in our tracker | Meaning                                  |
-| -------------------------- | -------------------- | ---------------------------------------- |
-| `needs-triage`             | `needs-triage`       | Maintainer needs to evaluate this issue  |
-| `needs-info`               | `needs-info`         | Waiting on reporter for more information |
-| `ready-for-agent`          | `ready-for-agent`    | Fully specified, ready for an AFK agent  |
-| `ready-for-human`          | `ready-for-human`    | Requires human implementation            |
-| `wontfix`                  | `wontfix`            | Will not be actioned                     |
+| Role in mattpocock/skills | In Multica                | Meaning                                  |
+| ------------------------- | ------------------------- | ---------------------------------------- |
+| `needs-triage`            | label `needs-triage`      | Maintainer needs to evaluate this issue  |
+| `needs-info`              | status `blocked`          | Waiting on reporter for more information |
+| `ready-for-agent`         | label `ready-for-agent`   | Fully specified, ready for an AFK agent  |
+| `ready-for-human`         | label `ready-for-human`   | Requires human implementation            |
+| `wontfix`                 | status `cancelled`        | Will not be actioned                     |
 
-When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
+- Add a label: `multica issue label add <id> <label>` (see `multica issue label --help`).
+- Set a status: `multica issue status <id> blocked` or `multica issue status <id> cancelled`.
+- `ready-for-human` issues are assigned to the Leader for now.
 
-Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label or status from this table.
