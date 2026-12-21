@@ -1,3 +1,5 @@
+> Taşındı: SMY-18 (Multica)
+
 # Kanat Çırp
 
 Status: ready-for-human

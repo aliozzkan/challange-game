@@ -1,3 +1,5 @@
+> Taşındı: SMY-12 (Multica)
+
 # Tek ya da İki Tuşla Oynanan Yeni Mini Oyun Adayları
 
 Status: ready-for-human

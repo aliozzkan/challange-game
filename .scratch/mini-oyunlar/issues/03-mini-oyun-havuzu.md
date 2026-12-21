@@ -1,3 +1,5 @@
+> Taşındı: SMY-11 (Multica)
+
 # Mini Oyun Havuzu
 
 Status: ready-for-human

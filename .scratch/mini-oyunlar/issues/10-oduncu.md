@@ -1,3 +1,5 @@
+> Taşındı: SMY-13 (Multica)
+
 # Oduncu
 
 Status: ready-for-human

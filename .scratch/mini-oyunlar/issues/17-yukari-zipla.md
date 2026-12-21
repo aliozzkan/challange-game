@@ -1,3 +1,5 @@
+> Taşındı: SMY-20 (Multica)
+
 # Yukarı Zıpla
 
 Status: ready-for-human
