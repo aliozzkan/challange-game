@@ -80,7 +80,7 @@ export class MatchScreenMemory {
      *   (RoomSession.phaseEndsAt).
      */
     showFrame(match: MatchSnapshot, now: Ms, phaseEndsAt: Ms | null): Frame {
-        if (match.endReason !== 'target_reached')
+        if (!endsWithRoundWin(match))
             return { stage: match.phase, breakEndsAt: roundBreakEndsAt(match.phase, phaseEndsAt) };
         const since = this.finalRoundShownSince(match, now);
         if (now - since >= ROUND_END_MS) return { stage: 'matchOver', breakEndsAt: null };
@@ -117,10 +117,10 @@ export class MatchScreenMemory {
         if (me.teamId === null) return cues;
 
         // Hedef Sayıya ulaşılan Tur da bir Takımın aldığı Turdur; o Turdan sonra aşama roundOver değil matchOver olur.
-        const roundWon = match.phase === 'roundOver' || match.endReason === 'target_reached';
+        const roundWon = match.phase === 'roundOver' || endsWithRoundWin(match);
         if (roundWon && this.once(`round:${roundOf(match)}`))
             cues.push(me.teamId === match.roundWinner ? 'roundWin' : 'roundLose');
-        const resultShown = match.endReason !== 'target_reached' || this.finalRoundEnded(match, now);
+        const resultShown = !endsWithRoundWin(match) || this.finalRoundEnded(match, now);
         const matchWon = match.phase === 'matchOver' && match.winner !== null;
         if (matchWon && resultShown && this.once(`match:${match.id}`))
             cues.push(me.teamId === match.winner ? 'victory' : 'defeat');
@@ -188,3 +188,7 @@ export class MatchScreenMemory {
         return true;
     }
 }
+
+// Maçı bitiren, bir Takımın aldığı Tur mu: Hedef Sayıya ulaşılan Tur ya da Final Turu.
+const endsWithRoundWin = (match: MatchSnapshot) =>
+    match.endReason === 'target_reached' || match.endReason === 'final_round';

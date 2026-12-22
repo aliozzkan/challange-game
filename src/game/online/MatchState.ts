@@ -3,8 +3,10 @@
 //
 // Bu ilk sürümde bilerek basit tutulanlar:
 //  - Turu kazanan Takım her zaman 1 Sayı alır (hıza göre artan Sayı henüz yok).
-//  - Tur Süresi ve Final Turu yok; Maç Hedef Sayıyla ya da Maç Süresi dolunca biter (timeUp).
-//    Süre dolunca en çok Sayısı olan Takım kazanır; beraberlikte kazanan yoktur.
+//  - Sayı sabit 1: Turu kazanan Takım her zaman 1 Sayı alır.
+//  - Maç Hedef Sayıyla ya da Maç Süresi dolunca (timeUp) biter. Süre dolunca en çok Sayısı olan Takım kazanır;
+//    en çok Sayıda birden fazla Takım berabereyse yalnızca onların oynadığı bir Final Turu yapılır: Turu ilk bitiren
+//    Maçı kazanır (final_round). Finale kalamayan Takımların Oyuncuları o Tur İzleyici gibi davranır.
 
 import { MIN_TEAMS } from '../../shared/limits.ts';
 import type { MatchEndReason } from '../../shared/measure.ts';
@@ -91,6 +93,10 @@ export type MatchSnapshot = {
      * buradan okur.
      */
     legs: LegRecord[];
+    /** Bu Tur Final Turu mu? Öyleyse races'ta yalnızca finalist Takımlar vardır. */
+    final: boolean;
+    /** Süren Tur bitince Final Turu başlayacak mı (süre doldu, en çok Sayıda beraberlik var). */
+    finalNext: boolean;
     /** Şu ana kadarki Etap Kralı (ya da Kralları); birincilik yoksa null. */
     legKing: LegKing | null;
 };
@@ -156,6 +162,8 @@ export class MatchState {
     private endReason: MatchEndReason | null = null;
     private king: LegKing | null = null;
     private timeIsUp = false; // Maç Süresi bir Tur sürerken doldu: Tur bitince Maç biter
+    private finalists: TeamId[] | null = null; // süre dolunca berabere kalanlar: sıradaki Tur Final Turu
+    private finalRound = false; // süren Tur Final Turu
 
     private readonly teams: MatchSetup['teams'];
     private readonly pool: string[];
@@ -208,7 +216,10 @@ export class MatchState {
         this.currentPhase = 'roundIntro';
         this.roundWin = null;
         this.games = shuffle(this.pool, this.random).slice(0, this.legCount);
-        this.races = this.teams.map(team => {
+        this.finalRound = this.finalists !== null;
+        const playing = this.finalists === null ? this.teams : this.teams.filter(t => this.finalists!.includes(t.id));
+        this.finalists = null;
+        this.races = playing.map(team => {
             const order = shuffle(team.members, this.random);
             return {
                 teamId: team.id,
@@ -280,6 +291,14 @@ export class MatchState {
     }
 
     private winRound(race: TeamRace) {
+        if (this.finalRound) {
+            this.scores[race.teamId] += ROUND_POINTS;
+            this.roundWin = { teamId: race.teamId, points: ROUND_POINTS };
+            this.currentPhase = 'matchOver';
+            this.winner = race.teamId;
+            this.endReason = 'final_round';
+            return;
+        }
         const winsMatch = winsMatchWithRound({ scores: this.scores, targetScore: this.targetScore }, race.teamId);
         this.scores[race.teamId] += ROUND_POINTS;
         this.roundWin = { teamId: race.teamId, points: ROUND_POINTS };
@@ -299,18 +318,28 @@ export class MatchState {
      * yeni Tur başlamaz, Maç hemen biter. Maç bittiyse ya da süre zaten dolduysa false döner.
      */
     timeUp(): boolean {
-        if (this.currentPhase === 'matchOver' || this.timeIsUp) return false;
+        if (this.currentPhase === 'matchOver' || this.timeIsUp || this.finalRound) return false;
         this.timeIsUp = true;
         if (this.currentPhase !== 'racing') this.endByTime();
         return true;
     }
 
-    // En çok Sayısı olan Takım kazanır; en çok Sayıda beraberlik varsa kazanan yoktur (Final Turu henüz yok).
+    // En çok Sayısı olan Takım kazanır. En çok Sayıda birden fazla (elenmemiş) Takım berabereyse Final Turu oynanır:
+    // Tur Sonunda (roundOver) sıradaki Tur olarak beklenir; Tur Açılışında hemen başlar.
     private endByTime() {
         const best = Math.max(...Object.values(this.scores));
-        const leaders = Object.entries(this.scores).filter(([, score]) => score === best);
+        const leaders = Object.entries(this.scores)
+            .filter(([, score]) => score === best)
+            .map(([teamId]) => Number(teamId));
+        const finalists = leaders.filter(teamId => !this.eliminated.has(teamId));
+        if (leaders.length > 1 && finalists.length > 1) {
+            this.finalists = finalists;
+            if (this.currentPhase === 'roundIntro') this.startRound();
+            else this.currentPhase = 'roundOver';
+            return;
+        }
         this.currentPhase = 'matchOver';
-        this.winner = leaders.length === 1 ? Number(leaders[0][0]) : null;
+        this.winner = leaders.length === 1 ? leaders[0] : finalists.length === 1 ? finalists[0] : null;
         this.endReason = 'time_up';
     }
 
@@ -370,6 +399,8 @@ export class MatchState {
             winner: this.winner,
             endReason: this.endReason,
             legs: this.finished.filter(l => l.round === this.roundNumber).map(({ round: _round, ...leg }) => leg),
+            final: this.finalRound,
+            finalNext: this.finalists !== null,
             legKing: this.king
         };
     }

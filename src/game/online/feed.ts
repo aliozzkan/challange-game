@@ -26,7 +26,7 @@ export function watchTarget(room: RoomSnapshot, me: PlayerId, prefs: FeedPrefs):
     if (!player) return null;
     // Takım üyesi yalnızca kendi Takımını izler; İzleyici seçtiği Takımı, seçmediyse ya da o Takım elendiyse lideri.
     const alive = (teamId: TeamId | null) => match.races.find(r => r.teamId === teamId && !r.out);
-    const race = player.teamId !== null ? alive(player.teamId) : (alive(prefs.teamId) ?? alive(leader(match)));
+    const race = !isSpectating(room, me) ? alive(player.teamId) : (alive(prefs.teamId) ?? alive(leader(match)));
     if (!race || race.runner === me) return null;
     const bot = playerById(room, race.runner)?.bot === true;
     return { teamId: race.teamId, runner: race.runner, live: !bot };
@@ -63,10 +63,19 @@ export class FeedChoice {
             this.teamId = null;
         }
         const target = watchTarget(room, me, { off: this.off, teamId: this.teamId });
-        const spectator = playerById(room, me)?.teamId === null;
+        const spectator = isSpectating(room, me);
         if (target && spectator && this.teamId === null) this.teamId = target.teamId;
         return target;
     }
+}
+
+/**
+ * Oyuncu izleyici gibi mi davranıyor? İzleyiciyse, ya da Final Turunda Takımı finale kalamadıysa (races'ta yok).
+ * Elenmiş Takımın Oyuncusu izleyici sayılmaz: Takımı races'ta durur.
+ */
+function isSpectating(room: RoomSnapshot, me: PlayerId): boolean {
+    const teamId = playerById(room, me)?.teamId ?? null;
+    return teamId === null || (room.match?.final === true && !room.match.races.some(r => r.teamId === teamId));
 }
 
 // En çok Sayısı olan, elenmemiş Takım. Berabere kalanlardan ilki.
@@ -84,7 +93,7 @@ export function mayAsk(room: RoomSnapshot, viewer: PlayerId, runner: PlayerId): 
     const v = playerById(room, viewer);
     const r = playerById(room, runner);
     if (!v || !r || viewer === runner) return false;
-    return v.teamId === null || v.teamId === r.teamId;
+    return isSpectating(room, viewer) || v.teamId === r.teamId;
 }
 
 /** Oynayan, izlemek isteyen bu Oyuncuya şu an Canlı Yayınını vermeli mi? */
@@ -117,7 +126,7 @@ export function feedView(room: RoomSnapshot, me: PlayerId, feed: WatchState): Fe
     if (match?.phase !== 'racing' || !target || !race) return null;
     // Devirde, yenisi gelene kadar eski oynayanın görüntüsü (Etap Sonucu kartı) gösterilir; başlık da onu yazar.
     const handover = streamFrom !== null && streamFrom !== target.runner;
-    const spectator = playerById(room, me)?.teamId === null;
+    const spectator = isSpectating(room, me);
     return {
         teamId: target.teamId,
         runner: handover ? streamFrom : target.runner,

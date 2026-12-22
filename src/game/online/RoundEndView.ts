@@ -44,12 +44,19 @@ export class RoundOverView implements StageView {
     }
 
     breakBar(match: MatchSnapshot): BreakSpec {
-        return { label: `Sıradaki Tur: ${match.round + 1}`, total: ROUND_END_MS + ROUND_INTRO_MS };
+        return {
+            label: match.finalNext ? 'Final Turu' : `Sıradaki Tur: ${match.round + 1}`,
+            total: ROUND_END_MS + ROUND_INTRO_MS
+        };
     }
 
     draw(match: MatchSnapshot) {
         drawRoundWinner(this.canvas, match);
-        drawNext(this.canvas, `Sırada Tur ${match.round + 1}: Etap sırası birazdan burada`);
+        const next = match.finalNext ? 'Final Turu' : `Tur ${match.round + 1}`;
+        drawNext(
+            this.canvas,
+            `Sırada ${next}: ${match.finalNext ? 'yalnızca berabere kalan Takımlar oynar' : 'Etap sırası birazdan burada'}`
+        );
     }
 }
 

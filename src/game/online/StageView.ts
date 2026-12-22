@@ -30,7 +30,7 @@ export interface StageView {
 }
 
 /** Tur görünümlerinin başlığı. */
-export const roundTitle = (match: MatchSnapshot) => `Tur ${match.round}`;
+export const roundTitle = (match: MatchSnapshot) => (match.final ? 'Final Turu' : `Tur ${match.round}`);
 
 export type BandOptions = { head?: boolean; size?: number };
 
