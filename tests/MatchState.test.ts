@@ -404,15 +404,67 @@ test('Hedef Sayı süreden önce gelirse Maç target_reached ile biter ve süre 
     assert.deepEqual([match.snapshot().endReason, match.snapshot().winner], ['target_reached', 0]);
 });
 
-test('Süre dolunca en çok Sayıda beraberlik varsa Maç kazanansız time_up ile biter', () => {
-    const { match } = racing(SOLOS, { target: 5, durationMin: 5 });
+function tiedAtTimeUp(teams = SOLOS) {
+    const fixture = racing(teams, { target: 5, durationMin: 5 });
+    const { match } = fixture;
     match.completeLeg('r1', 3000);
     match.startRound();
     match.beginRace();
     match.completeLeg('b1', 3000);
     match.timeUp();
+    return fixture;
+}
+
+test('Süre dolunca en çok Sayıda beraberlik varsa Tur Sonundan sonra Final Turu başlar, yalnızca finalistler yarışır', () => {
+    const { match } = tiedAtTimeUp([['r1'], ['b1'], ['g1']]);
+    assert.deepEqual([match.snapshot().phase, match.snapshot().finalNext], ['roundOver', true]);
+    match.startRound();
+    const snap = match.snapshot();
+    assert.deepEqual([snap.phase, snap.final, snap.races.map(r => r.teamId)], ['roundIntro', true, [0, 1]]);
+    assert.equal(firstLegOf(snap.races, 'g1'), null);
+});
+
+test('Final Turunu ilk bitiren Maçı kazanır (final_round) ve Maç Süresi işlemez', () => {
+    const { match } = tiedAtTimeUp();
+    match.startRound();
+    match.beginRace();
+    assert.equal(match.timeUp(), false);
+    match.completeLeg('b1', 3000);
     const { phase, winner, endReason } = match.snapshot();
-    assert.deepEqual([phase, winner, endReason], ['matchOver', null, 'time_up']);
+    assert.deepEqual([phase, winner, endReason], ['matchOver', 1, 'final_round']);
+});
+
+test('Maç Süresi Tur Açılışında dolup berabere kalınırsa Final Turu hemen başlar', () => {
+    const { match } = racing(SOLOS, { target: 5, durationMin: 5 });
+    match.completeLeg('r1', 3000);
+    match.startRound();
+    match.beginRace();
+    match.completeLeg('b1', 3000);
+    match.startRound();
+    match.timeUp();
+    const snap = match.snapshot();
+    assert.deepEqual([snap.phase, snap.final, snap.races.length], ['roundIntro', true, 2]);
+});
+
+test('Final sırasında bir finalist elenirse kalan finalist kazanır (last_team)', () => {
+    const { match, online } = tiedAtTimeUp();
+    match.startRound();
+    match.beginRace();
+    online.delete('r1');
+    match.playerLeft('r1');
+    const { phase, winner, endReason } = match.snapshot();
+    assert.deepEqual([phase, winner, endReason], ['matchOver', 1, 'last_team']);
+});
+
+test('Final sırasında bütün finalistler elenirse kazanan yoktur (no_team)', () => {
+    const { match, online } = tiedAtTimeUp();
+    match.startRound();
+    match.beginRace();
+    online.delete('r1');
+    online.delete('b1');
+    match.playerLeft('r1');
+    match.playerLeft('b1');
+    assert.deepEqual([match.snapshot().winner, match.snapshot().endReason], [null, 'no_team']);
 });
 
 test('Maç Süresi kapalıyken snapshot süreyi null gösterir', () => {

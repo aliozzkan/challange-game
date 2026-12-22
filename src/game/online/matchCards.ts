@@ -63,7 +63,7 @@ export function roundEndCard(room: RoomSnapshot, myId: PlayerId): Card {
         ms: ROUND_END_CARD_MS,
         color
     });
-    const othersLeft = over && match.endReason !== 'target_reached';
+    const othersLeft = over && match.endReason !== 'target_reached' && match.endReason !== 'final_round';
     if (othersLeft) {
         const left = ['Diğer Takımlar Odadan ayrıldı'];
         if (myTeam !== null && match.winner === myTeam) return card('Maçı aldınız!', left, teamColor(myTeam));

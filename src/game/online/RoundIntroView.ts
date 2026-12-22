@@ -100,7 +100,8 @@ export class RoundIntroView implements StageView {
     }
 
     private drawMyLegBand(match: MatchSnapshot, myLeg: number | null) {
-        if (myLeg === null) return void this.canvas.band(SPECTATOR_TEXT, PANEL);
+        if (myLeg === null)
+            return void this.canvas.band(match.final ? 'Finale kalamadın: finalistleri izle' : SPECTATOR_TEXT, PANEL);
         const myGame = gameName(match.games[myLeg]);
         const text = myLeg === 0 ? `İlk Etap sende: ${myGame}` : `Sen ${myLeg + 1}. Etaptasın: ${myGame}`;
         this.canvas.band(text, ACCENT, { head: true });

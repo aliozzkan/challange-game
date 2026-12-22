@@ -42,6 +42,9 @@ export function matchOverSummary(room: RoomSnapshot, myId: PlayerId): MatchOverS
 
     let detail = 'Bütün Takımlar Odadan ayrıldı.';
     if (match.endReason === 'target_reached') detail = `${winnerName} Takımı ${match.targetScore} Sayıya ilk ulaştı.`;
+    else if (match.endReason === 'final_round') detail = `${winnerName} Takımı Final Turunu ilk bitirdi.`;
+    else if (match.endReason === 'time_up')
+        detail = winner === null ? 'Maç Süresi doldu.' : `Maç Süresi doldu: ${winnerName} Takımı en çok Sayıda.`;
     else if (match.endReason === 'last_team')
         detail = won ? 'Diğer Takımlar ayrıldı: Maç sizin!' : `Diğer Takımlar ayrıldı: Maçı ${winnerName} aldı.`;
 

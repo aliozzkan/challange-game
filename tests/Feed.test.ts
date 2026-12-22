@@ -242,3 +242,27 @@ test('Kimse izlenmiyorsa ya da yarış sürmüyorsa pencere yoktur', () => {
     state.completeLeg(runnerOf(state, 0), 4000); // Tur Sonu
     assert.equal(feedView(state.snapshot(), 's1', { target, streamFrom: null }), null);
 });
+
+test('Finale kalamayan Takımın Oyuncusu İzleyici gibi finalist Takımın Canlı Yayınını seçer', () => {
+    const state = roomWithTeams([['r1'], ['b1'], ['g1']]);
+    state.setTargetScore(5);
+    state.setMatchDuration(5);
+    state.startMatch(['Stroop']);
+    const round = () => state.currentRound!;
+    state.beginRace(round());
+    state.completeLeg('r1', 3000);
+    state.startNextRound(round());
+    state.beginRace(round());
+    state.completeLeg('b1', 3000);
+    state.timeUp(state.snapshot().match!.id);
+    state.startNextRound(round());
+    state.beginRace(round());
+    const match = state.snapshot().match!;
+    assert.equal(match.final, true);
+    const choice = new FeedChoice(false);
+    assert.equal(choice.follow(state.snapshot(), 'g1')?.teamId, 0);
+    choice.chooseTeam(1);
+    assert.equal(choice.follow(state.snapshot(), 'g1')?.teamId, 1);
+    assert.equal(mayAsk(state.snapshot(), 'g1', 'b1'), true);
+    assert.equal(mayAsk(state.snapshot(), 'r1', 'b1'), false);
+});
