@@ -15,6 +15,7 @@ export const GUIDES: Readonly<Record<string, Guide>> = {
     ShooterPrototype: { controls: ['leftRight', 'space'], goal: 'Hepsini vur' },
     Lumberjack: { controls: ['leftRight'], goal: 'Ağacı kes' },
     Pipes: { controls: ['click'], goal: 'Boruları bağla' },
+    BreakoutPrototype: { controls: ['leftRight'], goal: 'Tuğlaları kır' },
     JumperPrototype: { controls: ['leftRight'], goal: 'Yeşile çık' }
 };
 
