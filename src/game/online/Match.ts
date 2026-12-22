@@ -32,6 +32,7 @@ import { LegLauncher } from './LegLauncher.ts';
 import { MatchBoard } from './MatchBoard.ts';
 import { AREA_MID, FEED_TOP } from './matchLayout.ts';
 import { teamOf } from './roomLookup.ts';
+import { matchTimeText } from './matchTime.ts';
 import { prepareArt } from '../ui/art.ts';
 import { up } from '../ui/format.ts';
 import { hex, MUTED } from '../ui/palette.ts';
@@ -41,6 +42,7 @@ import { floatReaction, label, ORIGIN } from '../ui/widgets.ts';
 const FEED_OPEN_W = 300; // Canlı Yayın kapalıyken yerinde duran "aç" düğmesi
 const ROUND_TEXT = { x: 24, y: 34, size: 40 } as const;
 const TARGET_TEXT = { x: 26, y: 70, size: 22 } as const;
+const TIME_TEXT = { x: 26, y: 96, size: 22 } as const;
 const REACTION_ABOVE_AVATAR = 8;
 const REACTION_SCALE = { onAvatar: 3, elsewhere: 4 } as const;
 // Ekranda Avatarı olmayanın (ör. İzleyici) Tepkisi sağ altta bu aralıkta rastgele bir yerden uçar.
@@ -61,6 +63,7 @@ export class Match extends Scene {
     private reactions!: GameObjects.Container;
     private roundText!: GameObjects.Text;
     private targetText!: GameObjects.Text;
+    private timeText!: GameObjects.Text;
 
     private readonly memory: MatchScreenMemory;
 
@@ -93,6 +96,10 @@ export class Match extends Scene {
             origin: ORIGIN.leftMiddle
         });
         this.targetText = label(this, TARGET_TEXT.x, TARGET_TEXT.y, '', TARGET_TEXT.size, {
+            color: hex(MUTED),
+            origin: ORIGIN.leftMiddle
+        });
+        this.timeText = label(this, TIME_TEXT.x, TIME_TEXT.y, '', TIME_TEXT.size, {
             color: hex(MUTED),
             origin: ORIGIN.leftMiddle
         });
@@ -138,6 +145,7 @@ export class Match extends Scene {
         if (!sameView(this.viewKey, key)) this.open(match, view, key);
         else if (this.needsRedraw) this.refresh(match, view);
         this.breakBar.draw(breakEndsAt);
+        this.timeText.setText(up(matchTimeText(this.session.matchEndsAt, Date.now())));
         this.feedWindow.update();
         this.reactions.setVisible(canReact(match, this.session.myId));
 

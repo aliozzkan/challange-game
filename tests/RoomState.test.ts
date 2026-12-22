@@ -320,3 +320,15 @@ test('Yayılmayan Tepki sıklık sınırına sayılmaz', () => {
     room.admitReaction('s1', REACTIONS.length, 10_000);
     assert.equal(room.admitReaction('s1', FIRE, 10_001), true);
 });
+
+test('Maç Süresi yalnızca Lobide, seçilebilir değerlerle değişir; varsayılan kapalıdır', () => {
+    const room = roomWithTeams([['a'], ['b']]);
+    assert.equal(room.snapshot().matchDurationMin, null);
+    room.setMatchDuration(10);
+    assert.equal(room.snapshot().matchDurationMin, 10);
+    room.setMatchDuration(7);
+    assert.equal(room.snapshot().matchDurationMin, 10);
+    room.startMatch(GAME_POOL);
+    room.setMatchDuration(null);
+    assert.equal(room.snapshot().matchDurationMin, 10);
+});

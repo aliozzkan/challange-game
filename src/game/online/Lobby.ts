@@ -6,6 +6,7 @@
 import { GameObjects, Scene } from 'phaser';
 import { RoomSession } from './Room.ts';
 import { MAX_PLAYERS, MAX_TEAMS, Player } from './RoomState.ts';
+import { MATCH_DURATIONS_MIN } from '../../shared/limits.ts';
 import { MATCH_GAMES } from '../minigames/games.ts';
 import { feedbackButton } from './Feedback.ts';
 import { nextAvatar } from './avatars.ts';
@@ -49,14 +50,22 @@ const ROW_AVATAR = { x: 24, size: 24 };
 const ROW_NAME = { x: 42, size: 22 };
 
 const SETTINGS = { y: 626, textSize: 24 };
-const TARGET_STEP = { minusX: 180, plusX: 480, w: 44, h: 40 };
-const START_BUTTON = { x: 730, w: 280, h: 50 };
+const TARGET_STEP = { minusX: 60, plusX: 320, w: 44, h: 40 };
+const DURATION_STEP = { minusX: 400, plusX: 720, w: 44, h: 40 };
+const START_BUTTON = { x: 890, w: 220, h: 50 };
 
 const SPOT_ABOVE_AVATAR = 14;
 const REACTION_ABOVE_SPOT = 6;
 const REACTION_SCALE = { onAvatar: 3, elsewhere: 4 };
 // Avatarı ekranda olmayan gönderenin Tepkisi Tepki çubuğunun üstünden çıkar.
 const LOOSE_REACTION_Y = 680;
+
+// Seçenekler sırayla: Kapalı (null), 5, 10, 15, 20. Uçlarda durur.
+function stepDuration(current: number | null, by: number): number | null {
+    const options: (number | null)[] = [null, ...MATCH_DURATIONS_MIN];
+    const next = Math.max(0, Math.min(options.length - 1, options.indexOf(current) + by));
+    return options[next];
+}
 
 export class Lobby extends Scene {
     private session!: RoomSession;
@@ -198,16 +207,25 @@ export class Lobby extends Scene {
     }
 
     private drawMatchSettings() {
-        const { targetScore, startProblem } = this.session.room;
+        const { targetScore, matchDurationMin, startProblem } = this.session.room;
         const owner = this.session.owner;
         const { y, textSize: size } = SETTINGS;
-        const { minusX, plusX, w, h } = TARGET_STEP;
+        const durationText = matchDurationMin === null ? 'Kapalı' : `${matchDurationMin} dk`;
 
-        const targetX = owner ? (minusX + plusX) / 2 : MID_X;
+        // Oyuncular ayarları görür; yalnızca Oda Sahibi - ve + düğmeleriyle değiştirir.
+        const target = TARGET_STEP;
+        const duration = DURATION_STEP;
+        const targetX = (target.minusX + target.plusX) / 2;
+        const durationX = (duration.minusX + duration.plusX) / 2;
         this.keep(label(this, targetX, y, `Hedef Sayı: ${targetScore}`, size, { head: true }));
+        this.keep(label(this, durationX, y, `Maç Süresi: ${durationText}`, size, { head: true }));
         if (!owner) return;
-        this.keep(button(this, minusX, y, w, h, '-', () => owner.setTargetScore(targetScore - 1), { size }));
-        this.keep(button(this, plusX, y, w, h, '+', () => owner.setTargetScore(targetScore + 1), { size }));
+        const stepTarget = (by: number) => () => owner.setTargetScore(targetScore + by);
+        const stepTime = (by: number) => () => owner.setMatchDuration(stepDuration(matchDurationMin, by));
+        this.keep(button(this, target.minusX, y, target.w, target.h, '-', stepTarget(-1), { size }));
+        this.keep(button(this, target.plusX, y, target.w, target.h, '+', stepTarget(1), { size }));
+        this.keep(button(this, duration.minusX, y, duration.w, duration.h, '-', stepTime(-1), { size }));
+        this.keep(button(this, duration.plusX, y, duration.w, duration.h, '+', stepTime(1), { size }));
         const start = () => owner.startMatch(MATCH_GAMES.map(game => game.key));
         this.keep(
             button(this, START_BUTTON.x, y, START_BUTTON.w, START_BUTTON.h, 'Maçı başlat', start, {

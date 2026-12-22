@@ -98,6 +98,7 @@ export class Recorder {
             at: now,
             teams: match.races.map(race => ({ team: race.teamId, players: race.order.map(this.ctx.deviceOf) })),
             targetScore: match.targetScore,
+            ...(match.durationMin === null ? {} : { matchDurationMin: match.durationMin }),
             hasBots: hasBots(match, players) ? 1 : 0,
             version: this.ctx.version
         };
