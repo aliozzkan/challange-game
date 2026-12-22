@@ -71,7 +71,7 @@ Takımların tek bir Sayı için yarıştığı bölüm. Bir Takımın son Etab�
 _Avoid_: Raund, el, bölüm, seviye
 
 **Sayı** (`Point`):
-Bir Turu ilk bitiren Takımın kazandığı ödül. Miktarı Turun ne kadar hızlı bitirildiğine göre artar. Bir Takımın Maç boyunca topladığı Sayıların toplamı da o Takımın Sayısı olarak anılır.
+Bir Turu ilk bitiren Takımın kazandığı ödül. Turu ilk bitiren Takım 1 Sayı kazanır. Bir Takımın Maç boyunca topladığı Sayıların toplamı da o Takımın Sayısı olarak anılır.
 _Avoid_: Skor, puan, gol
 
 **Etap** (`Leg`):
@@ -95,7 +95,7 @@ Bir Maçta en çok Etap Sonucu birinciliği alan Oyuncu. Yalnızca en az bir rak
 _Avoid_: MVP, en iyi oyuncu, Maç yıldızı
 
 **Tur Süresi** (`RoundTime`):
-Bir Turun başlamasından bir Takımın son Etabını tamamlamasına kadar geçen süre. Tur Açılışını içermez. Sayının miktarını belirler.
+Bir Turun başlamasından bir Takımın son Etabını tamamlamasına kadar geçen süre. Tur Açılışını içermez.
 _Avoid_: Raund süresi, Maç Süresi
 
 **Tur Açılışı** (`RoundIntro`):

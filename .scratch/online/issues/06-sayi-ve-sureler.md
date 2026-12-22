@@ -8,7 +8,7 @@ Status: ready-for-human
 
 ## Karar gerektiren
 
-- Sayı hızla nasıl artacak? (Kazanan Takımın süresi mi, ikinciyle farkı mı, sabit kademeler mi?) ADR 0001'e göre süreyi Oda Sahibinin cihazı ölçer.
+- ~~Sayı hızla nasıl artacak?~~ **Ertelendi:** hıza göre Sayı yapılmayacak (karar S1, SMY-24); Turu ilk bitiren Takım 1 Sayı kazanır. Ölçüm verisi gelince ayrı issue olarak yeniden ele alınacak.
 - Maç Süresi Lobide seçilecek mi, hangi aralıkta?
 - Berabere kalan Takımlar için Final Turu kuralları.
 
