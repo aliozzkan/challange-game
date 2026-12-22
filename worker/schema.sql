@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS matches (
     team_count       INTEGER NOT NULL,
     players_per_team INTEGER NOT NULL,
     target_score     INTEGER NOT NULL,
+    -- Maç Süresi dakika; kapalıysa NULL (eski kayıtlarda da NULL)
+    match_duration_min INTEGER,
     has_bots         INTEGER NOT NULL,
     version          TEXT NOT NULL,
     received_at      INTEGER NOT NULL

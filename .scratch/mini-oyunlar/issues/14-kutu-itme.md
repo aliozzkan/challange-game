@@ -1,3 +1,5 @@
+> Taşındı: SMY-17 (Multica)
+
 # Kutu İtme
 
 Status: ready-for-human

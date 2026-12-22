@@ -27,10 +27,11 @@ const EXAMPLES: { [T in RecordType]: { record: RecordOf<T>; invalid: Record<stri
             at: AT,
             teams: [lineup(0), lineup(2)],
             targetScore: 5,
+            matchDurationMin: 10,
             hasBots: 0,
             version: 'v1'
         },
-        invalid: { targetScore: 21 }
+        invalid: { matchDurationMin: 7 }
     },
     match_ended: {
         record: { type: 'match_ended', match: 'm1', at: AT, reason: 'target_reached', winner: 0 },
@@ -78,6 +79,7 @@ const EXAMPLES: { [T in RecordType]: { record: RecordOf<T>; invalid: Record<stri
 };
 
 const OPTIONAL_FIELDS: Partial<Record<RecordType, string[]>> = {
+    match_started: ['matchDurationMin'],
     match_ended: ['winner'],
     feedback: ['room', 'match', 'rating', 'text', 'userAgent', 'screen']
 };

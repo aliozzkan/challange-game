@@ -7,8 +7,9 @@ adı parantez içindedir.
 ## Nasıl uygulanır
 
 - **İzci kuralı (Boy scout rule):** Kurallar yeni ve değişen kodda geçerlidir. Dokunduğun kodu bulduğundan biraz daha
-  temiz bırak; ama değişikliğinle ilgisiz kodda toplu düzenleme yapma. Toplu düzenlemeler `.scratch/kod-kalitesi/`
-  altındaki plandan, kendi issue'larıyla yapılır.
+  temiz bırak; ama değişikliğinle ilgisiz kodda toplu düzenleme yapma. Toplu düzenlemeler Multica'da
+  (ChallangeRace projesi) açılan kendi issue'larıyla yapılır. `.scratch/kod-kalitesi/` tamamlanmış planın arşivi
+  olarak kalır.
 - **Kesin ihlal ve takdir:** Review'da aşağıda **[kesin]** işaretli kurallar ihlal olarak bildirilir. Diğerleri
   takdire bağlıdır; "olası ihlal" olarak, gerekçesiyle bildirilir.
 - **Domain dili:** Kodda ve yorumlarda `GLOSSARY.md` terimleri kullanılır. Mimari kararlar `docs/adr/` altındadır;

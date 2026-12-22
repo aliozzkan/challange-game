@@ -61,8 +61,8 @@ function statementsFor(record: MeasureRecord, db: D1Database, now: number): D1Pr
                 db
                     .prepare(
                         `INSERT OR IGNORE INTO matches (match_id, room_id, started_at, team_count, players_per_team,
-                        target_score, has_bots, version, received_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+                        target_score, match_duration_min, has_bots, version, received_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
                     )
                     .bind(
                         record.match,
@@ -71,6 +71,7 @@ function statementsFor(record: MeasureRecord, db: D1Database, now: number): D1Pr
                         teams.length,
                         playersPerTeam,
                         record.targetScore,
+                        record.matchDurationMin ?? null,
                         record.hasBots,
                         record.version,
                         now

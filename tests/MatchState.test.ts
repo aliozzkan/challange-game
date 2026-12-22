@@ -362,3 +362,60 @@ test('Maç, her Etaba bir Mini Oyun yetmeyen havuzla kurulamaz', () => {
     assert.equal(GAME_POOL.length, 3);
     assert.throws(() => matchOf(fourEach), /Mini Oyun/);
 });
+
+test('Maç Süresi Tur ortasında dolarsa Tur tamamlanır, sonra en çok Sayısı olan Takım kazanır (time_up)', () => {
+    const { match } = racing(SOLOS, { target: 5, durationMin: 5 });
+    match.completeLeg('r1', 3000);
+    match.startRound();
+    match.beginRace();
+    assert.equal(match.timeUp(), true);
+    assert.equal(match.snapshot().phase, 'racing');
+
+    match.completeLeg('r1', 3000);
+    const { phase, winner, endReason, scores } = match.snapshot();
+    assert.deepEqual([phase, winner, endReason, scores[0]], ['matchOver', 0, 'time_up', 2]);
+});
+
+test('Maç Süresi Tur Sonunda dolarsa yeni Tur başlamaz ve Maç hemen biter', () => {
+    const { match } = racing(SOLOS, { target: 5, durationMin: 5 });
+    match.completeLeg('b1', 3000);
+    assert.equal(match.snapshot().phase, 'roundOver');
+    match.timeUp();
+    const { phase, winner, endReason } = match.snapshot();
+    assert.deepEqual([phase, winner, endReason], ['matchOver', 1, 'time_up']);
+    assert.equal(match.round, 1);
+});
+
+test('Maç Süresi Tur Açılışında dolarsa Maç hemen biter', () => {
+    const { match } = racing(SOLOS, { target: 5, durationMin: 5 });
+    match.completeLeg('r1', 3000);
+    match.startRound();
+    match.timeUp();
+    assert.deepEqual(
+        [match.snapshot().phase, match.snapshot().winner, match.snapshot().endReason],
+        ['matchOver', 0, 'time_up']
+    );
+});
+
+test('Hedef Sayı süreden önce gelirse Maç target_reached ile biter ve süre dolması etkisizdir', () => {
+    const { match } = racing(SOLOS, { target: 1, durationMin: 5 });
+    match.completeLeg('r1', 3000);
+    assert.equal(match.timeUp(), false);
+    assert.deepEqual([match.snapshot().endReason, match.snapshot().winner], ['target_reached', 0]);
+});
+
+test('Süre dolunca en çok Sayıda beraberlik varsa Maç kazanansız time_up ile biter', () => {
+    const { match } = racing(SOLOS, { target: 5, durationMin: 5 });
+    match.completeLeg('r1', 3000);
+    match.startRound();
+    match.beginRace();
+    match.completeLeg('b1', 3000);
+    match.timeUp();
+    const { phase, winner, endReason } = match.snapshot();
+    assert.deepEqual([phase, winner, endReason], ['matchOver', null, 'time_up']);
+});
+
+test('Maç Süresi kapalıyken snapshot süreyi null gösterir', () => {
+    assert.equal(matchOf(SOLOS).match.snapshot().durationMin, null);
+    assert.equal(matchOf(SOLOS, { durationMin: 10 }).match.snapshot().durationMin, 10);
+});

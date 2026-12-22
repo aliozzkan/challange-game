@@ -5,6 +5,8 @@ import { ROUND_END_MS, ROUND_INTRO_MS } from './MatchState.ts';
 import type { Ms } from './domain.ts';
 import type { RoomState } from './RoomState.ts';
 
+const MS_PER_MINUTE: Ms = 60_000;
+
 /** run'ı ms milisaniye sonra bir kez çağırır. */
 export type Schedule = (ms: Ms, run: () => void) => void;
 
@@ -16,6 +18,8 @@ export class MatchClock {
     private readonly onChange: () => void;
     private lastScheduled: string | null = null;
     private phaseEndsAt: Ms = 0;
+    private timedMatch: string | null = null;
+    private matchEndsAt: Ms | null = null;
 
     constructor(
         private readonly room: RoomState,
@@ -34,6 +38,7 @@ export class MatchClock {
      * @param now epoch milisaniye
      */
     sync(now: Ms): Ms | null {
+        this.syncMatchTime(now);
         const round = this.room.currentRound;
         const phase = this.room.matchPhase;
         if (!round || (phase !== 'roundIntro' && phase !== 'roundOver')) return null;
@@ -44,6 +49,29 @@ export class MatchClock {
             else this.after(now, ROUND_END_MS, () => this.room.startNextRound(round));
         }
         return Math.max(0, this.phaseEndsAt - now);
+    }
+
+    /**
+     * Maç Süresine kalan süre; Maç Süresi kapalıysa, Maç bittiyse ya da Oda Lobideyse null. Maç Süresi Maç başlayınca
+     * işlemeye başlar (Tur Açılışı ve Tur Sonu dahil).
+     */
+    matchMsLeft(now: Ms): Ms | null {
+        if (this.matchEndsAt === null || this.room.matchPhase === null || this.room.matchPhase === 'matchOver')
+            return null;
+        return Math.max(0, this.matchEndsAt - now);
+    }
+
+    // Her Maç için tek zamanlayıcı kurulur; süre dolunca Maç timeUp ile biter ya da süren Tur bitince biter.
+    private syncMatchTime(now: Ms) {
+        const match = this.room.currentRound?.match ?? null;
+        if (match === this.timedMatch) return;
+        this.timedMatch = match;
+        const minutes = this.room.matchDurationMin;
+        this.matchEndsAt = match !== null && minutes !== null ? now + minutes * MS_PER_MINUTE : null;
+        if (match === null || this.matchEndsAt === null) return;
+        this.schedule(this.matchEndsAt - now, () => {
+            if (this.room.timeUp(match)) this.onChange();
+        });
     }
 
     private after(now: Ms, ms: Ms, step: () => boolean) {

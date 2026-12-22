@@ -1,3 +1,5 @@
+> Taşındı: SMY-8 (Multica)
+
 # Mini Oyunların tek tek geçişi
 
 Bütün Mini Oyunlar prototipten çıktı ama hiçbiri oyun olarak bitmiş değil: süreleri ilk tahmin, tanıtımları uzun ve

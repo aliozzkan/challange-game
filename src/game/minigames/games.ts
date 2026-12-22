@@ -238,9 +238,6 @@ export const GAMES: GameEntry[] = [
         no: '37',
         key: 'JumperPrototype',
         name: 'Yukarı Zıpla',
-        help:
-            '← → ile yönlendir, platformlara basarak yeşile çık.\n' +
-            'Kenardan çıkınca öbür kenardan girersin. Düşersen son platformuna dönersin.',
         scene: Jumper
     },
     {

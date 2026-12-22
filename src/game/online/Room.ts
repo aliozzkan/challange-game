@@ -51,6 +51,8 @@ export interface RoomSession {
      * Oda Sahibi sayar (MatchClock); ekranın ara çubuğu ve 3-2-1'i buna göre zamanlanır.
      */
     phaseEndsAt: Ms | null;
+    /** Maç Süresinin bu cihazın saatiyle bittiği an (epoch ms); Maç Süresi kapalıysa ya da Maç yoksa null. */
+    matchEndsAt: Ms | null;
     onChange: () => void;
     /** Oda, Oyuncu leave() çağırmadan kapanınca çağrılır (Oda Sahibi ayrıldı, bağlantı koptu). */
     onClosed: (reason: string) => void;
@@ -85,6 +87,8 @@ export interface OwnerControls {
     /** teamId null ise Oyuncu İzleyici olur. */
     assign(playerId: PlayerId, teamId: TeamId | null): void;
     setTargetScore(value: Score): void;
+    /** Maç Süresi (dakika); null kapatır. */
+    setMatchDuration(value: number | null): void;
     /** gamePool: Maçın Mini Oyun havuzu (sahne anahtarları). */
     startMatch(gamePool: string[]): void;
     /** Maçı bitirip Odayı Lobiye döndürür. */
@@ -158,6 +162,7 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         myId: peer.id,
         room: state.snapshot(),
         phaseEndsAt: null,
+        matchEndsAt: null,
         onChange: () => {},
         onClosed: () => {},
         onReaction: () => {},
@@ -181,6 +186,10 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
             },
             setTargetScore: value => {
                 state.setTargetScore(value);
+                broadcast();
+            },
+            setMatchDuration: value => {
+                state.setMatchDuration(value);
                 broadcast();
             },
             startMatch: gamePool => {
@@ -261,9 +270,13 @@ export async function hostRoom(ownerName: string, avatar: AvatarIndex): Promise<
         const now = Date.now();
         const room = state.snapshot();
         const phaseMsLeft = clock.sync(now);
-        connections.forEach(connection => connection.send({ type: 'state', room, phaseMsLeft } satisfies ToPlayer));
+        const matchMsLeft = clock.matchMsLeft(now);
+        connections.forEach(connection =>
+            connection.send({ type: 'state', room, phaseMsLeft, matchMsLeft } satisfies ToPlayer)
+        );
         session.room = room;
         session.phaseEndsAt = phaseEndsAt(phaseMsLeft, now);
+        session.matchEndsAt = phaseEndsAt(matchMsLeft, now);
         feedViewer.update();
         feedBroadcaster.update();
         session.onChange();
@@ -303,8 +316,17 @@ export async function joinRoom(
         const session: RoomSession = {
             code,
             myId: peer.id,
-            room: { id: '', players: [], teams: [], startProblem: null, targetScore: 0, match: null },
+            room: {
+                id: '',
+                players: [],
+                teams: [],
+                startProblem: null,
+                targetScore: 0,
+                matchDurationMin: null,
+                match: null
+            },
             phaseEndsAt: null,
+            matchEndsAt: null,
             onChange: () => {},
             onClosed: () => {},
             onReaction: () => {},
@@ -365,6 +387,7 @@ export async function joinRoom(
             if (message.type === 'reaction') return void (joined && session.onReaction(message.from, message.reaction));
             session.room = message.room;
             session.phaseEndsAt = phaseEndsAt(message.phaseMsLeft, Date.now());
+            session.matchEndsAt = phaseEndsAt(message.matchMsLeft, Date.now());
             feedViewer.update();
             feedBroadcaster.update();
             if (joined) return session.onChange();

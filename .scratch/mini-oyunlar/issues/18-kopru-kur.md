@@ -1,3 +1,5 @@
+> Taşındı: SMY-21 (Multica)
+
 # Köprü Kur
 
 Status: ready-for-human

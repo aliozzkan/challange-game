@@ -1,3 +1,5 @@
+> Taşındı: SMY-10 (Multica)
+
 # Uzay Nişancısı (pilot)
 
 Status: ready-for-human
